@@ -1,0 +1,81 @@
+name: H5 Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'H5/**'
+      - '.github/workflows/h5-pages.yml'
+  pull_request:
+    paths:
+      - 'H5/**'
+      - '.github/workflows/h5-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: H5
+      - name: Check scripts and prepare public files
+        run: |
+          set -eu
+          for file in H5/{app,data,sw}.js H5/tools/*.cjs; do node --check "$file"; done
+          python3 H5/tools/build_site.py "$RUNNER_TEMP/site" "$GITHUB_SHA"
+      - name: Check the mobile entry page
+        run: |
+          set -eu
+          python3 -m http.server 8756 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8756/version.json
+          google-chrome --headless --disable-gpu --window-size=402,874 --virtual-time-budget=2000 --dump-dom http://127.0.0.1:8756/ > "$RUNNER_TEMP/page.html"
+          for tab in 0 1 2; do grep -q "data-do=\"tab:$tab\"" "$RUNNER_TEMP/page.html"; done
+          grep -q '今日投资盈亏' "$RUNNER_TEMP/page.html"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    concurrency:
+      group: guancang-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Skip superseded builds
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          web_tree() {
+            gh api "repos/$GITHUB_REPOSITORY/git/trees/$1" --jq '.tree[] | select(.path == "H5") | .sha'
+          }
+          built=$(web_tree "$GITHUB_SHA")
+          current=$(web_tree main)
+          test -n "$built" && test -n "$current" || exit 1
+          if [ "$built" = "$current" ]; then
+            echo "publish=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "A newer H5 tree is already on main. Skipping this deployment."
+          fi
+      - name: Deploy H5
+        if: steps.current.outputs.publish == 'yes'
+        id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

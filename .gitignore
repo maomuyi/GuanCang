@@ -25,3 +25,8 @@ build/
 *.local.xcconfig
 Journal.json
 Imports.json
+
+# H5 tooling
+__pycache__/
+/H5/node_modules/
+/dist/
