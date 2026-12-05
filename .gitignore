@@ -15,3 +15,13 @@ build/
 /观仓·汇报/
 /index.html
 /观仓方案.md
+
+# Local signing, private configuration and personal exports
+*.p8
+*.key
+*.cer
+*.provisionprofile
+*.xcresult/
+*.local.xcconfig
+Journal.json
+Imports.json

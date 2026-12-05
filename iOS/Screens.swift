@@ -372,15 +372,17 @@ struct Holdings: View {
   @ViewState private var closed = false
   @AppStorage("useTargets") private var useTargets = true
   var body: some View {
-    Hero(title: "累计净盈利", badge: "建仓以来 · USD") {
-      amount(signed(Book.gain, money: true))
-      if let rate = Book.lifetimeRate {
-        HStack {
-          ReturnTag(value: signed(rate) + "%")
-          Text("时间加权回报").font(.subheadline)
+    VStack(spacing: 4) {
+      Hero(title: "累计净盈利", badge: "建仓以来 · USD", greenBackground: true) {
+        amount(signed(Book.gain, money: true))
+        if let rate = Book.lifetimeRate {
+          HStack {
+            ReturnTag(value: signed(rate) + "%")
+            Text("时间加权回报").font(.subheadline)
+          }
         }
       }
-      SummaryDetails {
+      SummaryDetails(raised: true) {
         HStack {
           metric("当前资产", "$" + number(Book.equity))
           metric("单位净值", Book.unitValue.map { String(format: "%.4f", $0) } ?? "待核实")

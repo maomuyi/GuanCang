@@ -15,14 +15,18 @@ final class FlowTests: XCTestCase {
       app.buttons["appearance"].tap()
       app.buttons[theme].firstMatch.tap()
       for (tab, name) in [("今日","Today"),("持仓","Holdings"),("策略","Strategy")] {
-        app.buttons[tab].firstMatch.tap()
+        let target = app.tabBars.buttons[tab].firstMatch
+        XCTAssertTrue(target.waitForExistence(timeout: 4))
+        target.tap()
+        XCTAssertTrue(target.isSelected)
         XCTAssertTrue(app.buttons["appearance"].waitForExistence(timeout: 3))
         shot(name + suffix)
       }
       app.buttons["磐石执行规则"].firstMatch.tap()
       XCTAssertTrue(app.navigationBars["磐石执行规则"].waitForExistence(timeout: 4))
       shot("Rules" + suffix)
-      app.navigationBars.buttons.firstMatch.tap()
+      app.navigationBars["磐石执行规则"].buttons.firstMatch.tap()
+      XCTAssertTrue(app.navigationBars["磐石执行规则"].waitForNonExistence(timeout: 4))
     }
     app.buttons["appearance"].tap()
     app.buttons["跟随系统"].firstMatch.tap()
@@ -934,12 +938,55 @@ final class FlowTests: XCTestCase {
     capture("Drawdown")
     inspectCurve()
     XCTAssertTrue(element("触底于").exists)
-    tap("磐石阶梯 · 回撤记录")
-    XCTAssertTrue(element("下跌 ").exists)
+    tap("recovery-1")
+    XCTAssertTrue(element("标普 500 · 最大回撤").exists)
     capture("Episodes")
-    tap("磐石阶梯 · 回撤记录")
     app.navigationBars.buttons.firstMatch.tap()
     XCTAssertFalse(element("订单状态测试").exists)
     XCTAssertTrue(element("磐石执行规则").exists)
+  }
+}
+
+extension FlowTests {
+  @MainActor func testRecoveryHistory() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-startTab","2","-openingMotion","NO"]
+    app.launch()
+    func shot(_ name: String) {
+      let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      a.name = name
+      a.lifetime = .keepAlways
+      add(a)
+    }
+    app.buttons["dailyStudy"].tap()
+    let title = app.staticTexts["回撤与修复"]
+    XCTAssertTrue(title.waitForExistence(timeout: 4))
+    func align() {
+      let delta = title.frame.minY / app.frame.height - 0.19
+      if abs(delta) < 0.04 { return }
+      let y = delta > 0 ? 0.8 : 0.24
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: y)).press(forDuration: 0.08,
+        thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: y - min(0.60, max(-0.5, delta)))),
+        withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+    align()
+    shot("Open")
+    app.buttons["recovery-1"].tap()
+    XCTAssertTrue(app.buttons["recovery-1"].isSelected)
+    XCTAssertTrue(app.staticTexts["标普 500 · 最大回撤"].exists)
+    shot("Recovered")
+    app.buttons["recovery-0"].tap()
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "已收复的其他回撤")).firstMatch.tap()
+    app.buttons["episode-225"].tap()
+    XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "下跌 ")).firstMatch.exists)
+    app.swipeUp()
+    shot("History")
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "已收复的其他回撤")).firstMatch.tap()
+    app.buttons["90 日"].firstMatch.tap()
+    app.buttons["recovery-2"].tap()
+    XCTAssertTrue(app.staticTexts["当前回撤"].exists)
+    app.buttons["30 日"].firstMatch.tap()
+    XCTAssertFalse(app.staticTexts["磐石相对收益最低的 30 天"].exists)
   }
 }

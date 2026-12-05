@@ -1,15 +1,29 @@
-# 观仓
+# 观仓 · GuanCang
 
-用 Xcode 打开 `iOS/GuanCang.xcodeproj`，选择 GuanCang 和 iPhone 模拟器运行。
+SwiftUI 投资组合原型。今日看盈亏与市场，持仓看累计收益和配置，策略看复核条件与回测。使用本地示例数据，不接券商，不自动交易。
 
-- **今日**查看最近一天的盈亏、贡献和市场行情。
-- **持仓**查看累计盈利、历史持仓和配置偏离。
-- **策略**跟踪磐石阶梯的复核条件，对照收益与回撤。
+**接手任务先读 [AGENTS.md](AGENTS.md)。首次安装、认证、提交与故障处理见 [命令行手册](docs/开发手册.md)。** 全程使用命令行。按当前任务执行，遇到账户验证、许可或管理员授权才请本人完成对应步骤。
 
-工程使用本地示例数据，不连接真实交易账户。策略回测与个人账本分开计算。
+## 快速启动
 
-## 版本
+在装有完整 Xcode 和 iOS 模拟器的 Mac 上执行。已有工作副本时直接进入仓库，跳过克隆。
 
-第一版为绿色玻璃界面，根据改版前保存的 Swift 源码及同期工程文件恢复。第二版采用纯色深浅双主题，包含新版策略分析与开屏动画。
+```bash
+git clone https://github.com/maomuyi/GuanCang.git
+cd GuanCang
+bash scripts/run.sh
+```
 
-[三页预览](iOS/预览/精简版/浅色.png) · [深色版](iOS/预览/精简版/深色.png) · [开屏动画](iOS/预览/精简版/开屏动效.mp4)
+启动脚本优先使用已启动的 iPhone 模拟器，输出设备 UDID，编译、安装并启动 App。可用 `SIMULATOR_ID` 指定设备。它会重启该设备上的观仓进程。需要隔离本机数据时使用单独的测试模拟器。
+
+## 验证
+
+```bash
+bash scripts/check.sh              # 账本、策略计算和模拟器测试目标编译
+bash scripts/check.sh release      # 无签名 Release 编译
+SIMULATOR_ID="$(bash scripts/run.sh --print-device)" bash scripts/check.sh ui
+```
+
+默认 UI 检查覆盖双主题和日度回撤。按改动追加相关用例。提交前核对暂存内容，默认从最新 main 建任务分支，推送后发起 PR。公开仓库禁止上传个人数据、凭据和签名文件。
+
+[最新三页](iOS/预览/精简版/观仓三页新标志版.png) · [深色版](iOS/预览/精简版/深色.png) · [开屏](iOS/预览/精简版/开屏动效.mp4) · [绿色玻璃历史版](https://github.com/maomuyi/GuanCang/tree/e67b5e5) · [双主题历史版](https://github.com/maomuyi/GuanCang/tree/689a56c)

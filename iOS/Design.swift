@@ -35,17 +35,18 @@ struct Panel<Content: View>: View {
 
 struct SummaryDetails<Content: View>: View {
   @Environment(\.colorScheme) private var scheme
+  var raised = false
   @ViewBuilder var content: () -> Content
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      if scheme == .dark { Divider() }
+      if !raised && scheme == .dark { Divider() }
       content()
     }
-    .padding(scheme == .light ? 18 : 0)
+    .padding(raised || scheme == .light ? 18 : 0)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(scheme == .light ? Color.surface : .clear,
+    .background(raised || scheme == .light ? Color.surface : .clear,
                 in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-    .padding(.top, scheme == .light ? 10 : 0)
+    .padding(.top, !raised && scheme == .light ? 10 : 0)
   }
 }
 
@@ -54,10 +55,11 @@ struct Hero<Content: View>: View {
   let badge: String
   var spacing: CGFloat = 12
   var centered = true
+  var greenBackground = false
   @ViewBuilder var content: () -> Content
   @Environment(\.colorScheme) private var scheme
   var body: some View {
-    let light = scheme == .light && centered
+    let light = centered && (scheme == .light || greenBackground)
     VStack(alignment: light ? .center : .leading, spacing: light ? 9 : spacing) {
       if light {
         HStack(spacing: 6) {
@@ -76,10 +78,21 @@ struct Hero<Content: View>: View {
       }
       content()
     }
-    .padding(.horizontal, light ? 0 : 5)
-    .padding(.top, light ? 26 : 12)
-    .padding(.bottom, light ? 0 : 12)
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.horizontal, greenBackground ? 5 : (light ? 0 : 5))
+    .padding(.top, greenBackground ? 22 : (light ? 26 : 12))
+    .padding(.bottom, greenBackground ? 22 : (light ? 0 : 12))
+    .frame(maxWidth: .infinity, alignment: greenBackground && light ? .center : .leading)
+    .background(alignment: .bottom) {
+      if greenBackground {
+        // Follow the scrolling header and end behind the rounded top of the detail panel.
+        (scheme == .light
+          ? Color(red: 0.91, green: 0.96, blue: 0.75)
+          : Color(red: 0.15, green: 0.20, blue: 0.14))
+          .containerRelativeFrame([.horizontal, .vertical])
+          .offset(y: 34)
+          .allowsHitTesting(false)
+      }
+    }
     .tint(.actionGreen)
   }
 }

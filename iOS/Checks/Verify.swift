@@ -132,6 +132,7 @@ import Foundation
     let dips = Comparison.episodes([0, 10, 5, 10, 11, -3, 0])
     precondition(
       dips.count == 2 && dips[0].peak == 4 && dips[0].bottom == 5 && dips[0].recovery == nil)
+    precondition(dips[0].repairLabel == "未收复" && dips[1].repairLabel == "1 天")
     precondition(dips[1].recovery == 3 && Comparison.episodes([0, 0, 1]).isEmpty)
     precondition(signed(-0.00000001) == "0.00" && signed(0.00000001) == "0.00")
     precondition(abs(Book.daily - Book.contributions.reduce(0) { $0 + $1.amount }) < 0.001)
@@ -159,9 +160,9 @@ import Foundation
     precondition(Book.income == 1226)
     let sample = [0.0, 25, 0, 25]
     precondition(abs(Comparison.drawdown(sample) + 20) < 0.00001)
-    precondition(Comparison(days: 3).recoveryNote(sample).contains("2026.12.04 收复前高"))
-    precondition(Comparison(days: 2).recoveryNote([0, 25, 0]).contains("尚未收复"))
-    precondition(Comparison(days: 2).recoveryNote([0, 1, 2]).contains("没有回撤"))
+    precondition(Comparison.episodes(sample).first?.recovery == 3)
+    precondition(Comparison.episodes([0, 25, 0]).first?.repairLabel == "未收复")
+    precondition(Comparison.episodes([0, 1, 2]).isEmpty)
     let annual = Comparison(days: 365).curves.map { $0.last! }
     precondition(number(annual[0] - annual[1]) == "4.40" && number(annual[2] - annual[0]) == "1.50")
     precondition(TriggerDistance(price: 100, limit: 95).state == "接近")
@@ -226,7 +227,7 @@ import Foundation
       day: 0, kind: .external, name: "出金", amount: -500, equityBeforeFlow: 1100)
     precondition(
       abs(Book.returnFactor(open: 1000, close: 660, flows: [withdrawal])! - 1.21) < 0.00001)
-    precondition(Comparison(days: 30).worstWindow(against: 1).contains(dateLabel(-30)))
+    precondition(Comparison(days: 30).weakestMonth(against: 1).start == 0)
     for day in Book.start...0 {
       precondition(ReplayCalendar.offset(ReplayCalendar.date(day)) == day)
       let items = Book.instruments(day)

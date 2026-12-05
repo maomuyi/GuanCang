@@ -267,13 +267,15 @@ struct AssetClose: View {
   @State private var expanded = Set<String>()
   @Environment(\.accessibilityReduceMotion) private var reduced
   var body: some View {
-    Hero(title: "今日投资盈亏", badge: "USD") {
-      amount(signed(Book.daily, money: true))
-      HStack {
-        ReturnTag(value: Book.dailyRate.map { signed($0) + "%" } ?? "待核实")
-        Text(Book.headline).font(.subheadline)
+    VStack(spacing: 4) {
+      Hero(title: "今日投资盈亏", badge: "USD", greenBackground: true) {
+        amount(signed(Book.daily, money: true))
+        HStack {
+          ReturnTag(value: Book.dailyRate.map { signed($0) + "%" } ?? "待核实")
+          Text(Book.headline).font(.subheadline)
+        }
       }
-      SummaryDetails {
+      SummaryDetails(raised: true) {
         VStack(spacing: 12) {
           HStack(spacing: 6) {
             Text("我的资产").font(.headline).frame(maxWidth: .infinity, alignment: .leading)

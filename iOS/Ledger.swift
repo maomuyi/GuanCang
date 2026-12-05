@@ -271,7 +271,7 @@ struct Comparison {
     }
     return values
   }
-  func worstWindow(against index: Int) -> String {
+  func weakestMonth(against index: Int) -> (start: Int, end: Int, gap: Double) {
     let paths = curves
     let length = min(30, days)
     func change(_ line: [Double], _ i: Int) -> Double {
@@ -280,8 +280,7 @@ struct Comparison {
     let gaps = (0...(days - length)).map { change(paths[0], $0) - change(paths[index], $0) }
     let worst = gaps.min()!
     let first = gaps.firstIndex(of: worst)!
-    return dateLabel(first - days) + " 至 " + dateLabel(first + length - days) + "，" + signed(worst)
-      + " 个百分点"
+    return (first, first + length, worst)
   }
   var curves: [[Double]] {
     Self.annual.map { values in
@@ -299,15 +298,7 @@ struct Comparison {
   static func drawdown(_ values: [Double]) -> Double {
     underwater(values).min() ?? 0
   }
-  func recoveryNote(_ values: [Double]) -> String {
-    let losses = Self.underwater(values)
-    guard let worst = losses.min(), worst < 0, let bottom = losses.firstIndex(of: worst),
-      let peak = losses[...bottom].lastIndex(of: 0)
-    else { return "区间内没有回撤" }
-    let recovery =
-      losses[bottom...].firstIndex(of: 0).map { dateLabel($0 - days) + " 收复前高" } ?? "截至期末尚未收复前高"
-    return dateLabel(peak - days) + " 见顶，" + dateLabel(bottom - days) + " 触底，" + recovery + "。"
-  }
+
 }
 struct LadderRules: Codable, Equatable {
   static let key: String = {
@@ -584,6 +575,9 @@ extension Comparison {
     let bottom: Int
     let recovery: Int?
     let depth: Double
+    var repairLabel: String {
+      recovery.map { String($0 - bottom) + " 天" } ?? "未收复"
+    }
   }
 
   static func episodes(_ values: [Double]) -> [Episode] {

@@ -119,89 +119,171 @@ private struct DailyStudy: View {
   var body: some View {
     ScrollView {
       let curves = Comparison(days: days).curves
-      Panel {
-        caption("独立日度回测 · 各投入 $100 · 分红再投 · 零费用")
-        Choices(selection: $days, options: [(30, "30 日"), (90, "90 日"), (365, "1 年")])
-        BenchmarkReadout(days: days, curves: curves, showLoss: $showLoss)
-        Divider()
-        Group {
-          VStack(alignment: .leading, spacing: 13) {
-
-            ViewThatFits(in: .horizontal) {
-              Grid(alignment: .trailing, horizontalSpacing: 18, verticalSpacing: 15) {
-                GridRow {
-                  Text("组合与基准").gridColumnAlignment(.leading)
-                  Text("累计回报")
-                  Text("最大回撤")
-                }.font(.caption).foregroundStyle(.secondary)
-                ForEach(0..<3, id: \.self) { i in
-                  GridRow {
-                    HStack(spacing: 7) {
-                      Circle().fill(comparisonColors[i]).frame(width: 7, height: 7)
-                      Text(Comparison.names[i])
-                    }
-                    Text(signed(curves[i].last!) + "%").bold()
-                    Text(signed(Comparison.drawdown(curves[i])) + "%")
-                  }
-                }
-              }.font(.subheadline).monospacedDigit().fixedSize().frame(maxWidth: .infinity)
-              VStack(alignment: .leading, spacing: 14) {
-                ForEach(0..<3, id: \.self) { i in
-                  Text(Comparison.names[i]).bold()
-                  pair("累计回报", signed(curves[i].last!) + "%")
-                  pair("最大回撤", signed(Comparison.drawdown(curves[i])) + "%")
-                }
-              }
-            }.padding(.vertical, 6)
-            ForEach(0..<3, id: \.self) { i in
-              if showLoss {
-                caption(
-                  Comparison.names[i] + " · " + Comparison(days: days).recoveryNote(curves[i]))
-                let episodes = Comparison.episodes(curves[i])
-                if !episodes.isEmpty {
-                  DisclosureGroup(Comparison.names[i] + " · 回撤记录（" + String(episodes.count) + "）") {
-                    ForEach(episodes, id: \.peak) { event in
-                      VStack(alignment: .leading, spacing: 6) {
-                        pair(dateLabel(event.peak - days) + " 前高", signed(event.depth) + "%")
-                        caption(
-                          dateLabel(event.bottom - days) + " 触底 · 下跌 "
-                            + String(event.bottom - event.peak) + " 天")
-                        if let end = event.recovery {
-                          caption(
-                            dateLabel(end - days) + " 收复 · 触底后 " + String(end - event.bottom) + " 天"
-                          )
-                          Text("从前高到恢复共 " + String(end - event.peak) + " 天").font(
-                            .subheadline.bold())
-                        } else {
-                          Text("已过 " + String(days - event.peak) + " 天，尚未收复").font(
-                            .subheadline.bold())
-                        }
-                        Divider()
-                      }.padding(.vertical, 5)
-                    }
-                  }.font(.subheadline)
-                }
-              }
-              if i > 0 {
-                let gap = Comparison.drawdown(curves[0]) - Comparison.drawdown(curves[i])
-                caption(
-                  abs(gap) < 0.005
-                    ? "磐石与该基准的最大回撤相同"
-                    : "磐石最大回撤比" + Comparison.names[i] + (gap > 0 ? "浅" : "深") + number(abs(gap))
-                      + " 个百分点")
-              }
-            }
-            Divider()
-            Text("最差连续 30 日表现").font(.headline)
+      VStack(alignment: .leading, spacing: 16) {
+        Panel {
+          caption("独立日度回测 · 各投入 $100 · 分红再投 · 零费用")
+          Choices(selection: $days, options: [(30, "30 日"), (90, "90 日"), (365, "1 年")])
+          BenchmarkReadout(days: days, curves: curves, showLoss: $showLoss)
+        }
+        RecoveryHistory(days: days, curves: curves)
+        if days > 30 {
+          Panel {
+            Text("磐石相对收益最低的 30 天").font(.headline)
             ForEach(1..<3, id: \.self) { index in
-              Text("相对" + Comparison.names[index]).font(.subheadline.bold())
-              caption(Comparison(days: days).worstWindow(against: index))
+              let window = Comparison(days: days).weakestMonth(against: index)
+              if index == 2 { Divider() }
+              pair("对比" + Comparison.names[index], signed(window.gap) + " 个百分点")
+              caption(dateLabel(window.start - days) + " – " + dateLabel(window.end - days))
             }
-            caption("期间无出入金，未计滑点、换月成本和保证金占用。")
-          }.padding(.top, 12)
-        }.tint(.primary)
+          }
+        }
+        caption("期间无出入金，未计滑点、换月成本和保证金占用。")
       }.padding().frame(maxWidth: 600)
     }.background(PortfolioBackdrop()).navigationTitle("标普与中证").navigationBarTitleDisplayMode(.inline)
+  }
+}
+
+private struct RecoveryHistory: View {
+  let days: Int
+  let curves: [[Double]]
+  @State private var selected = 0
+  @State private var limit = 3
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  @Environment(\.dynamicTypeSize) private var size
+
+  var body: some View {
+    let histories = curves.map(Comparison.episodes)
+    let events = histories[selected]
+    Panel {
+      Text("回撤与修复").font(.title3.bold())
+      if !size.isAccessibilitySize {
+        HStack {
+          Text("标的").frame(maxWidth: .infinity, alignment: .leading)
+          Text("最大回撤").frame(maxWidth: .infinity, alignment: .trailing)
+          Text("谷底至收复").frame(maxWidth: .infinity, alignment: .trailing)
+        }.font(.caption).foregroundStyle(.secondary)
+      }
+      VStack(spacing: 0) {
+        ForEach(curves.indices, id: \.self) { i in
+          let event = histories[i].first
+          let depth = event.map { signed($0.depth) + "%" } ?? "无回撤"
+          let duration = event?.repairLabel ?? "—"
+          Button {
+            withAnimation(reduced ? nil : .easeOut(duration: 0.16)) { selected = i }
+          } label: {
+            let title = HStack(spacing: 6) {
+              Image(systemName: selected == i ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(selected == i ? comparisonColors[i] : Color.secondary)
+              Text(Comparison.names[i])
+            }
+            Group {
+              if size.isAccessibilitySize {
+                VStack(alignment: .leading) {
+                  title
+                  pair("最大回撤", depth)
+                  pair("谷底至收复", duration)
+                }.padding(.vertical, 8)
+              } else {
+                HStack {
+                  title.frame(maxWidth: .infinity, alignment: .leading)
+                  Text(depth).fontWeight(.semibold).frame(maxWidth: .infinity, alignment: .trailing)
+                  Text(duration).frame(maxWidth: .infinity, alignment: .trailing)
+                }.font(.subheadline).monospacedDigit()
+              }
+            }.frame(minHeight: 48).contentShape(Rectangle())
+          }.buttonStyle(TouchFeedback())
+            .accessibilityLabel(Comparison.names[i] + "，最大回撤 " + depth + "，谷底至收复 " + duration)
+            .accessibilityHint("查看回撤过程").accessibilityIdentifier("recovery-\(i)")
+            .accessibilityAddTraits(selected == i ? .isSelected : [])
+        }
+      }
+      if let deepest = events.first {
+        Divider()
+        RecoveryTimeline(event: deepest, days: days, current: curves[selected].last!,
+                         peakValue: curves[selected][deepest.peak], color: comparisonColors[selected],
+                         title: Comparison.names[selected] + " · 最大回撤")
+        let others = events.dropFirst().sorted { $0.peak > $1.peak }
+        if let active = others.first, active.recovery == nil {
+          Divider()
+          RecoveryTimeline(event: active, days: days, current: curves[selected].last!,
+                           peakValue: curves[selected][active.peak], color: comparisonColors[selected],
+                           title: "当前回撤")
+        }
+        let closed = others.filter { $0.recovery != nil }
+        if !closed.isEmpty {
+          Divider()
+          DisclosureGroup("已收复的其他回撤（\(closed.count)）") {
+            ForEach(Array(closed.prefix(limit)), id: \.peak) { event in
+              DisclosureGroup {
+                RecoveryTimeline(event: event, days: days, current: curves[selected].last!,
+                                 peakValue: curves[selected][event.peak], color: comparisonColors[selected], title: nil)
+              } label: {
+                HStack {
+                  Text(dateLabel(event.bottom - days) + " 谷底").font(.footnote)
+                  Spacer()
+                  Text(signed(event.depth) + "%").monospacedDigit()
+                }.frame(minHeight: 44)
+              }.accessibilityIdentifier("episode-" + String(event.peak))
+            }
+            if closed.count > limit {
+              Button("再看 " + String(min(5, closed.count - limit)) + " 次") { limit += 5 }
+                .frame(minHeight: 44)
+            }
+          }.font(.subheadline)
+            .id("\(days)-\(selected)")
+        }
+      } else {
+        caption("所选区间没有回撤")
+      }
+    }.onChange(of: days) { _, _ in limit = 3 }
+      .onChange(of: selected) { _, _ in limit = 3 }
+  }
+}
+
+private struct RecoveryTimeline: View {
+  let event: Comparison.Episode
+  let days: Int
+  let current, peakValue: Double
+  let color: Color
+  let title: String?
+  @Environment(\.dynamicTypeSize) private var size
+
+  var body: some View {
+    let end = event.recovery ?? days
+    let open = event.recovery == nil
+    VStack(alignment: .leading, spacing: 14) {
+      if let title { Text(title).font(.headline) }
+      if open {
+        let remaining = 100 * ((100 + current) / (100 + peakValue) - 1)
+        Text("期末仍低于前高 " + number(abs(remaining)) + "% · 已过 " + String(days - event.peak) + " 天")
+          .font(.subheadline)
+      } else {
+        Text("下跌 " + String(event.bottom - event.peak) + " 天，修复 " + event.repairLabel + "，共 " + String(end - event.peak) + " 天").font(.subheadline)
+      }
+      let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+      layout {
+        point("前高", event.peak, "", 0)
+        point("谷底", event.bottom, signed(event.depth) + "%", 1)
+        point(open ? "尚未收复" : "收复前高", end, "", 2)
+      }
+    }.padding(.vertical, 5)
+  }
+
+  private func point(_ label: String, _ day: Int, _ detail: String, _ index: Int) -> some View {
+    VStack(spacing: 5) {
+      if !size.isAccessibilitySize {
+        HStack(spacing: 0) {
+          Rectangle().fill(color.opacity(index == 0 ? 0 : 0.35)).frame(height: 1)
+          Image(systemName: index == 2 && event.recovery == nil ? "circle" : "circle.fill")
+            .font(.system(size: 9)).foregroundStyle(color)
+          Rectangle().fill(color.opacity(index == 2 ? 0 : 0.35)).frame(height: 1)
+        }.accessibilityHidden(true)
+      }
+      Text(label).font(.subheadline.weight(.medium))
+      Text(dateLabel(day - days)).font(.caption).foregroundStyle(.secondary)
+      if !detail.isEmpty { Text(detail).font(.footnote.weight(.medium)) }
+    }.monospacedDigit().frame(maxWidth: .infinity, alignment: size.isAccessibilitySize ? .leading : .center)
+      .accessibilityElement(children: .combine)
   }
 }
 
