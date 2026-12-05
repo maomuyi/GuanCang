@@ -7,7 +7,6 @@ struct Opening: View {
   @State private var coldLocked = UserDefaults.standard.bool(forKey: "deviceLock")
   @State private var opening = true
   @State private var drawn = false
-  @State private var lit = false
   @Environment(\.accessibilityReduceMotion) private var reduced
   @AppStorage("openingMotion") private var motion = true
   @AppStorage("shield") private var shield = true
@@ -22,17 +21,19 @@ struct Opening: View {
     }
     .overlay {
       if opening && motion && !reduced {
-        GlassOpening(drawn: drawn, lit: lit)
+        BrandOpening(revealed: drawn)
           .contentShape(Rectangle()).onTapGesture {
             withAnimation(.easeOut(duration: 0.12)) { opening = false }
           }
           .accessibilityHidden(true).transition(.opacity)
           .task(id: phase) {
             guard phase == .active else { return }
-            withAnimation(.easeOut(duration: 0.46)) { drawn = true }
-            withAnimation(.timingCurve(0.25, 0.08, 0.25, 1, duration: 0.86)) { lit = true }
-            do { try await Task.sleep(for: .milliseconds(910)) } catch { return }
-            withAnimation(.easeOut(duration: 0.26)) { opening = false }
+            // Let the first frame match the system launch screen before moving the mark.
+            do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+            guard opening else { return }
+            withAnimation(.timingCurve(0.22, 0.75, 0.25, 1, duration: 0.36)) { drawn = true }
+            do { try await Task.sleep(for: .milliseconds(560)) } catch { return }
+            withAnimation(.easeInOut(duration: 0.20)) { opening = false }
           }
       }
     }
@@ -94,10 +95,7 @@ private struct SceneShield: UIViewRepresentable {
       let cover = UIWindow(windowScene: scene)
       cover.windowLevel = .alert + 1
       cover.rootViewController = UIHostingController(
-        rootView: ZStack {
-          Color.ink.ignoresSafeArea()
-          Image("LaunchEye")
-        })
+        rootView: BrandOpening(revealed: false))
       cover.isUserInteractionEnabled = false
       cover.isHidden = false
       curtain = cover
@@ -106,11 +104,10 @@ private struct SceneShield: UIViewRepresentable {
 }
 
 struct Studio: View {
-  @Environment(\.colorScheme) private var scheme
   @Binding var covered: Bool
   @Environment(\.dismiss) private var dismiss
   @AppStorage("startTab") private var start = 0
-  @AppStorage("showNotes") private var notes = true
+  @AppStorage("showNotes") private var notes = false
   @AppStorage("openingMotion") private var motion = true
   @AppStorage("shield") private var shield = true
 
@@ -144,7 +141,7 @@ struct Studio: View {
         } header: {
           Text("隐私")
         } footer: {
-          Text("启动和返回时验证身份。临时遮挡可点按解除，小组件仍显示回报率。")
+          Text("启动或返回时验证身份。小组件仍显示回报率。")
         }
         Section {
           HStack {
@@ -161,7 +158,7 @@ struct Studio: View {
         .navigationTitle("设置").toolbar {
           ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
         }
-    }.tint(scheme == .dark ? .sprout : .pine)
+    }.tint(.actionGreen)
   }
 }
 
@@ -170,10 +167,11 @@ struct Journal: View {
   @State private var pages: [Page] = []
   @State private var draft: Page?
   @State private var removal: Page?
+  @State private var removed: Page?
   @State private var error: String?
   @State private var loaded = false
   @Environment(\.scenePhase) private var phase
-  private var file: URL { URL.applicationSupportDirectory.appending(path: "Journal.json") }
+  private var file: URL { LocalFiles.journal }
 
   private func read() {
     do {
@@ -194,6 +192,7 @@ struct Journal: View {
   }
   var body: some View {
     List {
+      if !loaded { Button("重新读取手记") { read() } }
       if loaded && pages.isEmpty {
         ContentUnavailableView(
           "留一页给往后的自己", systemImage: "book.closed"
@@ -247,7 +246,26 @@ struct Journal: View {
         Button("删除", role: .destructive) {
           read()
           guard loaded else { return }
-          do { try save(pages.filter { $0.id != page.id }) } catch { self.error = "删除未完成，请重试。" }
+          do {
+            try save(pages.filter { $0.id != page.id })
+            removed = page
+            if pages.isEmpty { managing = false }
+          } catch { self.error = "删除未完成，请重试。" }
+        }
+      }
+      .safeAreaInset(edge: .bottom) {
+        if let removed {
+          UndoBar(title: "已删除手记") { self.removed = nil } undo: {
+            read()
+            guard loaded else { return }
+            do {
+              if !pages.contains(where: { $0.id == removed.id }) {
+                try LocalFiles.upsertPage(removed)
+              }
+              read()
+              self.removed = nil
+            } catch { self.error = "未能恢复手记，请重试。" }
+          }
         }
       }
       .alert("复盘手记", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
@@ -295,9 +313,10 @@ struct PageEditor: View {
             }.disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
           }
         }
-        .confirmationDialog("放弃未保存的内容？", isPresented: $discard, titleVisibility: .visible) {
+        .alert("放弃未保存的内容？", isPresented: $discard) {
           Button("放弃修改", role: .destructive) { dismiss() }
+          Button("继续编辑", role: .cancel) {}
         }.alert("未能保存，正文仍在，请重试。", isPresented: $failed) { Button("知道了") {} }
-    }.interactiveDismissDisabled(text != original.body)
+    }.tint(.actionGreen).interactiveDismissDisabled(text != original.body)
   }
 }

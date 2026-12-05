@@ -2,9 +2,77 @@ import Foundation
 
 @main struct Verify {
   static func main() {
+    let outcomes = HoldingOutcomes([-2, 0, 6, 2])!
+    precondition(outcomes.median == 1 && outcomes.positiveShare == 50 && outcomes.worst == -2 && outcomes.best == 6)
+    let pathCheck = Trial.Result(values: [100,120,120,90,130], cash: 0, fees: 0)
+    precondition(pathCheck.newHighMonths == 2 && abs(pathCheck.annualReturn! - 119.7) < 0.001)
+    precondition(abs(pathCheck.calmar! - 119.7 / 25) < 0.001)
+    precondition(Trial.Result(values: [100,110], cash: 0, fees: 0).calmar == nil)
+    let alternating = Trial.Result(values: (0...12).map { $0.isMultiple(of: 2) ? 100 : 110 }, cash: 0, fees: 0)
+    precondition(abs(alternating.sharpe! - sqrt(11.0) / 21) < 1e-8)
+    precondition(Trial.Result(values: Array(repeating: 100, count: 13), cash: 0, fees: 0).sharpe == nil)
+    precondition(Trial(start: 119, end: 120, feeBP: 5).run(true).sharpe == nil)
+    precondition(RecoverySpan([1,2,3]) == nil)
+    let recovery = RecoverySpan([100,100,80,90,100,99])!
+    precondition(recovery.peak == 1 && recovery.low == 2 && recovery.recovery == 4)
+    precondition(abs(recovery.depth + 20) < 0.0001)
+    precondition(RecoverySpan([100,70,90])!.recovery == nil)
+    let fullTrial = Trial(start: 0, end: 120, feeBP: 5)
+    for months in [12,36,60] {
+      let windows = fullTrial.rolling(months: months)
+      precondition(windows.count == 121 - months)
+      precondition(windows.last!.own == Trial(start: 120-months,end: 120,feeBP: 5).run(true).rate)
+    }
     precondition(Set([-1.0, 0, 1].map(Marginalia.close)).count == 3)
     precondition(Marginalia.history(Book.start).contains("开卷"))
     precondition(!Marginalia.history(-1).contains("分红"))
+    for plan in LadderRules.presets {
+      let bytes = try! JSONEncoder().encode(plan)
+      precondition(plan.valid && LadderRules.read(bytes) == plan)
+      let gate = Gate(rules: plan)
+      precondition(gate.required == Double(plan.lots * plan.reserve * 11600))
+      precondition(gate.reviewForHoldings(plan.cap).contains("暂停加仓"))
+    }
+    precondition(!LadderRules(lots: 5, tiers: 3).valid)
+    precondition(!LadderRules(entry: .nan).valid && !LadderRules(btc: 0).valid)
+    precondition(LadderRules.read(Data([1])) == LadderRules())
+    let custom = Gate(rules: LadderRules(entry: 4, btc: 99000, lots: 2))
+    precondition(!custom.priceMet && custom.gap == 0)
+    precondition(ExecutionReview(gate: custom, btc: 98000, receipt: nil).btcReached)
+    var signal = Gate()
+    precondition(signal.decision == "今天不用动" && signal.reason.contains("470"))
+    signal.available = signal.required
+    precondition(signal.decision.contains("人工复核"))
+    signal.quote = 5.11
+    precondition(signal.decision == "今天不用动" && signal.reason.contains("下跌"))
+    signal.evaluated = false
+    precondition(signal.decision.contains("收盘"))
+    signal.quote = nil
+    precondition(signal.decision.contains("报价"))
+    signal.full = true
+    precondition(signal.decision.contains("上限"))
+    var ic = Gate()
+    func review(_ price: Double, _ receipt: OrderReceipt? = nil) -> ExecutionReview {
+      ExecutionReview(gate: ic, btc: price, receipt: receipt)
+    }
+    precondition(!review(72000).leadsWithBTC && review(72000).decision.contains("跳过") && review(72000).reason.contains("470,400"))
+    precondition(review(60000).leadsWithBTC && review(60000).decision.contains("复核"))
+    precondition(!review(59999, .partial).leadsWithBTC)
+    ic.quote = 5.2
+    precondition(review(90000).decision.contains("接近首档"))
+    ic.quote = 6
+    precondition(review(61000).decision == "接近观察价")
+    precondition(review(61000).leadsWithBTC && !review(90000).leadsWithBTC)
+    ic.quote = 5.10
+    ic.available = ic.required
+    precondition(!review(60000).leadsWithBTC && review(60000).btcReached)
+    precondition(ic.reviewForHoldings(0).contains("人工复核"))
+    precondition(ic.additionalBudgetNote.contains("预算已足"))
+    precondition(Gate().additionalBudgetNote.contains("470"))
+    precondition(ic.reviewForHoldings(4).contains("第 2 档"))
+    precondition(ic.reviewForHoldings(8).contains("第 3 档"))
+    precondition(ic.reviewForHoldings(12).contains("暂停加仓"))
+    precondition(!review(.nan).leadsWithBTC)
     var noteGate = Gate()
     precondition(Marginalia.plan(noteGate).contains("尚未到齐"))
     noteGate.available = noteGate.required
@@ -44,6 +112,11 @@ import Foundation
     precondition(
       (try? Posting.parse(Data(csv.replacingOccurrences(of: "12-04", with: "02-30").utf8))) == nil)
     let archive = Archive(version: 1, pages: [Page(body: "记")], trades: entries)
+    precondition(Posting.manual(date: Date(), kind: "入金", name: "", amount: "1.20")?.cents == 120)
+    precondition(Posting.manual(date: Date(), kind: "买入", name: " ", amount: "1") == nil)
+    precondition(Posting.manual(date: Date(), kind: "买入", name: "A,B", amount: "1")?.name == "A,B")
+    precondition(Posting.money("0") == nil && Posting.money("1.234") == nil)
+    precondition(archive.additions(to: archive).pages.isEmpty && archive.additions(to: archive).trades.isEmpty)
     let restored = try! Archive.decode(JSONEncoder().encode(archive))
     precondition(restored.pages.first?.body == "记" && restored.trades == entries)
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)

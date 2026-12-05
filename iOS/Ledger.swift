@@ -770,6 +770,25 @@ struct Posting: Codable, Identifiable, Hashable {
     f.isLenient = false
     return f.date(from: s).map { f.string(from: $0) == s } ?? false
   }
+  static func money(_ text: String) -> Int? {
+    let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard value.range(of: #"^[0-9]{1,12}([.][0-9]{1,2})?$"#, options: .regularExpression) != nil,
+      let decimal = Decimal(string: value, locale: Locale(identifier: "en_US_POSIX")) else { return nil }
+    let cents = NSDecimalNumber(decimal: decimal * 100).intValue
+    return cents > 0 && cents < 100_000_000_000_000 ? cents : nil
+  }
+  static func manual(date: Date, kind: String, name: String, amount: String) -> Posting? {
+    let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    let optional = ["入金","出金","费用"].contains(kind)
+    guard let cents = money(amount), !title.isEmpty || optional else { return nil }
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.calendar = ReplayCalendar.calendar
+    f.timeZone = ReplayCalendar.zone
+    f.dateFormat = "yyyy-MM-dd"
+    let row = Posting(date: f.string(from: date), kind: kind, name: title.isEmpty ? kind : title, cents: cents)
+    return row.valid ? row : nil
+  }
   static let header = "日期,类型,标的,金额"
   static func parse(_ data: Data) throws -> [Posting] {
     guard data.count <= 2_000_000, let raw = String(data: data, encoding: .utf8) else {
@@ -786,12 +805,8 @@ struct Posting: Codable, Identifiable, Hashable {
         String($0).trimmingCharacters(in: .whitespaces)
       }
       let problem = LocalProblem("第 \(i+2) 行有误。请检查日期、类型、名称和正数金额，名称中不能含逗号。")
-      guard c.count == 4,
-        c[3].range(of: "^[0-9]{1,12}([.][0-9]{1,2})?$", options: .regularExpression) != nil,
-        let d = Decimal(string: c[3], locale: Locale(identifier: "en_US_POSIX"))
-      else { throw problem }
-      let item = Posting(
-        date: c[0], kind: c[1], name: c[2], cents: NSDecimalNumber(decimal: d * 100).intValue)
+      guard c.count == 4, let cents = money(c[3]) else { throw problem }
+      let item = Posting(date: c[0], kind: c[1], name: c[2], cents: cents)
       guard item.valid else { throw problem }
       return item
     }
@@ -870,17 +885,27 @@ struct Archive: Codable {
     else { throw LocalProblem("备份格式或版本不受支持。") }
     return a
   }
-  func merge(journal: URL = LocalFiles.journal, file: URL = LocalFiles.trades) throws -> String {
-    let old = try Self(
-      version: 1, pages: LocalFiles.read(Page.self, journal),
-      trades: LocalFiles.read(Posting.self, file))
+  func additions(to old: Archive) -> Archive {
     var ids = Set(old.pages.map(\.id))
     var keys = Set(old.trades.map(\.signature))
     var tradeIDs = Set(old.trades.map(\.id))
     let fresh = pages.filter { ids.insert($0.id).inserted }
-    let rows = trades.filter {
-      keys.insert($0.signature).inserted && tradeIDs.insert($0.id).inserted
+    let rows = trades.filter { row in
+      guard !keys.contains(row.signature), !tradeIDs.contains(row.id) else { return false }
+      keys.insert(row.signature)
+      tradeIDs.insert(row.id)
+      return true
     }
+    return Archive(version: version, pages: fresh, trades: rows)
+  }
+  func merge(journal: URL = LocalFiles.journal, file: URL = LocalFiles.trades) throws -> String {
+    let old = try Self(
+      version: 1, pages: LocalFiles.read(Page.self, journal),
+      trades: LocalFiles.read(Posting.self, file))
+    let changes = additions(to: old)
+    let fresh = changes.pages
+    let rows = changes.trades
+    guard !fresh.isEmpty || !rows.isEmpty else { return "没有需要恢复的新记录。" }
     try LocalFiles.write((old.pages + fresh).sorted { $0.date > $1.date }, journal)
     do { try LocalFiles.write(old.trades + rows, file) } catch {
       try LocalFiles.write(old.pages, journal)
@@ -976,7 +1001,7 @@ struct Trial {
     var gain: Double { end - Trial.capital }
     var rate: Double { gain / Trial.capital * 100 }
     var curve: [Double] { values.map { ($0 / Trial.capital - 1) * 100 } }
-    var drawdown: Double { Comparison.drawdown(curve) }
+    var drawdown: Double { RecoverySpan(values)?.depth ?? 0 }
     var volatility: Double {
       let r = zip(values, values.dropFirst()).map { $1 / $0 - 1 }
       guard r.count > 1 else { return 0 }
@@ -1068,5 +1093,45 @@ struct RecoverySpan {
     low = bottom
     depth = worst * 100
     recovery = values.indices.dropFirst(bottom + 1).first { values[$0] >= values[start] }
+  }
+}
+
+extension Trial.Result {
+  // Monthly arithmetic excess returns, with a zero risk-free rate.
+  var sharpe: Double? {
+    guard values.count >= 13, volatility > 1e-10 else { return nil }
+    let returns = zip(values, values.dropFirst()).map { $1 / $0 - 1 }
+    return returns.reduce(0, +) / Double(returns.count) * 1200 / volatility
+  }
+
+  var annualReturn: Double? {
+    guard values.count > 1, let first = values.first, first > 0, end > 0 else { return nil }
+    return (pow(end / first, 12 / Double(values.count - 1)) - 1) * 100
+  }
+  var calmar: Double? {
+    guard let annualReturn, drawdown < -1e-10 else { return nil }
+    return annualReturn / abs(drawdown)
+  }
+  var newHighMonths: Int {
+    guard var peak = values.first else { return 0 }
+    var count = 0
+    for value in values.dropFirst() where value > peak {
+      peak = value
+      count += 1
+    }
+    return count
+  }
+}
+
+struct HoldingOutcomes {
+  let positiveShare, median, worst, best: Double
+  init?(_ returns: [Double]) {
+    guard !returns.isEmpty else { return nil }
+    let sorted = returns.sorted()
+    let n = sorted.count
+    positiveShare = Double(sorted.filter { $0 > 0 }.count) / Double(n) * 100
+    median = (sorted[(n - 1) / 2] + sorted[n / 2]) / 2
+    worst = sorted[0]
+    best = sorted[n - 1]
   }
 }

@@ -28,7 +28,7 @@ struct PortfolioExplorer: View {
   var body: some View {
     Hero(
       title: "区间对比", badge: mode == .returns ? market.basis : mode == .equity ? "含出入金 · USD" : "",
-      spacing: 12
+      spacing: 12, centered: false
     ) {
       if mode != .today {
         if mode != .candles { pair("区间投资盈亏", signed(Book.rangeProfit(-days), money: true)) }
@@ -37,9 +37,8 @@ struct PortfolioExplorer: View {
       if mode != .today {
         HStack {
           Menu {
-            ForEach(Self.windows, id: \.self) { n in
-              Button(label(n) + (n > -Book.start ? " · 覆盖不足" : "")) { days = n }.disabled(
-                n > -Book.start)
+            Picker("区间", selection: $days) {
+              ForEach(Self.windows.filter { $0 <= -Book.start }, id: \.self) { n in Text(label(n)).tag(n) }
             }
           } label: {
             Label(label(days), systemImage: "calendar")
@@ -69,18 +68,18 @@ struct PortfolioExplorer: View {
       let line = Self.intraday
       pair(time(min(sample ?? 96, 96)), signed(line[min(sample ?? 96, 96)], money: true))
       Plot(
-        lines: [line], colors: [.sprout], labels: ["00:00", "12:00", "24:00"], height: 78,
+        lines: [line], colors: [.actionGreen], labels: ["00:00", "12:00", "24:00"], height: 78,
         readout: $sample
       ) { j in time(j) + "  " + signed(line[j], money: true) }
     case .returns:
       if let portfolio = Book.comparison(days)?.first {
         let reference = Book.relative(market.prices, days: days)
         HStack {
-          metric("组合", signed(portfolio[i]) + "%").foregroundStyle(Color.sprout)
-          metric(market.name, signed(reference[i]) + "%").foregroundStyle(Color.cyan)
+          metric("组合", signed(portfolio[i]) + "%").foregroundStyle(Color.actionGreen)
+          metric(market.name, signed(reference[i]) + "%").foregroundStyle(Color.blue)
         }
         Plot(
-          lines: [portfolio, reference], colors: [.sprout, .cyan], labels: dates, readout: $sample
+          lines: [portfolio, reference], colors: [.actionGreen, .blue], labels: dates, readout: $sample
         ) { j in
           dateLabel(j - days) + "　组合 " + signed(portfolio[j]) + "%　" + market.name + " "
             + signed(reference[j]) + "%"
@@ -88,12 +87,12 @@ struct PortfolioExplorer: View {
         pair(dateLabel(i - days), signed(portfolio[i] - reference[i]) + " 个百分点")
 
       } else {
-        caption("缺少共同估值或资金流记录，暂不能比较。")
+        caption("同期估值或资金记录不足")
       }
     case .equity:
       let values = Book.snapshots.suffix(days + 1).map(\.equity)
       pair(dateLabel(i - days) + " 净值", "$" + number(values[i]))
-      Plot(lines: [values], colors: [.sprout], labels: dates, readout: $sample) { j in
+      Plot(lines: [values], colors: [.actionGreen], labels: dates, readout: $sample) { j in
         dateLabel(j - days) + "　$" + number(values[j])
       }
 
@@ -102,7 +101,7 @@ struct PortfolioExplorer: View {
       let bars = Array(market.bars.suffix(days + 1))
       let bar = bars[i]
       pair(dateLabel(i - days) + " · " + market.name, number(bar.close))
-      Plot(lines: [prices], colors: [.sprout], labels: dates, candles: bars, readout: $sample) {
+      Plot(lines: [prices], colors: [.actionGreen], labels: dates, candles: bars, readout: $sample) {
         j in
         let c = bars[j]
         return dateLabel(j - days) + "　开 " + number(c.open) + "　高 " + number(c.high) + "　低 "
@@ -128,7 +127,7 @@ struct InstrumentAllocation: View {
             .accessibilityElement(children: .combine).accessibilityIdentifier("allocation-" + item.name)
           GeometryReader { geo in
             ZStack(alignment: .leading) {
-              Meter(fraction: item.weight / scale, color: .pine)
+              Meter(fraction: item.weight / scale, color: .actionGreen)
               if targets, let target = item.target {
                 Capsule().fill(.primary).frame(width: 2, height: 17).offset(
                   x: (geo.size.width - 2) * target / scale)
@@ -241,6 +240,7 @@ struct ChartViewer: View {
         }
       }.navigationTitle("图表详情").navigationBarTitleDisplayMode(.inline)
         .toolbar {
+          if zoom != 1 || selected != nil || moving {
           ToolbarItem(placement: .cancellationAction) {
             Button("还原") {
               zoom = 1
@@ -248,6 +248,7 @@ struct ChartViewer: View {
               selected = nil
               moving = false
             }
+          }
           }
           ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
         }
@@ -272,67 +273,68 @@ struct AssetClose: View {
         ReturnTag(value: Book.dailyRate.map { signed($0) + "%" } ?? "待核实")
         Text(Book.headline).font(.subheadline)
       }
-      Divider()
-      VStack(spacing: 12) {
-        HStack(spacing: 6) {
-          Text("我的资产").font(.headline).frame(maxWidth: .infinity, alignment: .leading)
-          Text("估值 / 日涨跌").frame(maxWidth: .infinity, alignment: .trailing)
-          Text("今日价差").frame(maxWidth: .infinity, alignment: .trailing)
-          Color.clear.frame(width: 12, height: 1)
-        }.font(.caption).foregroundStyle(.white.opacity(0.75))
-        ForEach(
-          Book.lots.filter { $0.value(0) != nil }.sorted {
-            ($0.value(0) ?? 0) > ($1.value(0) ?? 0)
-          }, id: \.name
-        ) { lot in
-          let value = lot.value(0)!
-          let delta = value - (lot.value(-1) ?? lot.cost)
-          let open = expanded.contains(lot.name)
-          Button {
-            withAnimation(reduced ? nil : Motion.quick) {
-              if open { expanded.remove(lot.name) } else { expanded.insert(lot.name) }
+      SummaryDetails {
+        VStack(spacing: 12) {
+          HStack(spacing: 6) {
+            Text("我的资产").font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+            Text("估值 / 日涨跌").frame(maxWidth: .infinity, alignment: .trailing)
+            Text("今日价差").frame(maxWidth: .infinity, alignment: .trailing)
+            Color.clear.frame(width: 12, height: 1)
+          }.font(.caption).foregroundStyle(.primary.opacity(0.65))
+          ForEach(
+            Book.lots.filter { $0.value(0) != nil }.sorted {
+              ($0.value(0) ?? 0) > ($1.value(0) ?? 0)
+            }, id: \.name
+          ) { lot in
+            let value = lot.value(0)!
+            let delta = value - (lot.value(-1) ?? lot.cost)
+            let open = expanded.contains(lot.name)
+            Button {
+              withAnimation(reduced ? nil : Motion.quick) {
+                if open { expanded.remove(lot.name) } else { expanded.insert(lot.name) }
+              }
+            } label: {
+              HStack(spacing: 6) {
+                Text(lot.name).frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 3) {
+                  Text(lot.units.map { "$" + number(value / $0) } ?? "待核实")
+                  Text(lot.dailyMove(0).map { signed($0) + "%" } ?? "—").font(.caption)
+                    .foregroundStyle(
+                      .primary.opacity(0.68))
+                }.frame(maxWidth: .infinity, alignment: .trailing)
+                Text(signed(delta, money: true)).bold().foregroundStyle(
+                  delta < 0 ? Color.lossRed : Color.actionGreen
+                ).frame(maxWidth: .infinity, alignment: .trailing)
+                Image(systemName: "chevron.right").font(.caption2.bold())
+                  .foregroundStyle(.secondary).frame(width: 12)
+                  .rotationEffect(.degrees(open ? 90 : 0))
+              }.frame(minHeight: 44).contentShape(Rectangle())
+            }.buttonStyle(TouchFeedback()).foregroundStyle(.primary)
+              .accessibilityIdentifier("todayPosition-" + lot.name)
+              .accessibilityValue(open ? "已展开" : "已收起")
+            if open {
+              PositionDetail(lot: lot).lineLimit(nil)
+                .transition(.opacity)
             }
-          } label: {
-            HStack(spacing: 6) {
-              Text(lot.name).frame(maxWidth: .infinity, alignment: .leading)
-              VStack(alignment: .trailing, spacing: 3) {
-                Text(lot.units.map { "$" + number(value / $0) } ?? "待核实")
-                Text(lot.dailyMove(0).map { signed($0) + "%" } ?? "—").font(.caption)
-                  .foregroundStyle(
-                    .white.opacity(0.76))
-              }.frame(maxWidth: .infinity, alignment: .trailing)
-              Text(signed(delta, money: true)).bold().foregroundStyle(
-                delta < 0 ? Color.orange : Color.sprout
-              ).frame(maxWidth: .infinity, alignment: .trailing)
-              Image(systemName: "chevron.right").font(.caption2.bold())
-                .foregroundStyle(.white.opacity(0.72)).frame(width: 12)
-                .rotationEffect(.degrees(open ? 90 : 0))
-            }.frame(minHeight: 44).contentShape(Rectangle())
-          }.buttonStyle(TouchFeedback()).foregroundStyle(.white)
-            .accessibilityIdentifier("todayPosition-" + lot.name)
-            .accessibilityValue(open ? "已展开" : "已收起")
-          if open {
-            PositionDetail(lot: lot).lineLimit(nil).environment(\.colorScheme, .dark)
-              .transition(.opacity)
           }
-        }
-      }.font(.subheadline).monospacedDigit().lineLimit(2).minimumScaleFactor(0.73)
-      Divider()
-      if let rate = Book.comparison(1)?[1].last { pair("同期标普 500", signed(rate) + "%") }
-      DisclosureGroup("净值与出入金") {
-        pair("期初净值", "$" + number(Book.opening))
-        pair("期末净值", "$" + number(Book.equity))
-        pair("外部净流入", signed(Book.flow, money: true))
-        pair("投资盈亏", signed(Book.daily, money: true))
-        caption("单项按账本估值。组合另计分红和费用，剔除出入金。")
-      }.tint(.sprout)
+        }.font(.subheadline).monospacedDigit().lineLimit(2).minimumScaleFactor(0.73)
+        Divider()
+        if let rate = Book.comparison(1)?[1].last { pair("同期标普 500", signed(rate) + "%") }
+        DisclosureGroup("净值与出入金") {
+          pair("期初净值", "$" + number(Book.opening))
+          pair("期末净值", "$" + number(Book.equity))
+          pair("外部净流入", signed(Book.flow, money: true))
+          pair("投资盈亏", signed(Book.daily, money: true))
+          caption("投资盈亏含分红、扣费用，剔除出入金。")
+        }.tint(.actionGreen)
+      }
     }
   }
 }
 
 struct HoldingReturns: View {
   @Environment(\.colorScheme) private var scheme
-  private var portfolioColor: Color { scheme == .dark ? .mint : .pine }
+  private var portfolioColor: Color { .actionGreen }
   @State private var window = 1
   @State private var sample: Int?
 
@@ -404,7 +406,7 @@ struct TradeHistory: View {
       if let first = FillRecord.all.first { row(first) }
       if FillRecord.all.count > 1 {
         DisclosureGroup("更早调仓") {
-          caption("仓位按同一成交价计算，同日建仓合并估值。")
+          caption("按成交价比较仓位，同日建仓合并。")
           ForEach(Array(FillRecord.all.dropFirst())) { item in
             Divider()
             row(item)
@@ -435,7 +437,7 @@ private struct PositionDetail: View {
         pair("持仓市值 · " + dateLabel(day), "$" + number(value))
         if canPlot {
           Plot(
-            lines: [values], colors: [.sprout], labels: [dateLabel(lot.bought), dateLabel(0)],
+            lines: [values], colors: [.actionGreen], labels: [dateLabel(lot.bought), dateLabel(0)],
             height: 154, readout: $sample
           ) { i in
             dateLabel(lot.bought + i) + "  $" + number(values[i])

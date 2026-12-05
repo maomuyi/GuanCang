@@ -11,7 +11,7 @@ final class NoticeDelegate: NSObject, UIApplicationDelegate, UNUserNotificationC
   }
   func userNotificationCenter(
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-  ) async -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
+  ) async -> UNNotificationPresentationOptions { [.list] }
   func userNotificationCenter(
     _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
   ) async {

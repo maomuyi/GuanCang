@@ -1,6 +1,33 @@
 import XCTest
 
 final class FlowTests: XCTestCase {
+  @MainActor func testThemeGallery() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-startTab", "0", "-openingMotion", "NO"]
+    app.launch()
+    func shot(_ name: String) {
+      let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      a.name = name
+      a.lifetime = .keepAlways
+      add(a)
+    }
+    for (theme, suffix) in [("浅色","Light"), ("深色","Dark")] {
+      app.buttons["appearance"].tap()
+      app.buttons[theme].firstMatch.tap()
+      for (tab, name) in [("今日","Today"),("持仓","Holdings"),("策略","Strategy")] {
+        app.buttons[tab].firstMatch.tap()
+        XCTAssertTrue(app.buttons["appearance"].waitForExistence(timeout: 3))
+        shot(name + suffix)
+      }
+      app.buttons["磐石执行规则"].firstMatch.tap()
+      XCTAssertTrue(app.navigationBars["磐石执行规则"].waitForExistence(timeout: 4))
+      shot("Rules" + suffix)
+      app.navigationBars.buttons.firstMatch.tap()
+    }
+    app.buttons["appearance"].tap()
+    app.buttons["跟随系统"].firstMatch.tap()
+  }
+
   @MainActor func testFirstVisit() {
     continueAfterFailure = false
     let app = XCUIApplication()
@@ -10,7 +37,11 @@ final class FlowTests: XCTestCase {
       XCTAssertTrue(b.waitForExistence(timeout: 6))
       b.tap()
     }
-    tap("todayPosition")
+    let home = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    home.name = "Today"
+    home.lifetime = .keepAlways
+    add(home)
+    tap("todayPosition-标普 500 ETF")
     XCTAssertTrue(app.staticTexts["买入成本"].waitForExistence(timeout: 4))
     let detail = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
     detail.name = "PositionDetail"
@@ -21,12 +52,11 @@ final class FlowTests: XCTestCase {
     XCTAssertTrue(chart.waitForExistence(timeout: 4))
     let start = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.4))
     start.press(forDuration: 0.15, thenDragTo: start.withOffset(CGVector(dx: 85, dy: 0)))
-    XCTAssertTrue(app.staticTexts["今日价差"].waitForExistence(timeout: 4))
-    app.navigationBars.buttons.firstMatch.tap()
-    tap("studio")
-    tap("行情与核对")
+    XCTAssertTrue(app.staticTexts["持仓市值 · 2026.12.04"].waitForExistence(timeout: 4))
+    tap("todayPosition-标普 500 ETF")
+    XCTAssertTrue(app.staticTexts["买入成本"].firstMatch.waitForNonExistence(timeout: 3))
+    tap("dataDetails")
     XCTAssertTrue(app.staticTexts["行情截点"].waitForExistence(timeout: 4))
-    app.navigationBars.buttons.firstMatch.tap()
     tap("完成")
     tap("持仓")
     tap("quickEntry")
@@ -59,7 +89,7 @@ final class FlowTests: XCTestCase {
     shot("Holdings")
     tap("quickEntry")
     tap("取消")
-    for title in ["资产账本", "投资年册"] {
+    for title in ["资产账本", "投资年册", "里程碑"] {
       tap(title)
       app.navigationBars.buttons.firstMatch.tap()
     }
@@ -72,14 +102,83 @@ final class FlowTests: XCTestCase {
     tap("今日")
     shot("Today")
     tap("studio")
-    XCTAssertTrue(app.buttons["备份与恢复"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["导出本机备份"].waitForExistence(timeout: 5))
+  }
+
+  @MainActor func testRuleEditing() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-startTab", "2"]
+    app.launchEnvironment["RULE_EDIT_TEST"] = UUID().uuidString
+    app.launch()
+    func tap(_ id: String) {
+      let button = app.buttons[id].firstMatch
+      XCTAssertTrue(button.waitForExistence(timeout: 5), id)
+      button.tap()
+    }
+    func back() { app.navigationBars.buttons.firstMatch.tap() }
+    func expect(_ text: String) {
+      XCTAssertTrue(app.staticTexts[text].firstMatch.waitForExistence(timeout: 5), text)
+    }
+    tap("磐石执行规则")
+    tap("preset-1")
+    tap("自定义")
+    XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "每档 2 手")).firstMatch.waitForExistence(timeout: 5))
+    expect("¥835,200")
+    back()
+    expect("已到价，本档跳过")
+    tap("磐石执行规则")
+    tap("preset-1")
+    tap("保存")
+    expect("条件已到，人工复核")
+    tap("planDesk")
+    expect("收盘参考值 ≤ 5.10 · 首档 2 手")
+    back()
+    tap("磐石执行规则")
+    tap("自定义")
+    let field = app.textFields["icEntry"]
+    field.tap()
+    tap("清空参考值")
+    XCTAssertFalse(app.buttons["保存"].isEnabled)
+    field.typeText("4")
+    tap("完成")
+    tap("leaveRules")
+    XCTAssertTrue(app.buttons["继续编辑"].waitForExistence(timeout: 4))
+    let guardShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    guardShot.name = "Protect"
+    guardShot.lifetime = .keepAlways
+    add(guardShot)
+    tap("继续编辑")
+    expect("应用后")
+    let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    a.name = "Custom"
+    a.lifetime = .keepAlways
+    add(a)
+    tap("保存")
+    expect("自定义阶梯")
+    app.terminate()
+    app.launch()
+    expect("自定义阶梯")
+    expect("≤ 4.00")
+    tap("磐石执行规则")
+    tap("推荐方案")
+    tap("preset-0")
+    tap("保存")
+    expect("已到价，本档跳过")
+    XCTAssertTrue(app.buttons["撤销"].firstMatch.isHittable)
+    let undoShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    undoShot.name = "Undo"
+    undoShot.lifetime = .keepAlways
+    add(undoShot)
+    tap("撤销")
+    expect("≤ 4.00")
   }
 
   @MainActor func testStrategyReadingOrder() {
     continueAfterFailure = false
     let app = XCUIApplication()
+    app.launchArguments = ["-startTab", "2", "-openingMotion", "NO"]
     app.launch()
-    app.buttons["策略"].firstMatch.tap()
     func shot(_ name: String) {
       let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
       a.name = name
@@ -87,7 +186,7 @@ final class FlowTests: XCTestCase {
       add(a)
     }
     func align(_ label: String) {
-      let element = app.staticTexts[label].firstMatch
+      let element = (label == "阶段业绩" ? app.buttons[label] : app.staticTexts[label]).firstMatch
       XCTAssertTrue(element.waitForExistence(timeout: 4), label)
       for _ in 0..<4 {
         let distance = (element.frame.minY - app.frame.minY) / app.frame.height - 0.19
@@ -100,26 +199,65 @@ final class FlowTests: XCTestCase {
       }
     }
     XCTAssertTrue(app.buttons["planDesk"].waitForExistence(timeout: 4))
+    app.buttons["appearance"].tap()
+    app.buttons["跟随系统"].firstMatch.tap()
     shot("Strategy")
-    align("执行规则")
+    let rules = app.buttons["磐石执行规则"].firstMatch
+    let core = app.staticTexts["标普 500 做长期底仓，不卖底仓补阶梯。"]
+    XCTAssertFalse(core.exists)
+    rules.tap()
+    XCTAssertTrue(core.waitForExistence(timeout: 3))
+    let page = app.navigationBars["磐石执行规则"]
+    XCTAssertTrue(page.waitForExistence(timeout: 3))
     shot("Rules")
+    page.buttons.firstMatch.tap()
+    XCTAssertTrue(core.waitForNonExistence(timeout: 3))
     align("磐石与标普 500")
     shot("Study")
     app.buttons["回撤曲线"].firstMatch.tap()
-    XCTAssertTrue(app.staticTexts["磐石 · 最大回撤"].waitForExistence(timeout: 4))
+    XCTAssertTrue(app.buttons["磐石修复"].waitForExistence(timeout: 4))
     align("磐石与标普 500")
     shot("RiskCurve")
+    app.buttons["标普 500修复"].tap()
+    XCTAssertTrue(app.buttons["标普 500修复"].isSelected)
+    shot("BenchmarkRecovery")
     XCTAssertTrue(app.buttons["回撤曲线"].firstMatch.isSelected)
     app.buttons["收益曲线"].firstMatch.tap()
     XCTAssertTrue(app.buttons["5 年"].firstMatch.isSelected)
-    app.buttons["收益与费用明细"].firstMatch.tap()
-    align("期末金额")
-    shot("Results")
-    align("滚动一年")
+    align("阶段业绩")
+    shot("Periods")
+    app.buttons["dailyStudy"].tap()
+    XCTAssertTrue(app.navigationBars["标普与中证"].waitForExistence(timeout: 4))
+    app.buttons["30 日"].firstMatch.tap()
+    shot("Daily")
+    app.navigationBars.buttons.firstMatch.tap()
+    app.buttons["periodMonth-3"].tap()
+    XCTAssertTrue(app.buttons["3 个月"].firstMatch.isSelected)
+    app.buttons["5 年"].firstMatch.tap()
+    align("阶段业绩")
+    app.buttons["区间明细"].tap()
+    XCTAssertTrue(app.buttons["riskDrawdown"].waitForExistence(timeout: 3))
+    XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "夏普比率")).firstMatch.exists)
+    shot("Risk")
+    app.buttons["riskDrawdown"].tap()
+    XCTAssertTrue(app.buttons["回撤曲线"].firstMatch.isSelected)
+    align("阶段业绩")
+
+    app.buttons["阶段业绩"].tap()
+    app.buttons["periodRow-1"].tap()
+    XCTAssertTrue(app.buttons["1 年"].firstMatch.isSelected)
+    align("阶段业绩")
+    app.buttons["滚动持有"].tap()
+    shot("Holding")
+    app.buttons["持有 3 年"].firstMatch.tap()
+    XCTAssertTrue(app.staticTexts["近十年逐月起算 · 85 个重叠区间"].waitForExistence(timeout: 3))
     shot("Rolling")
-    app.buttons["费用敏感性"].firstMatch.tap()
-    app.swipeUp()
+    app.buttons["worstYear"].tap()
+    XCTAssertTrue(app.buttons["3 年"].firstMatch.isSelected)
+    app.buttons["studyMethod"].tap()
+    XCTAssertTrue(app.sliders["单边费用基点"].waitForExistence(timeout: 4))
     shot("Costs")
+    app.buttons["完成"].firstMatch.tap()
   }
   @MainActor func testPagesAndStudy() {
     continueAfterFailure = false
@@ -143,16 +281,17 @@ final class FlowTests: XCTestCase {
     tap("今年以来")
     XCTAssertTrue(app.buttons["今年以来"].firstMatch.isSelected)
     tap("全部")
-    tap("查看调仓历史")
+    tap("更早调仓")
+    XCTAssertTrue(app.staticTexts.matching(identifier: "成交单价").count > 1)
     shot("Trades")
-    app.navigationBars.buttons.firstMatch.tap()
+    tap("更早调仓")
     tap("策略")
     shot("Strategy")
     tap("planDesk")
     shot("Plan")
     tap("4 手")
     XCTAssertTrue(app.staticTexts["第 2 档触发价待确认"].exists)
-    tap("按本档所需预算推演")
+    tap("填入本档预算")
     XCTAssertTrue(app.staticTexts["预算已足，仍待确认触发价"].exists)
     tap("8 手")
     XCTAssertTrue(app.staticTexts["第 3 档触发价待确认"].exists)
@@ -163,7 +302,7 @@ final class FlowTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["复核 BTC 价格"].exists)
     tap("按 $72,000 推演")
     XCTAssertTrue(app.staticTexts["还需下跌 16.67%"].exists)
-    tap("按本档所需预算推演")
+    tap("填入本档预算")
     XCTAssertTrue(app.staticTexts["价格和预算已满足，仍需人工复核"].exists)
     app.navigationBars.buttons.firstMatch.tap()
     app.swipeUp()
@@ -173,18 +312,16 @@ final class FlowTests: XCTestCase {
     shot("Study")
     tap("3 年")
     tap("10 年")
-    tap("收益与费用明细")
-    tap("图表选段")
-    tap("十年全期")
-    app.swipeUp()
+    tap("区间明细")
     shot("Results")
-    tap("费用敏感性")
+    tap("studyMethod")
     let fee = app.sliders["单边费用基点"]
-    app.swipeUp()
     let previous = fee.value as? String
     fee.adjust(toNormalizedSliderPosition: 0.5)
     XCTAssertNotEqual(fee.value as? String, previous)
     shot("Costs")
+    tap("完成")
+    tap("滚动持有")
     tap("worstYear")
     XCTAssertTrue(app.buttons["1 年"].firstMatch.isSelected)
   }
@@ -201,6 +338,26 @@ final class FlowTests: XCTestCase {
     add(a)
     app.terminate()
   }
+  @MainActor func testQuickChoice() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launch()
+    app.buttons["持仓"].firstMatch.tap()
+    app.buttons["quickEntry"].tap()
+    XCTAssertFalse(app.buttons["存入待对账"].isEnabled)
+    app.buttons["pickHolding"].tap()
+    app.buttons["标普 500 ETF"].firstMatch.tap()
+    XCTAssertEqual(app.textFields.firstMatch.value as? String, "标普 500 ETF")
+    app.textFields.element(boundBy: 1).typeText("125")
+    XCTAssertTrue(app.buttons["存入待对账"].isEnabled)
+    let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    a.name = "QuickChoice"
+    a.lifetime = .keepAlways
+    add(a)
+    app.buttons["取消"].tap()
+    app.buttons["放弃填写"].tap()
+  }
+
   @MainActor func testRefresh() {
     let app = XCUIApplication()
     app.launch()
@@ -231,13 +388,20 @@ final class FlowTests: XCTestCase {
       add(a)
     }
     tap("studio")
-    for (name, shot) in [
-      ("策略与复盘提醒", "Alerts"), ("桌面小组件", "Desk"), ("备份与恢复", "Backup"), ("资产账本与导入", "Books"),
-    ] {
-      tap(name)
-      snap(shot)
-      if shot != "Books" { app.navigationBars.buttons.firstMatch.tap() }
+    XCTAssertTrue(app.buttons["从文件恢复"].exists)
+    for action in ["导出本机备份", "从文件恢复"] {
+      tap(action)
+      let cancel = app.buttons.matching(NSPredicate(format: "label == '取消' OR label == 'Cancel'")).firstMatch
+      XCTAssertTrue(cancel.waitForExistence(timeout: 6), action)
+      cancel.tap()
     }
+    tap("桌面小组件")
+    XCTAssertTrue(app.staticTexts["在桌面小组件中搜索「观仓」。"].exists)
+    tap("桌面小组件")
+    tap("完成")
+    tap("持仓")
+    tap("资产账本")
+    snap("Books")
     tap("手动记一笔")
     let name = "QA" + String(UUID().uuidString.prefix(6))
     app.textFields.firstMatch.tap()
@@ -253,12 +417,18 @@ final class FlowTests: XCTestCase {
     cell.buttons["删除流水"].tap()
     tap("删除")
     XCTAssertFalse(row.waitForExistence(timeout: 1))
+    tap("撤销")
+    XCTAssertTrue(row.waitForExistence(timeout: 4))
+    cell.swipeLeft()
+    tap("删除")
+    app.buttons["删除"].firstMatch.tap()
+    XCTAssertTrue(row.waitForNonExistence(timeout: 3))
   }
 
   @MainActor func testSharePreview() {
     let app = XCUIApplication()
     app.launch()
-    app.buttons["studio"].tap()
+    app.buttons["持仓"].tap()
     app.buttons["投资年册"].tap()
     app.buttons["制作长图"].tap()
     XCTAssertTrue(app.buttons["分享"].waitForExistence(timeout: 5))
@@ -297,13 +467,21 @@ final class FlowTests: XCTestCase {
       a.lifetime = .keepAlways
       add(a)
     }
-    tap("studio")
+    tap("持仓")
     tap("投资年册")
     XCTAssertTrue(app.buttons["制作长图"].waitForExistence(timeout: 5))
     snap("Year")
     tap("制作长图")
     XCTAssertTrue(app.buttons["存到文件"].waitForExistence(timeout: 6))
     snap("Print")
+    let inscription = app.textFields.firstMatch
+    inscription.tap()
+    inscription.typeText("Keep this line")
+    if app.buttons["完成"].exists { tap("完成") }
+    app.navigationBars.buttons.firstMatch.tap()
+    tap("制作长图")
+    XCTAssertTrue(inscription.waitForExistence(timeout: 4))
+    XCTAssertEqual(inscription.value as? String, "Keep this line")
     tap("松墨")
     XCTAssertTrue(app.buttons["存到文件"].waitForExistence(timeout: 6))
     app.navigationBars.buttons.firstMatch.tap()
@@ -311,6 +489,7 @@ final class FlowTests: XCTestCase {
     app.buttons.matching(NSPredicate(format: "label CONTAINS '12 月'")).firstMatch.tap()
     snap("Month")
     tap("制作长图")
+    XCTAssertNotEqual(inscription.value as? String, "Keep this line")
     XCTAssertTrue(app.buttons["存到文件"].waitForExistence(timeout: 5))
     app.navigationBars.buttons.firstMatch.tap()
     tap("里程碑")
@@ -432,7 +611,7 @@ final class FlowTests: XCTestCase {
         withVelocity: .slow, thenHoldForDuration: 0.15)
     }
     slider.adjust(toNormalizedSliderPosition: 0.4)
-    match("查看当日持仓").tap()
+    XCTAssertTrue(app.otherElements["historicalPositions"].waitForExistence(timeout: 4))
     app.otherElements["historicalPositions"].buttons["按账户"].tap()
     XCTAssertTrue(match("数字资产账户").exists)
     capture("Accounts")
@@ -510,13 +689,12 @@ final class FlowTests: XCTestCase {
     app.buttons["持仓"].firstMatch.tap()
     XCTAssertTrue(app.datePickers["replayDate"].exists)
     app.buttons["具体标的"].tap()
-    XCTAssertTrue(app.staticTexts["标普 500 ETF"].firstMatch.exists)
+    XCTAssertTrue(app.descendants(matching: .any)["allocation-标普 500 ETF"].waitForExistence(timeout: 4))
     capture("Targets")
     app.buttons["策略"].firstMatch.tap()
-    app.swipeUp()
-    app.swipeUp()
-    app.buttons["配置与调仓明细"].firstMatch.tap()
-    XCTAssertTrue(app.staticTexts["调仓规则"].exists)
+    app.buttons["磐石执行规则"].firstMatch.tap()
+    app.buttons["仓位与预算"].firstMatch.tap()
+    XCTAssertTrue(app.staticTexts["最低现金储备待定，可用余额以账户为准。"].exists)
     capture("Rules")
   }
 
@@ -536,12 +714,10 @@ final class FlowTests: XCTestCase {
       add(image)
     }
     tap("studio")
-    XCTAssertTrue(app.buttons["初识观仓"].waitForExistence(timeout: 4))
+    XCTAssertFalse(app.buttons["初识观仓"].exists)
     shot("Studio")
-    tap("初识观仓")
-    XCTAssertTrue(app.buttons["去看策略"].waitForExistence(timeout: 4))
-    shot("Guide")
-    tap("去看策略")
+    tap("完成")
+    tap("策略")
     XCTAssertTrue(app.staticTexts["磐石阶梯"].firstMatch.waitForExistence(timeout: 4))
     tap("recordDecision")
     XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 5))
@@ -552,7 +728,6 @@ final class FlowTests: XCTestCase {
     app.swipeUp()
     tap("暂时遮住账户")
     tap("reveal")
-    tap("studio")
     tap("复盘手记")
     XCTAssertTrue(app.buttons["写手记"].waitForExistence(timeout: 4))
     XCUIDevice.shared.press(.home)
@@ -567,7 +742,7 @@ final class FlowTests: XCTestCase {
     tap("保存")
     app.terminate()
     app.launch()
-    tap("studio")
+    tap("策略")
     tap("复盘手记")
     let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", token)).firstMatch
     XCTAssertTrue(row.waitForExistence(timeout: 5))
@@ -575,14 +750,21 @@ final class FlowTests: XCTestCase {
     tap("删除")
     app.buttons.matching(identifier: "删除").firstMatch.tap()
     XCTAssertFalse(row.waitForExistence(timeout: 1))
+    tap("撤销")
+    XCTAssertTrue(row.waitForExistence(timeout: 4))
+    row.swipeLeft()
+    tap("删除")
+    app.buttons["删除"].firstMatch.tap()
+    XCTAssertTrue(row.waitForNonExistence(timeout: 3))
   }
 
   @MainActor func testNotes() {
     let app = XCUIApplication()
+    app.launchArguments += ["-showNotes", "YES"]
     app.launch()
     for (tab, seal) in [("今日", "收笔"), ("持仓", "流年"), ("策略", "守约")] {
       app.buttons[tab].firstMatch.tap()
-      if tab == "策略" { app.buttons["仓位与预算"].firstMatch.tap() }
+      if tab == "策略" { app.buttons["磐石执行规则"].firstMatch.tap() }
       let note = app.descendants(matching: .any)["note-" + seal]
       XCTAssertTrue(note.waitForExistence(timeout: 4))
       for _ in 0..<12 {
@@ -613,6 +795,41 @@ final class FlowTests: XCTestCase {
     shot.name = "Contribution"
     shot.lifetime = .keepAlways
     add(shot)
+  }
+
+  @MainActor func testCompactHoldings() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-startTab", "1", "-openingMotion", "NO"]
+    app.launch()
+    func shot(_ name: String) {
+      let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      image.name = name
+      image.lifetime = .keepAlways
+      add(image)
+    }
+    func button(_ prefix: String) -> XCUIElement {
+      app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+    }
+    let profit = button("盈利明细")
+    XCTAssertTrue(profit.waitForExistence(timeout: 5))
+    profit.tap()
+    let income = button("现金收入")
+    XCTAssertTrue(income.waitForExistence(timeout: 3))
+    shot("ProfitOpen")
+    income.tap()
+    XCTAssertTrue(app.staticTexts["按到账日计入"].waitForExistence(timeout: 3))
+    shot("IncomeOpen")
+    income.tap()
+    profit.tap()
+    XCTAssertFalse(income.exists)
+    let closed = button("已平仓 ·")
+    for _ in 0..<7 where !closed.isHittable { app.swipeUp() }
+    closed.tap()
+    XCTAssertTrue(closed.isSelected)
+    shot("ClosedList")
+    button("当前持有 ·").tap()
+    XCTAssertFalse(closed.isSelected)
   }
 
   @MainActor func testPortfolio() {
@@ -698,16 +915,16 @@ final class FlowTests: XCTestCase {
     app.buttons["配置占比"].tap()
     XCTAssertTrue(app.buttons["配置占比"].isSelected)
     app.swipeUp()
-    app.buttons["已平仓"].tap()
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "已平仓")).firstMatch.tap()
     XCTAssertTrue(element("纳斯达克").exists)
     app.buttons.matching(NSPredicate(format: "label == '策略'")).firstMatch.tap()
     capture("Strategy")
-    tap("更多对照")
+    tap("dailyStudy")
     app.buttons["30 日"].firstMatch.tap()
-    app.buttons.matching(identifier: "1 年").element(boundBy: 1).tap()
+    app.buttons["1 年"].firstMatch.tap()
     XCTAssertTrue(element("领先 4.40").waitForExistence(timeout: 4))
     XCTAssertTrue(element("落后 1.50").exists)
-    inspectCurve(1)
+    inspectCurve()
     XCTAssertTrue(element("领先 4.40").exists)
     app.buttons["30 日"].firstMatch.tap()
     XCTAssertFalse(element("领先 4.40").exists)
@@ -715,14 +932,14 @@ final class FlowTests: XCTestCase {
     app.buttons["回撤走势"].firstMatch.tap()
     XCTAssertTrue(element("触底").exists)
     capture("Drawdown")
-    inspectCurve(1)
+    inspectCurve()
     XCTAssertTrue(element("触底于").exists)
     tap("磐石阶梯 · 回撤记录")
     XCTAssertTrue(element("下跌 ").exists)
     capture("Episodes")
     tap("磐石阶梯 · 回撤记录")
-    app.swipeUp()
+    app.navigationBars.buttons.firstMatch.tap()
     XCTAssertFalse(element("订单状态测试").exists)
-    XCTAssertTrue(element("仓位与预算").exists)
+    XCTAssertTrue(element("磐石执行规则").exists)
   }
 }

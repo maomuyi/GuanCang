@@ -4,10 +4,11 @@ struct Strategy: View {
   var jump: () -> Void = {}
   @AppStorage(LadderRules.key) private var storedRules = Data()
   @ViewState private var writing = false
-  @ViewState private var days = 365
+  @State private var previous: Data?
+  @State private var noteSaved = false
+  @State private var undoError = ""
   @ViewState private var scenario = 0
 
-  @ViewState private var showLoss = false
   @Environment(\.accessibilityReduceMotion) private var reduced
   private var gate: Gate {
     var g = Gate(rules: .read(storedRules))
@@ -27,6 +28,17 @@ struct Strategy: View {
     let receipt = OrderReceipt(rawValue: scenario)
     let review = ExecutionReview(gate: gate, btc: quotes[0].price, receipt: receipt)
     ExecutionSignal(review: review)
+    if let previous {
+      UndoBar(title: "执行规则已更新") { self.previous = nil } undo: {
+        storedRules = previous
+        self.previous = nil
+        Task {
+          do { try await ReviewSignal.check() }
+          catch { undoError = "规则已还原，提醒更新失败。" }
+        }
+      }
+    }
+    if !undoError.isEmpty { Text(undoError).font(.footnote) }
     Panel {
 
       if review.leadsWithBTC {
@@ -61,7 +73,7 @@ struct Strategy: View {
     }.font(.subheadline).contentTransition(.opacity)
     ShortcutStrip {
       NavigationLink {
-        StrategyDetails(gate: gate)
+        StrategyDetails(gate: gate) { previous = $0; undoError = "" }
       } label: {
         Label("执行规则", systemImage: "slider.horizontal.3")
       }.accessibilityLabel("磐石执行规则")
@@ -73,7 +85,7 @@ struct Strategy: View {
       Button {
         writing = true
       } label: {
-        Label("写手记", systemImage: "square.and.pencil")
+        Label(noteSaved ? "已保存" : "写手记", systemImage: noteSaved ? "checkmark" : "square.and.pencil")
       }
       .accessibilityIdentifier("recordDecision")
       NavigationLink {
@@ -89,13 +101,26 @@ struct Strategy: View {
       ) { edited in
         try LocalFiles.upsertPage(edited)
         writing = false
+        noteSaved = true
       }
     }
+    .task(id: noteSaved) {
+      guard noteSaved else { return }
+      do { try await Task.sleep(for: .seconds(3)) } catch { return }
+      noteSaved = false
+    }
     LongStudy(jump: jump, gate: gate)
-    DisclosureGroup("更多对照 · 标普与中证") {
+  }
+}
+
+private struct DailyStudy: View {
+  @State private var days = 365
+  @State private var showLoss = false
+  var body: some View {
+    ScrollView {
       let curves = Comparison(days: days).curves
       Panel {
-        Text("双基准对照").font(.headline)
+        caption("独立日度回测 · 各投入 $100 · 分红再投 · 零费用")
         Choices(selection: $days, options: [(30, "30 日"), (90, "90 日"), (365, "1 年")])
         BenchmarkReadout(days: days, curves: curves, showLoss: $showLoss)
         Divider()
@@ -172,12 +197,11 @@ struct Strategy: View {
               Text("相对" + Comparison.names[index]).font(.subheadline.bold())
               caption(Comparison(days: days).worstWindow(against: index))
             }
-            caption("同日以 100 美元起步，无外部流量，分红再投，费用与滑点设为零。未计换月成本及保证金占用。")
+            caption("期间无出入金，未计滑点、换月成本和保证金占用。")
           }.padding(.top, 12)
         }.tint(.primary)
-      }
-    }.padding(.horizontal, 6)
-
+      }.padding().frame(maxWidth: 600)
+    }.background(PortfolioBackdrop()).navigationTitle("标普与中证").navigationBarTitleDisplayMode(.inline)
   }
 }
 
@@ -245,7 +269,7 @@ private struct BenchmarkChart: View {
           }
         }
         let delta = Text(difference(gap))
-          .font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit()
+          .font(.system(.subheadline, design: .default, weight: .semibold)).monospacedDigit()
           .foregroundStyle(.primary)
         ViewThatFits(in: .horizontal) {
           HStack {
@@ -316,19 +340,21 @@ private struct PlanDesk: View {
           if held == 0 {
             pair("IC 参考值（非指数点位）", number(level))
             Slider(value: $level, in: min(4, rules.entry)...max(6, rules.entry * 1.1), step: 0.01).accessibilityLabel("参考序列")
-            Toggle("已到收盘核对时点", isOn: $closed)
+            Toggle("已到复核时间", isOn: $closed)
           }
           if held < rules.cap {
             pair("已到账预算", "¥" + number(budget))
             Slider(value: $budget, in: 0...max(2_400_000, proposed.required), step: 100).accessibilityLabel("到账预算")
-            Button("按本档所需预算推演") { budget = proposed.required }
+            Button("填入本档预算") { budget = proposed.required }
           }
+          if level != (Gate().quote ?? 4.92) || btc != quotes[0].price || budget != 1_200_000 || held != 0 || !closed {
           Button("还原条件") {
             level = Gate().quote ?? 4.92
             btc = quotes[0].price
             budget = 1_200_000
             held = 0
             closed = true
+          }
           }
         }
         Panel {
@@ -346,8 +372,8 @@ private struct PlanDesk: View {
             pair("预留比例", String(rules.reserve) + "%")
             pair("每手预留", "¥" + rules.perLot.formatted())
             pair("本档 \(rules.lots) 手", "¥" + rules.budget.formatted())
-            caption("仅计到账资金。交易所保证金另行核实。")
-            caption("预算不足时跳过本档，保留核心仓。")
+            caption("只计到账资金，保证金另核。")
+            caption("预算不足跳过本档，不卖底仓。")
           }
         }
       }.padding().frame(maxWidth: 600)
@@ -378,23 +404,37 @@ private struct RuleDraft: Equatable {
 }
 
 private struct StrategyDetails: View {
+  @Environment(\.colorScheme) private var scheme
   @Environment(\.dismiss) private var dismiss
   @AppStorage("reviewLimit") private var limit = 5
   @AppStorage("useTargets") private var useTargets = true
+  @State private var seed: LadderRules
   @State private var draft: RuleDraft
   let initial: LadderRules
   @State private var recommended: Bool
   @State private var selected: Int
   @State private var reminderFailed = false
+  @State private var leaving = false
+  @State private var replacing = false
+  private var edited: Bool { draft != RuleDraft(seed) && draft.parsed != seed }
+  private func usePreset() {
+    seed = LadderRules.presets[selected]
+    draft = RuleDraft(seed)
+    recommended = false
+  }
   @State private var saving = false
   private enum Field { case entry, btc, note }
   @FocusState private var typing: Field?
   let gate: Gate
 
-  init(gate: Gate) {
+  let onSave: (Data) -> Void
+  @State private var confirmingPreset = false
+  init(gate: Gate, onSave: @escaping (Data) -> Void) {
+    self.onSave = onSave
     self.gate = gate
     let preset = LadderRules.presets.firstIndex(of: gate.rules)
     initial = gate.rules
+    _seed = State(initialValue: gate.rules)
     _draft = State(initialValue: RuleDraft(gate.rules))
     _recommended = State(initialValue: preset != nil)
     _selected = State(initialValue: preset ?? 0)
@@ -406,6 +446,7 @@ private struct StrategyDetails: View {
   private func save() {
     guard let rules = candidate, let bytes = try? JSONEncoder().encode(rules) else { return }
     saving = true
+    onSave(UserDefaults.standard.data(forKey: LadderRules.key) ?? Data())
     UserDefaults.standard.set(bytes, forKey: LadderRules.key)
     typing = nil
     Task {
@@ -428,6 +469,10 @@ private struct StrategyDetails: View {
               if index > 0 { Divider() }
               Button {
                 selected = index
+                if !edited && LadderRules.presets.contains(seed) {
+                  seed = LadderRules.presets[index]
+                  draft = RuleDraft(seed)
+                }
               } label: {
                 HStack {
                   VStack(alignment: .leading, spacing: 5) {
@@ -442,10 +487,11 @@ private struct StrategyDetails: View {
                 .accessibilityAddTraits(selected == index ? .isSelected : [])
             }
           }
-          Button("以此方案自定义", systemImage: "slider.horizontal.3") {
-            draft = RuleDraft(LadderRules.presets[selected])
-            recommended = false
-          }.frame(minHeight: 44)
+          if edited || LadderRules.presets[selected] != seed {
+            Button("用所选方案替换草稿", systemImage: "arrow.triangle.2.circlepath") {
+              if edited { replacing = true } else { usePreset() }
+            }.frame(minHeight: 44)
+          }
         } else {
           Panel {
             HStack {
@@ -520,9 +566,40 @@ private struct StrategyDetails: View {
       Button("知道了") { dismiss() }
     }.scrollDismissesKeyboard(.interactively).background(PortfolioBackdrop())
       .navigationTitle("磐石执行规则").navigationBarTitleDisplayMode(.inline)
+      .toolbar(.hidden, for: .tabBar)
+      .navigationBarBackButtonHidden(edited || saving)
+      .alert("放弃未保存的自定义规则？", isPresented: $leaving) {
+        Button("放弃修改", role: .destructive) { dismiss() }
+        Button("继续编辑", role: .cancel) { recommended = false }
+      }
+      .alert("保存推荐方案会放弃自定义草稿", isPresented: $confirmingPreset) {
+        Button("保存推荐方案", role: .destructive) { save() }
+        Button("继续编辑", role: .cancel) { recommended = false }
+      }
+      .alert("用推荐方案替换当前草稿？", isPresented: $replacing) {
+        Button("替换草稿", role: .destructive) { usePreset() }
+        Button("保留草稿", role: .cancel) { recommended = false }
+      }
+      .safeAreaInset(edge: .bottom) {
+        if candidate != initial {
+          Button {
+            if recommended && edited && draft.parsed != candidate { confirmingPreset = true } else { save() }
+          } label: {
+            Text("保存").font(.headline).foregroundStyle(scheme == .light ? Color.white : .black)
+              .frame(maxWidth: .infinity, minHeight: 52)
+              .background(scheme == .light ? Color(white: 0.11) : Color.actionGreen, in: Capsule())
+          }.buttonStyle(TouchFeedback()).disabled(saving || candidate == nil)
+            .opacity(saving || candidate == nil ? 0.42 : 1)
+            .padding(.horizontal, 20).padding(.vertical, 8).frame(maxWidth: 600)
+            .frame(maxWidth: .infinity).background(Color.canvasBase.ignoresSafeArea(edges: .bottom))
+        }
+      }
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          Button("保存", action: save).disabled(saving || candidate == nil || candidate == initial)
+        if edited && !saving {
+          ToolbarItem(placement: .cancellationAction) {
+            Button("返回", systemImage: "chevron.left") { typing = nil; leaving = true }
+              .labelStyle(.iconOnly).accessibilityIdentifier("leaveRules")
+          }
         }
         ToolbarItemGroup(placement: .keyboard) {
           Spacer()
@@ -537,24 +614,85 @@ private struct LongStudy: View {
   let gate: Gate
   private static let initialWindows = Trial(start: 0, end: 120, feeBP: 5).windows
   @State private var windows = Self.initialWindows
+  @State private var section = 0
   @State private var horizon = 1
   @State private var drawdownMode = false
-  @State private var selectedPeriod = true
-  @State private var years = 5
+  @State private var showingMethod = false
+  @State private var months = 60
   @State private var fee = 5.0
   @State private var sample: Int?
   @State private var offset = 0
   private var study: Trial {
-    Trial(start: max(0, 120 - offset - years * 12), end: max(years * 12, 120 - offset), feeBP: fee)
+    Trial(start: max(0, 120 - offset - months), end: max(months, 120 - offset), feeBP: fee)
   }
-  @Environment(\.colorScheme) private var scheme
-  private var strategyColor: Color { scheme == .dark ? .mint : .pine }
+  private var strategyColor: Color { .actionGreen }
+  @State private var benchmarkFocus = false
+
+  private func metric(_ risk: Bool, _ delta: Double) -> some View {
+    let active = risk == drawdownMode
+    return Button {
+      drawdownMode = risk
+      sample = nil
+    } label: {
+      VStack(spacing: 10) {
+        gap(risk ? "磐石最大回撤" : "磐石累计收益", delta, risk ? "浅" : "高", risk ? "深" : "低")
+        Capsule().fill(active ? strategyColor : Color.secondary.opacity(0.16)).frame(height: 3)
+      }.contentShape(Rectangle())
+    }.buttonStyle(.plain).accessibilityAddTraits(active ? .isSelected : [])
+      .accessibilityIdentifier(risk ? "回撤曲线" : "收益曲线")
+  }
+
+  private func legend(_ benchmark: Bool, _ value: Double) -> some View {
+    let name = benchmark ? "标普 500" : "磐石"
+    let color = benchmark ? Color.blue : strategyColor
+    return Group {
+      if drawdownMode {
+        Button {
+          benchmarkFocus = benchmark
+          sample = nil
+        } label: {
+          HStack {
+            seriesLabel(name, value, color)
+            Image(systemName: benchmark == benchmarkFocus ? "checkmark.circle.fill" : "circle")
+              .foregroundStyle(benchmark == benchmarkFocus ? color : Color.secondary)
+          }.frame(minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier(name + "修复")
+          .accessibilityAddTraits(benchmark == benchmarkFocus ? .isSelected : [])
+      } else { seriesLabel(name, value, color) }
+    }
+  }
+
+  @ViewBuilder private func recovery(_ span: RecoverySpan?, _ t: Trial) -> some View {
+    if let span {
+      let status = span.recovery.map { "谷底后 " + String($0 - span.low) + " 个月收复前高" } ?? "截至期末仍未收复前高"
+      VStack(alignment: .leading, spacing: 10) {
+        Text((benchmarkFocus ? "标普 500" : "磐石") + " · " + status).font(.subheadline.weight(.medium))
+        HStack {
+          milestone("前高", span.peak, t)
+          milestone("谷底", span.low, t)
+          milestone(span.recovery == nil ? "期末" : "收复", span.recovery ?? (t.end - t.start), t)
+        }
+      }
+    } else { caption("区间内无回撤") }
+  }
+
+  private func milestone(_ title: String, _ index: Int, _ t: Trial) -> some View {
+    VStack(spacing: 4) {
+      caption(title)
+      Text(String(Trial.stamp(t.start + index).prefix(7))).font(.subheadline.monospacedDigit())
+    }.frame(maxWidth: .infinity)
+  }
+
   private func gap(_ title: String, _ value: Double, _ up: String, _ down: String) -> some View {
     VStack(alignment: .leading, spacing: 4) {
       caption(title)
-      Text(abs(value) < 0.005 ? "持平" : (value > 0 ? up : down) + " " + number(abs(value)))
-        .font(.system(.title2, design: .rounded, weight: .semibold)).monospacedDigit()
-      if abs(value) >= 0.005 { caption("个百分点") }
+      if abs(value) < 0.005 {
+        Text("持平").font(.title3.weight(.semibold))
+      } else {
+        let unit = Text("个百分点").font(.caption).foregroundColor(.secondary)
+        Text("\(value > 0 ? up : down) \(number(abs(value))) \(unit)")
+          .font(.title3.weight(.semibold)).monospacedDigit().minimumScaleFactor(0.82)
+      }
     }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
   }
   var body: some View {
@@ -570,53 +708,49 @@ private struct LongStudy: View {
       showingLows
       ? "磐石 " + Trial.stamp(t.start + lows[0]) + " " + signed(own.drawdown) + "%，标普 "
         + Trial.stamp(t.start + lows[1]) + " " + signed(base.drawdown) + "%" : nil
-    let full = Trial(start: 0, end: 120, feeBP: fee)
-    let table = selectedPeriod ? t : full
-    let tableOwn = selectedPeriod ? own : full.run(true)
-    let tableBase = selectedPeriod ? base : full.run(false)
     let falls = windows.filter { $0.base < 0 }
     VStack(alignment: .leading, spacing: 16) {
       Panel {
         HStack(alignment: .firstTextBaseline) {
           Text("磐石与标普 500").font(.title3.bold())
           Spacer()
-          caption("固定规则回测")
+          Button { showingMethod = true } label: {
+            Label("回测说明", systemImage: "info.circle").font(.subheadline)
+              .frame(minHeight: 44)
+          }.accessibilityIdentifier("studyMethod")
         }
 
-        if gate.rules != LadderRules() { caption("下方为原版磐石回测，未套用当前配置。") }
-        Choices(selection: $years, options: [(1, "1 年"), (3, "3 年"), (5, "5 年"), (10, "10 年")])
+        if gate.rules != LadderRules() { caption("回测沿用原版规则，未套用当前配置。") }
+        StudyPeriods(selection: $months)
 
         HStack(alignment: .top, spacing: 14) {
-          gap("磐石累计收益", own.rate - base.rate, "高", "低")
-          gap("磐石最大回撤", own.drawdown - base.drawdown, "浅", "深")
+          metric(false, own.rate - base.rate)
+          metric(true, own.drawdown - base.drawdown)
         }
-        Divider()
-        Choices(selection: $drawdownMode, options: [(false, "收益曲线"), (true, "回撤曲线")])
         HStack {
-          seriesLabel(
-            showingLows ? "磐石 · 最大回撤" : "磐石", showingLows ? own.drawdown : lines[0][i],
-            strategyColor)
-          seriesLabel(
-            showingLows ? "标普 500 · 最大回撤" : "标普 500", showingLows ? base.drawdown : lines[1][i],
-            .blue)
+          legend(false, showingLows ? own.drawdown : lines[0][i])
+          legend(true, showingLows ? base.drawdown : lines[1][i])
         }
-
+        if drawdownMode && sample != nil { caption("当月回撤 · " + Trial.stamp(t.start + i)) }
+        let span = drawdownMode ? RecoverySpan(benchmarkFocus ? base.values : own.values) : nil
         Plot(
           lines: lines, colors: [strategyColor, .blue],
           labels: [Trial.stamp(t.start), Trial.stamp(t.end)], height: 170, dashedBenchmark: true,
+          highlight: span.map { (benchmarkFocus ? 1 : 0, [$0.peak, $0.low, $0.recovery ?? (t.end - t.start)]) },
           markerIndices: showingLows ? lows : (sample == nil ? nil : [i, i]),
           spokenSummary: lowSummary,
           readout: $sample
         ) { j in
           Trial.stamp(t.start + j) + "  磐石 " + signed(lines[0][j]) + "%  标普 "
             + signed(lines[1][j]) + "%"
-        }.id(String(years) + "-" + String(offset) + "-" + String(fee))
+        }.id(String(months) + "-" + String(offset) + "-" + String(fee))
+        if drawdownMode { recovery(span, t) }
         DisclosureGroup(sample != nil ? "查值 · " + Trial.stamp(t.start + i) : "查值与区间") {
-          if years < 10 {
+          if months < 120 {
             Stepper(
               "回测截止 " + Trial.stamp(t.end),
               value: Binding(get: { 120 - offset }, set: { offset = 120 - $0 }),
-              in: (years * 12)...120
+              in: (months)...120
             ).font(.subheadline)
             if offset != 0 { Button("回到最近一期") { offset = 0 } }
           }
@@ -644,147 +778,125 @@ private struct LongStudy: View {
               "逐月", value: Binding(get: { i }, set: { sample = $0 }), in: 0...(t.end - t.start)
             ).labelsHidden()
           }
-          if sample != nil { Button("回到期末") { sample = nil } }
+          if sample != nil { Button(drawdownMode ? "回到最大回撤" : "回到期末") { sample = nil } }
 
         }
 
       }.id("studyTop")
       Panel {
-        Text("最大回撤修复").font(.title3.bold())
-        RecoveryRow(name: "磐石", color: strategyColor, result: own, start: t.start)
-        Divider()
-        RecoveryRow(name: "标普 500", color: .blue, result: base, start: t.start)
-        Divider()
-        DisclosureGroup("分阶段表现") {
+        StudyTabs(selection: $section)
+        switch section {
+        case 0:
           PeriodTable(fee: fee) { period in
             drawdownMode = false
-            years = period
+            months = period
             offset = 0
             sample = nil
             jump()
           }
-        }
-      }
-      Panel {
-        Group {
-          Text("换个起点").font(.title3.bold())
-          Choices(selection: $horizon, options: [(1, "持有 1 年"), (3, "持有 3 年"), (5, "持有 5 年")])
-          Text("正收益区间占比").font(.headline)
-          PositiveShare(name: "磐石", color: strategyColor, count: windows.filter { $0.own > 0 }.count, total: windows.count)
-          PositiveShare(name: "标普 500", color: .blue, count: windows.filter { $0.base > 0 }.count, total: windows.count)
-          caption("十年样本逐月起算 · \(windows.count) 个重叠区间")
           Divider()
-          HStack {
-            metric("磐石领先", "\(windows.filter{$0.gap>0}.count) / \(windows.count)")
-            metric(
-              "标普下跌时领先",
-              falls.isEmpty ? "无下跌窗口" : "\(falls.filter{$0.gap>0}.count) / \(falls.count)"
-            )
+          NavigationLink {
+            DailyStudy()
+          } label: {
+            HStack {
+              Text("标普与中证 · 日度对照")
+              Spacer()
+              Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+            }.font(.subheadline).frame(minHeight: 44).contentShape(Rectangle())
+          }.buttonStyle(TouchFeedback()).accessibilityIdentifier("dailyStudy")
+        case 2:
+          Choices(selection: $horizon, options: [(1, "持有 1 年"), (3, "持有 3 年"), (5, "持有 5 年")])
+          caption("近十年逐月起算 · \(windows.count) 个重叠区间")
+          if let a = HoldingOutcomes(windows.map(\.own)), let b = HoldingOutcomes(windows.map(\.base)) {
+            StudyRow(name: "持有结果", own: "磐石", base: "标普 500", heading: true)
+            StudyRow(name: "盈利占比", own: number(a.positiveShare) + "%", base: number(b.positiveShare) + "%")
+            StudyRow(name: "收益中位数", own: signed(a.median) + "%", base: signed(b.median) + "%")
+            StudyRow(name: "最低收益", own: signed(a.worst) + "%", base: signed(b.worst) + "%")
+            StudyRow(name: "最高收益", own: signed(a.best) + "%", base: signed(b.best) + "%")
+          }
+          Divider()
+          pair("磐石跑赢标普", "\(windows.filter { $0.gap > 0 }.count) / \(windows.count) 次")
+          if !falls.isEmpty {
+            pair("标普下跌时跑赢", "\(falls.filter { $0.gap > 0 }.count) / \(falls.count) 次")
           }
           if let worst = windows.min(by: { $0.gap < $1.gap }) {
             Divider()
             Button {
               drawdownMode = false
-              years = horizon
+              months = horizon * 12
               offset = 120 - worst.id - horizon * 12
               jump()
               sample = nil
             } label: {
               HStack {
                 ledgerLine(
-                  "相对表现最弱", Trial.stamp(worst.id) + " 至 " + Trial.stamp(worst.id + horizon * 12),
+                  "相对收益最低", Trial.stamp(worst.id) + " 至 " + Trial.stamp(worst.id + horizon * 12),
                   signed(worst.gap) + " 个百分点")
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
               }.frame(minHeight: 44).contentShape(Rectangle())
-            }.buttonStyle(TouchFeedback()).accessibilityLabel("查看相对表现最弱的区间").accessibilityValue(
-              Trial.stamp(worst.id) + " 起，相对表现最弱，" + signed(worst.gap) + " 个百分点"
+            }.buttonStyle(TouchFeedback()).accessibilityLabel("查看相对收益最低的区间").accessibilityValue(
+              Trial.stamp(worst.id) + " 起，相对收益最低，" + signed(worst.gap) + " 个百分点"
             )
             .accessibilityIdentifier("worstYear")
           }
-        }
-      }
-      Panel {
-        DisclosureGroup("回测口径") {
-          pair("双方初始投入", "$100,000")
-          pair("单边费率", number(fee / 100) + "%")
-          caption("按合成月度价格回测。IC 实际退出条件待定，未计换月与保证金。")
-          caption("组合差异不能单独归因于 IC 阶梯。")
-          pair("磐石", "标普 70% · 现金 30%")
-          pair("基准", "标普 100%")
-          pair("中证 500 回撤分档", "10% / 20% / 30%")
-          pair("每档", "初始本金的 10%")
-          pair("执行", "每月最多一档，预算不足跳过")
-          pair("退出", "收复前高，清空阶梯仓并重置")
-          caption("期末不强制卖出。未计分红、税、汇率、利息和滑点。")
-          caption("年化波动按月收益样本标准差乘 √12。月末回撤可能低估月内风险。")
-        }
-        Divider()
-        DisclosureGroup("收益与费用明细") {
-          Choices(selection: $selectedPeriod, options: [(false, "十年全期"), (true, "图表选段")])
-          caption(Trial.stamp(table.start) + " 至 " + Trial.stamp(table.end))
-          caption("各投入 $100,000 · 无追加或提取")
-          Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 15) {
-            GridRow {
-              Text("指标").gridColumnAlignment(.leading)
-              Text("磐石简化")
-              Text("标普 500")
-            }.font(.caption).foregroundStyle(.secondary)
-            ForEach(["期末金额", "净赚金额", "累计回报", "最大回撤", "年化波动", "期末现金", "累计费用"], id: \.self) {
-              name in
-              GridRow {
-                Text(name)
-                Text(display(tableOwn, name))
-                Text(display(tableBase, name))
-              }
-            }
-          }.font(.subheadline).monospacedDigit().minimumScaleFactor(0.72)
-
-        }
-      }
-      Panel {
-        Text("策略风险").font(.title3.bold())
-        ExecutionRule("持续上涨", "预留现金可能拖累收益。")
-        ExecutionRule("持续下跌", "满仓后仍会亏损，期货另有追保和强平风险。")
-        Divider()
-        DisclosureGroup("费用敏感性") {
-          pair("单边成交费率", number(fee / 100) + "%")
-          Slider(value: $fee, in: 0...100, step: 1).accessibilityLabel("单边费用基点")
-          pair("当前回报差", signed(own.rate - base.rate) + " 个百分点")
-          ForEach([0, 5, 25, 100], id: \.self) { bp in
-            let other = Trial(start: t.start, end: t.end, feeBP: Double(bp))
-            pair(
-              number(Double(bp) / 100) + "% 时回报差",
-              signed(other.run(true).rate - other.run(false).rate) + " 个百分点")
+        default:
+          RiskComparison(own: own, base: base, trial: t) {
+            drawdownMode = true
+            sample = nil
+            jump()
           }
-          Button("恢复 0.05%") { fee = 5 }
         }
       }
+    }
+    .sheet(isPresented: $showingMethod) {
+      NavigationStack {
+        List {
+          Section("比较条件") {
+            pair("起始资金", "各 $100,000")
+            pair("磐石", "标普 70% · 现金 30%")
+            pair("基准", "标普 100%")
+            caption("合成月度价格，期间无出入金，期末不强制卖出。未计分红、税、汇率、利息和滑点。")
+          }
+          Section("交易费用") {
+            pair("单边费率", number(fee / 100) + "%")
+            Slider(value: $fee, in: 0...100, step: 1).accessibilityLabel("单边费用基点")
+              .accessibilityValue(number(fee / 100) + "%")
+            VStack(alignment: .leading, spacing: 6) {
+              caption(Trial.stamp(t.start) + " – " + Trial.stamp(t.end))
+              pair("磐石超额收益", signed(own.rate - base.rate) + " 个百分点")
+            }
+            if fee != 5 { Button("恢复 0.05%") { fee = 5 } }
+          }
+          Section("阶梯规则") {
+            pair("中证 500 回撤", "10% / 20% / 30%")
+            pair("每档投入", "初始本金的 10%")
+            caption("每月最多一档，预算不足跳过。收复前高后清空阶梯仓，重新计档。")
+          }
+          Section("风险") {
+            ExecutionRule("持续上涨", "预留现金可能让磐石落后全仓标普。")
+            ExecutionRule("持续下跌", "分档投入仍可能亏损。月度数据可能遗漏月内跌幅。")
+            caption("回测未计期货换月、保证金和强平风险。实际 IC 退出条件待定，组合差异不能单独归因于阶梯。")
+          }
+          Section("指标") {
+            caption("滚动持有按月换起点，区间重叠。历史盈利占比不代表未来概率。")
+            caption("创新高按月统计。年化波动为月收益样本标准差乘 √12。夏普比率按无风险利率 0 计算，卡玛比率为年化收益除以最大回撤幅度。分母为零时显示 —。")
+          }
+        }.navigationTitle("回测说明").navigationBarTitleDisplayMode(.inline)
+          .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { showingMethod = false } } }
+      }.presentationDragIndicator(.visible)
     }
     .onChange(of: fee) { _, _ in refreshWindows() }
     .onChange(of: horizon) { _, _ in refreshWindows() }
-    .onChange(of: years) { _, v in
-      selectedPeriod = true
-      offset = min(offset, 120 - v * 12)
+    .onChange(of: months) { _, v in
+      offset = min(offset, 120 - v)
       sample = nil
     }
     .onChange(of: offset) { _, _ in
-      selectedPeriod = true
       sample = nil
     }
   }
   private func refreshWindows() {
     windows = Trial(start: 0, end: 120, feeBP: fee).rolling(months: horizon * 12)
-  }
-  func display(_ r: Trial.Result, _ key: String) -> String {
-    switch key {
-    case "期末金额": return "$" + number(r.end)
-    case "净赚金额": return signed(r.gain, money: true)
-    case "累计回报": return signed(r.rate) + "%"
-    case "最大回撤": return signed(r.drawdown) + "%"
-    case "年化波动": return number(r.volatility) + "%"
-    case "期末现金": return "$" + number(r.cash)
-    default: return "$" + number(r.fees)
-    }
   }
 }
 
@@ -809,8 +921,8 @@ private struct ExecutionSignal: View {
   var body: some View {
     Hero(title: review.scope, badge: gate.rules.name) {
       Text(review.decision)
-        .font(.system(.largeTitle, design: .rounded, weight: .semibold))
-        .foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+        .font(.system(.largeTitle, design: .default, weight: .semibold))
+        .foregroundStyle(.primary).accessibilityAddTraits(.isHeader)
       if review.skippedForBudget {
         ViewThatFits(in: .horizontal) {
           HStack {
@@ -825,115 +937,187 @@ private struct ExecutionSignal: View {
       } else {
         Text(review.reason).font(.subheadline)
       }
-      Divider()
-      if let receipt {
-        pair("成交", String(receipt.filled) + " / 4 手")
-        pair("在挂", String(receipt.pending) + " 手")
-      } else {
-        if review.leadsWithBTC {
-          pair("当前价格", "$" + number(review.btc))
-          pair("观察价", "$" + gate.rules.btc.formatted())
-        } else if !gate.full {
-          HStack(alignment: .top) {
-            metric("参考值", gate.quote.map(number) ?? "待核实")
-            metric("触发线", "≤ " + number(gate.threshold))
-            metric("复核时点", gate.evaluated ? "已收盘" : "待收盘")
-          }
-          VStack(spacing: 9) {
-            pair(
-              "到账 / 预算",
-              "¥" + Int(gate.available).formatted() + " / ¥" + Int(gate.required).formatted())
-            ProgressView(value: min(1, gate.available / gate.required)).tint(.white.opacity(0.68))
-              .accessibilityLabel("到账比例")
-          }
+      SummaryDetails {
+        if let receipt {
+          pair("成交", String(receipt.filled) + " / 4 手")
+          pair("在挂", String(receipt.pending) + " 手")
+        } else {
+          if review.leadsWithBTC {
+            pair("当前价格", "$" + number(review.btc))
+            pair("观察价", "$" + gate.rules.btc.formatted())
+          } else if !gate.full {
+            HStack(alignment: .top) {
+              metric("参考值", gate.quote.map(number) ?? "待核实")
+              metric("触发线", "≤ " + number(gate.threshold))
+              metric("复核时点", gate.evaluated ? "已收盘" : "待收盘")
+            }
+            VStack(spacing: 9) {
+              pair(
+                "到账 / 预算",
+                "¥" + Int(gate.available).formatted() + " / ¥" + Int(gate.required).formatted())
+              ProgressView(value: min(1, gate.available / gate.required)).tint(.actionGreen)
+                .accessibilityLabel("到账比例")
+            }
 
+          }
+          Divider()
+          NavigationLink {
+            PlanDesk(rules: gate.rules)
+          } label: {
+            HStack {
+              Label("条件推演", systemImage: "dial.medium")
+              Spacer()
+              Image(systemName: "chevron.right").font(.caption)
+            }.font(.subheadline.weight(.medium)).frame(minHeight: 44).contentShape(Rectangle())
+          }.buttonStyle(TouchFeedback()).accessibilityIdentifier("planDesk")
         }
-        Divider()
-        NavigationLink {
-          PlanDesk(rules: gate.rules)
-        } label: {
-          HStack {
-            Label("条件推演", systemImage: "dial.medium")
-            Spacer()
-            Image(systemName: "chevron.right").font(.caption)
-          }.font(.subheadline.weight(.medium)).frame(minHeight: 44).contentShape(Rectangle())
-        }.buttonStyle(TouchFeedback()).accessibilityIdentifier("planDesk")
       }
     }
   }
 }
 
-private struct RecoveryRow: View {
-  let name: String
-  let color: Color
-  let result: Trial.Result
-  let start: Int
-
+private struct StudyTabs: View {
+  @Binding var selection: Int
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  private let names = ["阶段业绩", "区间明细", "滚动持有"]
   var body: some View {
-    if let span = RecoverySpan(result.values) {
-      let end = span.recovery ?? (result.values.count - 1)
-      let elapsed = end - span.low
-      let series = Array(Comparison.underwater(result.curve)[span.peak...end])
-      VStack(alignment: .leading, spacing: 8) {
-        pair(name, span.recovery == nil ? "期末未修复" : "谷底后 \(elapsed) 个月修复")
-        HStack(spacing: 16) {
-          Trace(lines: [series], colors: [color], markerIndices: [span.low - span.peak]).frame(maxWidth: .infinity).frame(height: 44)
-            .accessibilityHidden(true)
-          VStack(alignment: .trailing, spacing: 3) {
-            Text(signed(span.depth) + "%").font(.headline)
-            caption(String(Trial.stamp(start + span.low).prefix(7)) + " 触底")
-          }
-        }
-        let peak = String(Trial.stamp(start + span.peak).prefix(7))
-        let last = String(Trial.stamp(start + end).prefix(7))
-        caption(peak + " 前高  ·  " + last + (span.recovery == nil ? " 仍低于前高" : " 收复  ·  全程 \(end - span.peak) 个月"))
-      }.monospacedDigit().accessibilityElement(children: .combine)
-    } else {
-      pair(name, "区间内无回撤")
+    HStack(spacing: 4) {
+      ForEach(names.indices, id: \.self) { index in
+        Button {
+          withAnimation(reduced ? nil : .easeOut(duration: 0.16)) { selection = index }
+        } label: {
+          Text(names[index]).font(.headline.weight(selection == index ? .semibold : .regular))
+            .foregroundStyle(selection == index ? Color.primary : Color.secondary)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .overlay(alignment: .bottom) {
+              Capsule().fill(Color.actionGreen).frame(width: 28, height: 3)
+                .opacity(selection == index ? 1 : 0)
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityAddTraits(selection == index ? .isSelected : [])
+      }
     }
   }
 }
 
-private struct PositiveShare: View {
-  let name: String
-  let color: Color
-  let count, total: Int
+private struct StudyRow: View {
+  let name, own, base: String
+  var heading = false
   var body: some View {
-    let ratio = Double(count) / Double(max(1, total))
-    VStack(spacing: 6) {
-      pair(name, total == 0 ? "—" : number(ratio * 100) + "%")
-      ProgressView(value: ratio).tint(color).accessibilityHidden(true)
-    }.accessibilityElement(children: .combine)
-      .accessibilityValue("\(total) 个区间中有 \(count) 个盈利")
+    HStack(alignment: .firstTextBaseline, spacing: 6) {
+      Text(name).frame(maxWidth: .infinity, alignment: .leading)
+      Text(own).fontWeight(heading ? .regular : .semibold).frame(maxWidth: .infinity, alignment: .trailing)
+      Text(base).frame(maxWidth: .infinity, alignment: .trailing)
+    }.font(heading ? .caption : .subheadline)
+      .foregroundStyle(heading ? Color.secondary : .primary)
+      .monospacedDigit().accessibilityElement(children: .combine)
+  }
+}
+
+private struct StudyPeriods: View {
+  static let spans = [1, 3, 6, 12, 36, 60, 120]
+  static func title(_ n: Int) -> String { n < 12 ? "\(n) 个月" : "\(n / 12) 年" }
+  @Binding var selection: Int
+  @Environment(\.dynamicTypeSize) private var size
+
+  var body: some View {
+    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: size.isAccessibilitySize ? 2 : (size > .large ? 4 : 7)), spacing: 2) {
+      ForEach(Self.spans, id: \.self) { n in
+        Button { selection = n } label: {
+          Text(n < 12 ? "\(n)月" : "\(n / 12)年")
+            .font(.subheadline.weight(selection == n ? .semibold : .regular))
+            .foregroundStyle(selection == n ? Color.actionGreen : Color.primary)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(selection == n ? Color.actionGreen.opacity(0.11) : .clear, in: Capsule())
+            .contentShape(Rectangle())
+        }.buttonStyle(TouchFeedback()).accessibilityLabel(Self.title(n))
+          .accessibilityAddTraits(selection == n ? .isSelected : [])
+      }
+    }
+  }
+}
+
+private struct RiskComparison: View {
+  let own, base: Trial.Result
+  let trial: Trial
+  let inspectDrawdown: () -> Void
+
+  private func percent(_ x: Double?) -> String { x.map { signed($0) + "%" } ?? "—" }
+  private func group(_ title: String) -> some View {
+    HStack { Text(title).font(.caption.weight(.medium)).foregroundStyle(.secondary).fixedSize()
+      Rectangle().fill(Color.secondary.opacity(0.2)).frame(height: 1)
+    }.padding(.top, 6)
+  }
+  var body: some View {
+    let count = trial.end - trial.start
+    caption(Trial.stamp(trial.start) + " – " + Trial.stamp(trial.end))
+    StudyRow(name: "收益", own: "磐石", base: "标普 500", heading: true)
+    StudyRow(name: "累计收益", own: percent(own.rate), base: percent(base.rate))
+    if count >= 12 {
+      StudyRow(name: "年化收益", own: percent(own.annualReturn), base: percent(base.annualReturn))
+    }
+    StudyRow(name: "创新高月数", own: String(own.newHighMonths), base: String(base.newHighMonths))
+    group("风险")
+    Button(action: inspectDrawdown) {
+      StudyRow(name: "最大回撤 ↗", own: percent(own.drawdown), base: percent(base.drawdown))
+        .frame(minHeight: 44).contentShape(Rectangle())
+    }.buttonStyle(TouchFeedback()).accessibilityHint("在主图查看回撤与修复")
+      .accessibilityIdentifier("riskDrawdown")
+    if count >= 12 {
+      StudyRow(name: "年化波动", own: number(own.volatility) + "%", base: number(base.volatility) + "%")
+      group("风险调整后收益")
+      StudyRow(name: "夏普比率", own: own.sharpe.map(number) ?? "—", base: base.sharpe.map(number) ?? "—")
+      StudyRow(name: "卡玛比率", own: own.calmar.map(number) ?? "—", base: base.calmar.map(number) ?? "—")
+    }
+    group("各投入 $100,000")
+    StudyRow(name: "期末金额", own: "$" + number(own.end), base: "$" + number(base.end))
+    StudyRow(name: "净盈利", own: signed(own.gain, money: true), base: signed(base.gain, money: true))
+    StudyRow(name: "期末现金", own: "$" + number(own.cash), base: "$" + number(base.cash))
+    StudyRow(name: "累计费用", own: "$" + number(own.fees), base: "$" + number(base.fees))
   }
 }
 
 private struct PeriodTable: View {
   let fee: Double
   let select: (Int) -> Void
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
-    VStack(spacing: 4) {
-      caption("截至 " + Trial.stamp(120) + " · 累计回报")
-      row("区间", "磐石", "标普 500", "差值").font(.caption).foregroundStyle(.secondary)
-      ForEach([1, 3, 5, 10], id: \.self) { years in
-        let trial = Trial(start: 120 - years * 12, end: 120, feeBP: fee)
-        let a = trial.run(true).rate
-        let b = trial.run(false).rate
-        Button { select(years) } label: {
-          row("\(years) 年", signed(a) + "%", signed(b) + "%", signed(a - b))
-            .frame(minHeight: 44).contentShape(Rectangle())
-        }.buttonStyle(TouchFeedback()).accessibilityIdentifier("periodRow-\(years)").accessibilityHint("在主图查看此区间")
-      }
-      caption("磐石减标普，单位为百分点。")
-    }.font(.subheadline).monospacedDigit()
+    caption("累计收益 · 截至 " + Trial.stamp(120))
+    if !size.isAccessibilitySize {
+      row("区间", "磐石", "标普 500", "超额(百分点)", header: true)
+    }
+    ForEach(StudyPeriods.spans, id: \.self) { months in
+      let trial = Trial(start: 120 - months, end: 120, feeBP: fee)
+      let a = trial.run(true).rate
+      let b = trial.run(false).rate
+      let period = months < 12 ? "近\(months)月" : "近\(months / 12)年"
+      let gap = signed(a - b)
+      Button { select(months) } label: {
+        Group {
+          if size.isAccessibilitySize {
+            VStack(alignment: .leading) {
+              Text(period).bold()
+              pair("磐石", signed(a) + "%")
+              pair("标普 500", signed(b) + "%")
+              pair("差值", gap + " 个百分点")
+            }
+          } else {
+            row(period, signed(a) + "%", signed(b) + "%", gap)
+          }
+        }.frame(minHeight: 44).contentShape(Rectangle())
+      }.buttonStyle(TouchFeedback()).accessibilityIdentifier(months < 12 ? "periodMonth-\(months)" : "periodRow-\(months / 12)")
+        .accessibilityLabel(period + "，磐石 " + signed(a) + "%，标普 500 " + signed(b) + "%，相差 " + gap + " 个百分点")
+        .accessibilityHint("在主图查看此区间")
+    }
+
   }
-  private func row(_ period: String, _ a: String, _ b: String, _ gap: String) -> some View {
+  private func row(_ period: String, _ a: String, _ b: String, _ gap: String, header: Bool = false) -> some View {
     HStack(spacing: 3) {
-      Text(period).frame(width: 45, alignment: .leading)
-      ForEach(Array([a,b,gap].enumerated()), id: \.offset) { _, text in
-        Text(text).frame(maxWidth: .infinity, alignment: .trailing)
-      }
-      Image(systemName: "chevron.up.forward").font(.caption2).opacity(period == "区间" ? 0 : 0.55)
-    }.lineLimit(1).minimumScaleFactor(0.7)
+      Text(period).frame(width: 46, alignment: .leading)
+      Text(a).fontWeight(header ? .regular : .semibold).frame(maxWidth: .infinity, alignment: .trailing)
+      Text(b).frame(maxWidth: .infinity, alignment: .trailing)
+      Text(gap).frame(maxWidth: .infinity, alignment: .trailing)
+      Image(systemName: "arrow.up.right").font(.caption.weight(.medium)).foregroundStyle(.secondary).opacity(header ? 0 : 1)
+    }.font(header ? .caption : .subheadline).foregroundStyle(header ? Color.secondary : .primary)
+      .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
   }
 }

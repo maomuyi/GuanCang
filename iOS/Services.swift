@@ -19,11 +19,16 @@ struct Bookshelf: View {
   @State private var kind = "全部"
   @State private var deleting: Posting?
   @State private var readable = true
+  @State private var removed: Posting?
   private static let fixed = Posting.ledger
   var visible: [Posting] {
-    (imported ? rows.sorted { $0.date > $1.date } : Self.fixed).filter {
+    let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+    let digits = query.filter(\.isNumber)
+    return (imported ? rows.sorted { $0.date > $1.date } : Self.fixed).filter {
       (kind == "全部" || $0.kind == kind)
-        && (search.isEmpty || $0.name.localizedStandardContains(search) || $0.date.contains(search))
+        && (query.isEmpty || $0.name.localizedStandardContains(query) || $0.date.contains(query)
+          || (!digits.isEmpty && query.allSatisfy { $0.isNumber || ".-/年月日 ".contains($0) }
+            && $0.date.filter(\.isNumber).contains(digits)))
     }
   }
   func load() {
@@ -40,11 +45,12 @@ struct Bookshelf: View {
     guard readable else { return }
     var seen = Set(rows.map(\.signature))
     pending = input.filter { seen.insert($0.signature).inserted }
-    message = "共 \(input.count) 条，跳过 \(input.count-pending.count) 条同日期、类型、标的及金额相同的记录。"
+    let skipped = input.count - pending.count
+    message = pending.isEmpty ? "这些流水已在待对账中。" : "新增 \(pending.count) 条" + (skipped > 0 ? "，已跳过 \(skipped) 条重复流水。" : "。")
     preview = !pending.isEmpty
   }
   func line(_ row: Posting) -> some View {
-    ledgerLine(row.name, row.date + " · " + row.kind, "$" + number(Double(row.cents) / 100))
+    ledgerLine(row.name, row.date.replacingOccurrences(of: "-", with: ".") + " · " + row.kind, "$" + number(Double(row.cents) / 100))
   }
   var body: some View {
     List {
@@ -62,11 +68,17 @@ struct Bookshelf: View {
           Button("保存空白模板") { template = true }
         }
       } footer: {
-        Text("新流水待对账，暂不计入组合。")
+        Text("对账前不计入组合。")
       }
       if !message.isEmpty { Text(message) }
-      Picker("类型", selection: $kind) { ForEach(["全部"] + Posting.types, id: \.self) { Text($0) } }
-      if visible.isEmpty { ContentUnavailableView("没有相符的流水", systemImage: "tray") }
+      if !readable { Button("重新读取") { message = ""; load() } }
+      if !imported || !rows.isEmpty {
+        Picker("类型", selection: $kind) { ForEach(["全部"] + Posting.types, id: \.self) { Text($0) } }
+      }
+      if visible.isEmpty && readable {
+        if imported && rows.isEmpty { Text("暂无待对账流水").foregroundStyle(.secondary) }
+        else { Button("没有匹配的流水，清除筛选") { kind = "全部"; search = "" } }
+      }
       ForEach(visible) { row in
         HStack {
           if imported && managing {
@@ -86,13 +98,13 @@ struct Bookshelf: View {
       .fileImporter(isPresented: $picking, allowedContentTypes: [.commaSeparatedText, .plainText]) {
         result in
         do { stage(try Posting.parse(LocalFiles.access(result.get()))) } catch {
-          message = error.localizedDescription
+          message = fileFeedback(error)
         }
       }
       .fileExporter(
         isPresented: $template, document: BytesFile(Data((Posting.header + "\n").utf8)),
         contentType: .commaSeparatedText, defaultFilename: "观仓流水"
-      ) { if case .failure(let e) = $0 { message = e.localizedDescription } }
+      ) { if case .failure(let e) = $0 { message = fileFeedback(e) } }
       .sheet(isPresented: $adding) {
         ManualEntry {
           load()
@@ -102,7 +114,24 @@ struct Bookshelf: View {
           message = "已存入待对账"
         }
       }
-      .sheet(isPresented: $preview) {
+      .onChange(of: imported) { _, _ in managing = false; kind = "全部"; search = "" }
+      .safeAreaInset(edge: .bottom) {
+        if let removed {
+          UndoBar(title: "已删除流水") {
+            self.removed = nil
+          } undo: {
+            do {
+              try LocalFiles.addPending(removed)
+              load()
+              imported = true
+              kind = "全部"
+              search = ""
+              self.removed = nil
+            } catch { message = error.localizedDescription }
+          }
+        }
+      }
+      .sheet(isPresented: $preview, onDismiss: { if !pending.isEmpty { message = ""; pending = [] } }) {
         NavigationStack {
           List {
             Text(message)
@@ -118,12 +147,16 @@ struct Bookshelf: View {
               ToolbarItem(placement: .confirmationAction) {
                 Button("确认导入") {
                   do {
-                    try LocalFiles.write(rows + pending, LocalFiles.trades)
-                    rows += pending
+                    let current = try LocalFiles.read(Posting.self, LocalFiles.trades)
+                    let signatures = Set(current.map(\.signature))
+                    let fresh = pending.filter { !signatures.contains($0.signature) }
+                    try LocalFiles.write(current + fresh, LocalFiles.trades)
+                    rows = current + fresh
                     imported = true
                     kind = "全部"
                     search = ""
-                    message = "已存入待对账，共 \(pending.count) 条。"
+                    message = "已存入待对账，共 \(fresh.count) 条。"
+                    pending = []
                     preview = false
                   } catch { message = error.localizedDescription }
                 }
@@ -138,10 +171,12 @@ struct Bookshelf: View {
       ) { row in
         Button("删除", role: .destructive) {
           do {
-            let next = rows.filter { $0.id != row.id }
+            let next = try LocalFiles.read(Posting.self, LocalFiles.trades).filter { $0.id != row.id }
             try LocalFiles.write(next, LocalFiles.trades)
             rows = next
-            message = "已删除"
+            removed = row
+            message = ""
+            if next.isEmpty { managing = false }
           } catch { message = error.localizedDescription }
         }
       }
@@ -150,7 +185,8 @@ struct Bookshelf: View {
 struct ManualEntry: View {
   let submit: () -> Void
   @Environment(\.dismiss) var dismiss
-  @State private var date = ReplayCalendar.latest
+  @State private var date = Date()
+  @State private var opened = Date()
   @State private var kind = "买入"
   @State private var name = ""
   @State private var amount = ""
@@ -158,7 +194,7 @@ struct ManualEntry: View {
   @State private var discard = false
   @FocusState private var typing: Int?
   private var dirty: Bool {
-    !name.isEmpty || !amount.isEmpty || kind != "买入" || date != ReplayCalendar.latest
+    !name.isEmpty || !amount.isEmpty || kind != "买入" || !ReplayCalendar.calendar.isDate(date, inSameDayAs: opened)
   }
   var body: some View {
     NavigationStack {
@@ -166,19 +202,35 @@ struct ManualEntry: View {
         DatePicker("日期", selection: $date, displayedComponents: .date).environment(
           \.timeZone, ReplayCalendar.zone)
         Picker("类型", selection: $kind) { ForEach(Posting.types, id: \.self) { Text($0) } }
-        LabeledContent("标的") {
+        HStack {
+          Text(["入金","出金","费用"].contains(kind) ? "摘要（选填）" : "标的")
           TextField("标的或摘要", text: $name).focused($typing, equals: 1).multilineTextAlignment(
-            .trailing)
+            .trailing).submitLabel(.next).onSubmit { typing = 2 }
+          if ["买入","卖出","分红"].contains(kind) {
+            Menu {
+              ForEach(Book.lots, id: \.name) { lot in
+                Button(lot.name) { name = lot.name; typing = 2 }
+              }
+            } label: { Text("选持仓").font(.subheadline).frame(minHeight: 44) }
+              .accessibilityLabel("从持仓选择").accessibilityIdentifier("pickHolding").buttonStyle(.borderless)
+          }
         }
-        LabeledContent("金额") {
+        HStack {
+          Text("金额 · USD")
           TextField("金额 · USD", text: $amount, prompt: Text("0.00"))
             .focused($typing, equals: 2).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
             .monospacedDigit()
             .accessibilityLabel("金额 · USD")
-          Text("USD").font(.subheadline).foregroundStyle(.secondary)
         }
+        if !amount.isEmpty && name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && ["买入","卖出","分红"].contains(kind) { Text("请选择或填写标的。") }
+        if !amount.isEmpty && Posting.money(amount) == nil { Text("请输入正数，最多两位小数。") }
+        if name.count > 100 { Text("名称最多 100 字。") }
         if !message.isEmpty { Text(message) }
-      }.scrollContentBackground(.hidden).background(PortfolioBackdrop()).navigationTitle("记一笔")
+      }.onChange(of: amount) { _, _ in message = "" }
+       .onChange(of: name) { _, _ in message = "" }
+       .onChange(of: kind) { _, _ in message = "" }
+       .onChange(of: date) { _, _ in message = "" }
+       .scrollContentBackground(.hidden).background(PortfolioBackdrop()).navigationTitle("记一笔")
         .toolbar {
           ToolbarItemGroup(placement: .keyboard) {
             Spacer()
@@ -189,22 +241,16 @@ struct ManualEntry: View {
           }
           ToolbarItem(placement: .confirmationAction) {
             Button("存入待对账") {
-              let f = DateFormatter()
-              f.calendar = ReplayCalendar.calendar
-              f.timeZone = ReplayCalendar.zone
-              f.dateFormat = "yyyy-MM-dd"
+              guard let row = Posting.manual(date: date, kind: kind, name: name, amount: amount) else { return }
               do {
-                let input = [f.string(from: date), kind, name, amount].joined(separator: ",")
-                let records = try Posting.parse(Data((Posting.header + "\n" + input).utf8))
-                guard records.count == 1 else { throw LocalProblem("请只填写一笔。") }
-                try LocalFiles.addPending(records[0])
+                try LocalFiles.addPending(row)
                 submit()
                 dismiss()
               } catch { message = error.localizedDescription }
-            }
+            }.disabled(Posting.manual(date: date, kind: kind, name: name, amount: amount) == nil)
           }
         }
-    }.interactiveDismissDisabled(dirty)
+    }.tint(.actionGreen).interactiveDismissDisabled(dirty)
       .alert("放弃这笔未保存的流水？", isPresented: $discard) {
         Button("放弃填写", role: .destructive) { dismiss() }
         Button("继续填写", role: .cancel) {}
@@ -225,7 +271,7 @@ struct BackupActions: View {
           do {
             bytes = try JSONEncoder().encode(Archive.current())
             export = true
-          } catch { message = error.localizedDescription }
+          } catch { message = fileFeedback(error) }
         }
         Button("从文件恢复", systemImage: "square.and.arrow.down") { pick = true }
         if !message.isEmpty { Text(message) }
@@ -241,13 +287,15 @@ struct BackupActions: View {
         do {
           _ = try result.get()
           message = "备份已保存"
-        } catch { message = error.localizedDescription }
+        } catch { message = fileFeedback(error) }
       }
       .fileImporter(isPresented: $pick, allowedContentTypes: [.json]) { result in
         do {
-          incoming = try Archive.decode(LocalFiles.access(result.get()))
-          confirm = true
-        } catch { message = error.localizedDescription }
+          let changes = try Archive.decode(LocalFiles.access(result.get())).additions(to: Archive.current())
+          incoming = changes
+          confirm = !changes.pages.isEmpty || !changes.trades.isEmpty
+          message = confirm ? "" : "没有需要恢复的新记录。"
+        } catch { message = fileFeedback(error) }
       }
       .confirmationDialog(
         "合并 \(incoming?.pages.count ?? 0) 篇手记和 \(incoming?.trades.count ?? 0) 条流水？",
@@ -255,7 +303,7 @@ struct BackupActions: View {
       ) {
         Button("合并到本机") {
           do { message = try incoming?.merge() ?? "" } catch {
-            message = error.localizedDescription
+            message = fileFeedback(error)
           }
         }
       }
@@ -343,7 +391,6 @@ enum ReviewSignal {
     throw LocalProblem("系统未能保存提醒，请稍后重试。")
   }
 
-  static var current: String { Gate(rules: .saved).status }
   static let conditions = ["IC 参考价格到位", "IC 价格与预算均满足", "配置偏离超过复核线", "BTC 到观察价"]
   static func met(_ index: Int) -> Bool {
     let gate = Gate(rules: .saved)
@@ -362,7 +409,10 @@ enum ReviewSignal {
     let defaults = UserDefaults.standard
     guard enabling || defaults.bool(forKey: "ruleAlert") else { return }
     let index = min(conditions.count - 1, max(0, defaults.integer(forKey: "ruleKind")))
-    guard met(index) else { return }
+    guard met(index) else {
+      UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["rule"])
+      return
+    }
     let key = dateLabel(0) + String(index)
     guard defaults.string(forKey: "lastSignal" + String(index)) != key else { return }
     let content = UNMutableNotificationContent()
@@ -436,7 +486,7 @@ struct Reminders: View {
   var body: some View {
     Form {
       Section("当前复核") {
-        Text(ReviewSignal.current)
+        Text(ExecutionReview(gate: Gate(rules: .saved), btc: quotes[0].price, receipt: nil).decision)
         Text("截至 " + dateLabel(0)).font(.caption)
       }
       Section {
@@ -448,25 +498,22 @@ struct Reminders: View {
           center.removePendingNotificationRequests(withIdentifiers: ["rule"])
           if rules { apply(true, daily) }
         }
+        Toggle("策略状态提醒", isOn: Binding(get: { rules }, set: { apply($0, daily) }))
+        if rules {
         Label(
           ReviewSignal.met(ruleKind) ? "条件已满足" : "尚未触发",
           systemImage: ReviewSignal.met(ruleKind) ? "checkmark.circle" : "clock")
-        Toggle("策略状态提醒", isOn: Binding(get: { rules }, set: { apply($0, daily) }))
+        }
         Toggle("每日复盘", isOn: Binding(get: { daily }, set: { apply(rules, $0) }))
         if daily {
           Picker("本地时间", selection: $hour) {
             ForEach(0..<24, id: \.self) { Text(String(format: "%02d:00", $0)).tag($0) }
           }.onChange(of: hour) { _, _ in apply(rules, daily) }
         }
-        Toggle("静音", isOn: $quiet).onChange(of: quiet) { _, _ in
-          if daily || rules { apply(rules, daily) }
-        }
+        if daily || rules { Toggle("静音", isOn: $quiet).onChange(of: quiet) { _, _ in apply(rules, daily) } }
       }.disabled(busy).listRowSeparator(.visible)
       Section {
-        if let permission {
-          if permission == .notDetermined {
-            Text("首次开启提醒时申请通知权限")
-          } else {
+        if let permission, permission == .denied || rules || daily {
             Label(
               permission == .denied ? "系统通知已关闭" : "系统允许通知",
               systemImage: permission == .denied ? "bell.slash" : "bell.badge")
@@ -475,7 +522,6 @@ struct Reminders: View {
                 UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
               }
             }
-          }
         }
         if busy {
           ProgressView("正在保存")
@@ -486,7 +532,7 @@ struct Reminders: View {
           Text(status)
         }
       } footer: {
-        Text("策略提醒在打开或刷新时核对，每项每天一次。")
+        if rules { Text("打开或刷新时核对，每项每天最多提醒一次。") }
 
       }
     }.scrollContentBackground(.hidden).background(PortfolioBackdrop()).navigationTitle("提醒").task {
@@ -500,9 +546,12 @@ struct Reminders: View {
 @MainActor final class RefreshState: ObservableObject {
   @Published var message = ""
   @Published var busy = false
+  @Published var failed = false
   func refresh() async {
     guard !busy else { return }
     busy = true
+    failed = false
+    message = ""
     defer { busy = false }
     do {
       let complete = await Task.detached {
@@ -512,8 +561,9 @@ struct Reminders: View {
       UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "checkedAt")
       WidgetCenter.shared.reloadAllTimelines()
       message = "已核对本机记录 · 行情截至 " + dateLabel(0) + "，暂无更新报价。"
-      try await ReviewSignal.check()
-    } catch { message = "核对或提醒未完成。" + error.localizedDescription }
+      do { try await ReviewSignal.check() }
+      catch { failed = true; message = "账本已核对，提醒未更新。" + error.localizedDescription }
+    } catch { failed = true; message = error.localizedDescription }
   }
 }
 struct DeskPreview: View {
@@ -527,4 +577,11 @@ struct DeskPreview: View {
       caption("在桌面小组件中搜索「观仓」。")
     }
   }
+}
+
+func fileFeedback(_ error: Error) -> String {
+  let ns = error as NSError
+  if ns.domain == NSCocoaErrorDomain && ns.code == NSUserCancelledError { return "" }
+  if error is DecodingError { return "文件无法读取，请检查格式和版本。" }
+  return error.localizedDescription
 }

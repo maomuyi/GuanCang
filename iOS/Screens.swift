@@ -3,11 +3,12 @@ import SwiftUI
 struct Home: View {
   @ViewState var tab = 0
   @StateObject private var refresh = RefreshState()
+  @Environment(\.scenePhase) private var phase
   @AppStorage("appearance") private var appearance = 0
+  @Environment(\.colorScheme) private var scheme
   @ViewState private var studio = false
   @ViewState private var covered = false
   @ViewState private var showingData = false
-  @Environment(\.colorScheme) var scheme
   @Environment(\.accessibilityReduceMotion) var reduceMotion
   let titles = ["今日", "持仓", "策略"]
   let icons = ["chart.xyaxis.line", "chart.pie.fill", "square.stack.3d.up.fill"]
@@ -20,7 +21,7 @@ struct Home: View {
               if !refresh.message.isEmpty {
                 HStack {
                   Text(refresh.message).font(.footnote)
-                  Button("重试") { Task { await refresh.refresh() } }.disabled(refresh.busy)
+                  if refresh.failed { Button("重试") { Task { await refresh.refresh() } }.disabled(refresh.busy) }
                   Button {
                     refresh.message = ""
                   } label: {
@@ -40,7 +41,7 @@ struct Home: View {
                 }.fixedSize().padding(.horizontal, 4)
                   .contextMenu { Button("遮住账户", systemImage: "eye.slash") { covered = true } }
 
-              }
+              }.plainChrome()
               ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                   Picker("外观", selection: $appearance) {
@@ -50,8 +51,8 @@ struct Home: View {
                   }
                 } label: {
                   Image(systemName: "circle.lefthalf.filled")
-                }.accessibilityLabel("外观").accessibilityIdentifier("appearance")
-              }
+                }.tint(scheme == .light ? .black : Color.actionGreen).accessibilityLabel("外观").accessibilityIdentifier("appearance")
+              }.plainChrome()
               ToolbarItem(placement: .topBarTrailing) {
                 Button {
                   showingData = true
@@ -60,15 +61,12 @@ struct Home: View {
                     Text("12 月 4 日")
                     Image(systemName: "info.circle")
                   }.font(.footnote.weight(.medium)).fixedSize()
-                }.accessibilityLabel("12 月 4 日，行情与核对").accessibilityIdentifier("dataDetails")
-              }
-              if #available(iOS 26.0, *) {
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-              }
+                }.tint(scheme == .light ? .black : Color.actionGreen).accessibilityLabel("12 月 4 日，行情与核对").accessibilityIdentifier("dataDetails")
+              }.plainChrome()
               ToolbarItem(placement: .topBarTrailing) {
                 Button("设置", systemImage: "gearshape") { studio = true }
-                  .accessibilityIdentifier("studio")
-              }
+                  .tint(scheme == .light ? .black : Color.actionGreen).accessibilityIdentifier("studio")
+              }.plainChrome()
             }
             .navigationBarTitleDisplayMode(.inline)
           }
@@ -76,12 +74,20 @@ struct Home: View {
         .tabItem { Label(titles[i], systemImage: icons[i]) }.tag(i)
       }
     }
-    .tint(scheme == .dark ? .sprout : .pine)
+    .tint(.actionGreen)
     .preferredColorScheme(appearance == 0 ? nil : appearance == 1 ? .light : .dark)
     .onAppear {
       if let pending = UserDefaults.standard.object(forKey: "pendingReviewTab") as? Int {
         tab = pending
         UserDefaults.standard.removeObject(forKey: "pendingReviewTab")
+      }
+    }
+    .task(id: phase) {
+      guard phase == .active else { return }
+      do { try await ReviewSignal.check() }
+      catch {
+        refresh.failed = true
+        refresh.message = "提醒未更新。" + error.localizedDescription
       }
     }
     .onOpenURL { url in
@@ -117,7 +123,13 @@ struct Home: View {
         }.accessibilityAddTraits(.isModal)
       }
     }
-    .sheet(isPresented: $showingData) { DataDetails() }
+    .sheet(isPresented: $showingData) { DataDetails(refresh: refresh).tint(.actionGreen) }
+    .task(id: refresh.message) {
+      let text = refresh.message
+      guard !text.isEmpty, !refresh.failed else { return }
+      do { try await Task.sleep(for: .seconds(5)) } catch { return }
+      if refresh.message == text { refresh.message = "" }
+    }
     .disclosureGroupStyle(DetailExpansion())
     .transaction { transaction in
       if reduceMotion {
@@ -155,7 +167,6 @@ struct Today: View {
   @Environment(\.accessibilityReduceMotion) private var reduced
   private struct Selection: Identifiable { let id: Int }
   @ViewState private var selected: Selection?
-  @Environment(\.colorScheme) var scheme
   var body: some View {
     AssetClose()
     Panel {
@@ -174,7 +185,7 @@ struct Today: View {
         ForEach(quotes.indices, id: \.self) { i in
           let q = quotes[i]
           let tint: Color =
-            q.change > 0 ? (scheme == .dark ? .mint : .pine) : (scheme == .dark ? .orange : .coral)
+            q.change > 0 ? .actionGreen : .lossRed
           if i > 0 { Divider() }
           Button {
             selected = Selection(id: i)
@@ -194,10 +205,10 @@ struct Today: View {
       }
     }.sheet(item: $selected) { item in
       if #available(iOS 18, *), !reduced {
-        MarketDetail(index: item.id).navigationTransition(
+        MarketDetail(index: item.id).tint(.actionGreen).navigationTransition(
           .zoom(sourceID: item.id, in: marketTransition))
       } else {
-        MarketDetail(index: item.id)
+        MarketDetail(index: item.id).tint(.actionGreen)
       }
     }
     Panel {
@@ -210,8 +221,7 @@ struct Today: View {
         let figure = Text(signed(item.amount, money: true))
           .font(.system(.body, design: .rounded, weight: .semibold)).monospacedDigit()
           .foregroundStyle(
-            item.amount < 0
-              ? (scheme == .dark ? Color.orange : .coral) : (scheme == .dark ? .mint : .pine))
+            item.amount < 0 ? Color.lossRed : .actionGreen)
         ViewThatFits(in: .horizontal) {
           HStack(spacing: 12) {
             Text(item.name).font(.subheadline).frame(width: 112, alignment: .leading).fixedSize(
@@ -327,7 +337,7 @@ struct MarketDetail: View {
           }
           Choices(selection: $daily, options: [(false, "分时"), (true, "日 K")])
           Plot(
-            lines: [data], colors: [q.change > 0 ? .pine : .coral],
+            lines: [data], colors: [q.change > 0 ? .actionGreen : .lossRed],
             labels: daily ? ["近 30 个组合日", "12/04"] : ["开盘", "收盘"],
             candles: daily ? series.bars : nil, height: 166, readout: $sample
           ) { i in
@@ -358,6 +368,7 @@ struct Holdings: View {
   @State private var saved = false
   @ViewState private var days = 90
   @ViewState private var offset = 0.0
+  @State private var showingProfit = false
   @ViewState private var closed = false
   @AppStorage("useTargets") private var useTargets = true
   var body: some View {
@@ -366,59 +377,62 @@ struct Holdings: View {
       if let rate = Book.lifetimeRate {
         HStack {
           ReturnTag(value: signed(rate) + "%")
-          Text("累计时间加权回报").font(.subheadline)
+          Text("时间加权回报").font(.subheadline)
         }
       }
-      Divider()
-      HStack {
-        metric("当前资产", "$" + number(Book.equity))
-        metric("单位净值", Book.unitValue.map { String(format: "%.4f", $0) } ?? "待核实")
-        metric("建仓天数", String(1 - Book.start) + " 天")
-      }
-      DisclosureGroup {
-        pair("累计净投入", "$" + number(Book.invested))
-        pair("成本覆盖", String(Book.coveredCosts) + " / " + String(Book.lots.count) + " 笔")
+      SummaryDetails {
+        HStack {
+          metric("当前资产", "$" + number(Book.equity))
+          metric("单位净值", Book.unitValue.map { String(format: "%.4f", $0) } ?? "待核实")
+          metric("已建仓", String(1 - Book.start) + " 天")
+        }
+        DisclosureGroup(isExpanded: $showingProfit) {
+          pair("累计净投入", "$" + number(Book.invested))
+          pair("成本覆盖", String(Book.coveredCosts) + " / " + String(Book.lots.count) + " 笔")
 
-        caption(dateLabel(Book.start) + " 至 " + dateLabel(0) + " · 含已平仓收益")
-        ForEach(Book.breakdown.indices, id: \.self) { i in
-          let item = Book.breakdown[i]
-          DisclosureGroup {
-            ForEach(Book.components[i].indices, id: \.self) { j in
-              let entry = Book.components[i][j]
-              let parts = entry.name.components(separatedBy: " · ")
-              if i == 2 || i == 3, parts.count == 2 {
-                ledgerLine(parts[1], parts[0], signed(entry.amount, money: true))
-                if j + 1 < Book.components[i].count { Divider() }
-              } else {
-                pair(entry.name, signed(entry.amount, money: true))
+          caption(dateLabel(Book.start) + " 至 " + dateLabel(0) + " · 含已平仓收益")
+          ForEach(Book.breakdown.indices, id: \.self) { i in
+            let item = Book.breakdown[i]
+            DisclosureGroup {
+              if i == 2 { caption("按到账日计入") }
+              ForEach(Book.components[i].indices, id: \.self) { j in
+                let entry = Book.components[i][j]
+                let parts = entry.name.components(separatedBy: " · ")
+                if i == 2 || i == 3, parts.count == 2 {
+                  ledgerLine(parts[1], parts[0], signed(entry.amount, money: true))
+                  if j + 1 < Book.components[i].count { Divider() }
+                } else {
+                  pair(entry.name, signed(entry.amount, money: true))
+                }
+              }
+            } label: {
+              VStack(alignment: .leading, spacing: 5) {
+                pair(item.name, signed(item.amount, money: true))
+                let scale = Book.breakdown.map { abs($0.amount) }.max() ?? 0
+                GeometryReader { proxy in
+                  Capsule().fill(.primary.opacity(0.09)).overlay(alignment: .leading) {
+                    Capsule().fill(item.amount < 0 ? Color.lossRed : Color.actionGreen)
+                      .frame(width: proxy.size.width * abs(item.amount) / max(scale, 0.01))
+                  }
+                }.frame(height: 4).accessibilityHidden(true)
               }
             }
-          } label: {
-            VStack(alignment: .leading, spacing: 5) {
-              pair(item.name, signed(item.amount, money: true))
-              let scale = Book.breakdown.map { abs($0.amount) }.max() ?? 0
-              GeometryReader { proxy in
-                Capsule().fill(.white.opacity(0.12)).overlay(alignment: .leading) {
-                  Capsule().fill(item.amount < 0 ? Color.orange : Color.sprout)
-                    .frame(width: proxy.size.width * abs(item.amount) / max(scale, 0.01))
-                }
-              }.frame(height: 4).accessibilityHidden(true)
+          }
+          ForEach(Book.entries(.external), id: \.name) { entry in
+            pair(entry.name, signed(entry.amount, money: true))
+          }
+          caption("回报剔除出入金，未年化。")
+        } label: {
+          HStack {
+            Text("盈利明细")
+            Spacer()
+            if !showingProfit {
+              Text("现金收入 " + signed(Book.breakdown[2].amount, money: true))
+                .font(.footnote).foregroundStyle(.secondary)
             }
           }
-        }
-        ForEach(Book.entries(.external), id: \.name) { entry in
-          pair(entry.name, signed(entry.amount, money: true))
-        }
-        caption("分红按到账日计入，费用单列。")
-        caption("累计回报已剔除出入金，未年化。")
-      } label: {
-        HStack {
-          Text("盈利明细")
-          Spacer()
-          Text("含现金收入 " + signed(Book.breakdown[2].amount, money: true))
-            .font(.footnote).foregroundStyle(.white.opacity(0.84))
-        }
-      }.tint(.sprout)
+        }.tint(.actionGreen)
+      }
     }
     ShortcutStrip {
       NavigationLink {
@@ -471,16 +485,10 @@ struct Holdings: View {
           }))
     }.padding(.horizontal, 6)
     Panel {
-      HStack {
-        Text("持仓记录").font(.title3.bold())
-        Text(
-          String(
-            closed ? Book.lots.filter { $0.exit != nil }.count : Book.snapshot(0).positions.count)
-        ).foregroundStyle(.secondary)
-        Spacer()
-
-      }
-      Choices(selection: $closed, options: [(false, "当前持有"), (true, "已平仓")])
+      Choices(selection: $closed, options: [
+        (false, "当前持有 · " + String(Book.snapshot(0).positions.count)),
+        (true, "已平仓 · " + String(Book.lots.filter { $0.exit != nil }.count))
+      ])
       if closed {
         ForEach(Book.lots.filter { $0.exit != nil }, id: \.name) { lot in
           if let exit = lot.exit {
@@ -490,8 +498,7 @@ struct Holdings: View {
               )
               pair("成本", "$" + number(lot.cost))
               pair("卖出回款", exit.proceeds.map { "$" + number($0) } ?? "待核实")
-              pair("平仓费用", exit.fee.map { "$" + number($0) } ?? "待核实")
-              caption("净收益已扣平仓费用。累计盈利中，价差和费用分别列示。")
+              pair("平仓费（已扣）", exit.fee.map { "$" + number($0) } ?? "待核实")
             } label: {
               ledgerLine(
                 lot.name, dateLabel(exit.day) + " 平仓",
@@ -599,7 +606,7 @@ private struct Allocation: View {
           }
         }
       }
-      Slider(value: $offset, in: Double(1 - days)...0, step: 1).tint(.pine).accessibilityLabel(
+      Slider(value: $offset, in: Double(1 - days)...0, step: 1).tint(.actionGreen).accessibilityLabel(
         "回看配置日期"
       )
       .accessibilityValue(dateLabel(Int(offset)))
@@ -643,7 +650,6 @@ private struct Allocation: View {
         }
       }
       LedgerNote(seal: "流年", text: Marginalia.history(Int(offset)))
-
     }
   }
 }
@@ -731,7 +737,7 @@ private struct AllocationHistory: View {
           Text("3 个百分点").tag(3)
           Text("5 个百分点").tag(5)
         }
-        caption("按日终统计，复核线同步用于策略提醒。")
+        caption("按日终统计，同步用于策略提醒。")
       }
     }
   }
@@ -788,7 +794,7 @@ private struct PositionList: View {
 }
 
 struct DataDetails: View {
-  @StateObject private var refresh = RefreshState()
+  @ObservedObject var refresh: RefreshState
   @AppStorage("checkedAt") private var checked: Double = 0
   @Environment(\.dismiss) private var dismiss
   var body: some View {
@@ -853,6 +859,17 @@ struct PositionFacts: View {
     }.reduce(0) { $0 + $1.amount }
     pair("累计分红", signed(income, money: true))
     pair("含分红回报", signed((value + income - lot.cost) / lot.cost * 100) + "%")
-    caption("按买入成本计算，未年化。账户级费用在组合中扣除。")
+    caption("按成本计算，未年化。账户费用在组合中扣除。")
+  }
+}
+
+
+private extension ToolbarContent {
+  @ToolbarContentBuilder func plainChrome() -> some ToolbarContent {
+    if #available(iOS 26.0, *) {
+      self.sharedBackgroundVisibility(.hidden)
+    } else {
+      self
+    }
   }
 }

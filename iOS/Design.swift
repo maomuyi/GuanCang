@@ -4,83 +4,48 @@ import SwiftUI
 typealias ViewState<Value> = SwiftUI.State<Value>
 
 extension Color {
+  static let canvasBase = Color("CanvasBase")
+  static let surface = Color("Surface")
+  static let actionGreen = Color("ActionGreen")
+  static let lossRed = Color("LossRed")
   static let sprout = Color(red: 206 / 255, green: 248 / 255, blue: 71 / 255)
   static let ink = Color(red: 25 / 255, green: 32 / 255, blue: 25 / 255)
   static let pine = Color(red: 0.04, green: 0.47, blue: 0.34)
   static let coral = Color(red: 0.77, green: 0.26, blue: 0.18)
 }
 struct PortfolioBackdrop: View {
-  @Environment(\.colorScheme) private var scheme
-  @Environment(\.accessibilityReduceTransparency) private var opaque
-  var body: some View {
-    let dark = scheme == .dark
-    ZStack {
-      (dark
-        ? Color(red: 0.045, green: 0.065, blue: 0.06)
-        : Color(red: 0.949, green: 0.961, blue: 0.943))
-      if !opaque {
-        LinearGradient(
-          colors: [Color.sprout.opacity(dark ? 0.12 : 0.27), .clear, Color.teal.opacity(0.09)],
-          startPoint: .topLeading, endPoint: .bottomTrailing)
-      }
-    }.ignoresSafeArea().allowsHitTesting(false)
-  }
+  var body: some View { Color.canvasBase.ignoresSafeArea().allowsHitTesting(false) }
 }
 
 extension View {
-  @ViewBuilder func portfolioAction() -> some View {
-    if #available(iOS 26, macOS 26, *) {
-      self.buttonStyle(.glass)
-    } else {
-      self.buttonStyle(.bordered)
-    }
-  }
+  func portfolioAction() -> some View { buttonStyle(.bordered) }
 }
 
 struct Panel<Content: View>: View {
-  @Environment(\.colorScheme) private var scheme
-  @Environment(\.accessibilityReduceTransparency) private var opaque
   @Environment(\.colorSchemeContrast) private var contrast
   @ViewBuilder var content: () -> Content
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
     VStack(alignment: .leading, spacing: 16, content: content)
-      .padding(20).frame(maxWidth: .infinity, alignment: .leading)
-      .background {
-        if opaque || contrast == .increased {
-          shape.fill(scheme == .dark ? Color(white: 0.14) : .white)
-        } else if #available(iOS 26, macOS 26, *) {
-          Color.clear.glassEffect(
-            .regular.tint(Color.white.opacity(scheme == .dark ? 0.025 : 0.24)), in: shape)
-        } else {
-          shape.fill(.regularMaterial)
-        }
-      }
+      .padding(18).frame(maxWidth: .infinity, alignment: .leading)
+      .background(Color.surface, in: shape)
       .overlay(shape.strokeBorder(.primary.opacity(contrast == .increased ? 0.4 : 0)))
   }
 }
 
-// The two reflected edges echo the brand eye and stay behind the title.
-private struct LensReflection: View {
+struct SummaryDetails<Content: View>: View {
+  @Environment(\.colorScheme) private var scheme
+  @ViewBuilder var content: () -> Content
   var body: some View {
-    Canvas { context, size in
-      for i in 0..<2 {
-        let bounds = CGRect(x: i == 0 ? 32 : 62, y: i == 0 ? -115 : -70, width: 210, height: 168)
-        let lens = Path(ellipseIn: bounds)
-        let light = Gradient(colors: [
-          .clear, Color.sprout.opacity(0.10), Color.mint.opacity(0.04), .clear,
-        ])
-        context.fill(
-          lens,
-          with: .linearGradient(
-            light, startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height)))
-        context.stroke(
-          lens,
-          with: .linearGradient(
-            Gradient(colors: [.clear, .white.opacity(0.18), .clear]), startPoint: .zero,
-            endPoint: CGPoint(x: size.width, y: 0)), lineWidth: 0.8)
-      }
-    }.accessibilityHidden(true)
+    VStack(alignment: .leading, spacing: 12) {
+      if scheme == .dark { Divider() }
+      content()
+    }
+    .padding(scheme == .light ? 18 : 0)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(scheme == .light ? Color.surface : .clear,
+                in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    .padding(.top, scheme == .light ? 10 : 0)
   }
 }
 
@@ -88,43 +53,38 @@ struct Hero<Content: View>: View {
   let title: String
   let badge: String
   var spacing: CGFloat = 12
+  var centered = true
   @ViewBuilder var content: () -> Content
-  @Environment(\.accessibilityReduceTransparency) private var opaque
-  @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.colorScheme) private var scheme
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: 32, style: .continuous)
-    VStack(alignment: .leading, spacing: spacing) {
-      HStack {
-        Text(title).font(.headline).foregroundStyle(Color.sprout)
-        Spacer()
-        Text(badge).font(.footnote).foregroundStyle(.white.opacity(0.86))
+    let light = scheme == .light && centered
+    VStack(alignment: light ? .center : .leading, spacing: light ? 9 : spacing) {
+      if light {
+        HStack(spacing: 6) {
+          Text(title)
+          if !badge.isEmpty {
+            Text("·").accessibilityHidden(true)
+            Text(badge)
+          }
+        }.font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+      } else {
+        HStack(alignment: .firstTextBaseline) {
+          Text(title).font(.headline)
+          Spacer()
+          Text(badge).font(.footnote).foregroundStyle(.secondary)
+        }
       }
       content()
     }
-    .padding(21).frame(maxWidth: .infinity, alignment: .leading)
-    .foregroundStyle(.white).tint(.sprout)
-    .background {
-      if #available(iOS 26, macOS 26, *), !opaque, contrast != .increased {
-        shape.fill(
-          LinearGradient(
-            colors: [
-              Color(red: 0.21, green: 0.31, blue: 0.18), Color.ink,
-              Color(red: 0.05, green: 0.18, blue: 0.17),
-            ], startPoint: .topLeading, endPoint: .bottomTrailing)
-        )
-        .overlay(alignment: .topTrailing) {
-          LensReflection().frame(width: 148, height: 112).clipShape(shape).allowsHitTesting(false)
-        }
-        .glassEffect(.clear.tint(Color.ink.opacity(0.24)), in: shape)
-      } else {
-        shape.fill(Color.ink)
-      }
-    }
-    .environment(\.colorScheme, .dark)
+    .padding(.horizontal, light ? 0 : 5)
+    .padding(.top, light ? 26 : 12)
+    .padding(.bottom, light ? 0 : 12)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .tint(.actionGreen)
   }
 }
 func amount(_ value: String) -> some View {
-  Text(value).font(.system(size: 46, weight: .semibold, design: .rounded)).tracking(-1.6)
+  Text(value).font(.system(size: 46, weight: .bold)).tracking(-1.6)
     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.52).contentTransition(.numericText())
 }
 func caption(_ value: String) -> some View {
@@ -191,6 +151,7 @@ struct Plot: View {
   let dashedBenchmark: Bool
   @ViewState private var presenting = false
   let domain: ChartDomain
+  let highlight: (Int, [Int])?
   let markerIndices: [Int]?
   let spokenSummary: String?
   let readout: Binding<Int?>
@@ -199,6 +160,7 @@ struct Plot: View {
     lines: [[Double]], colors: [Color], labels: [String], candles: [Candle]? = nil,
     stacked: Bool = false, height: CGFloat = 148, expandable: Bool = true,
     dashedBenchmark: Bool = false,
+    highlight: (Int, [Int])? = nil,
     markerIndices: [Int]? = nil,
     spokenSummary: String? = nil, readout: Binding<Int?>,
     detail: @escaping (Int) -> String
@@ -211,6 +173,7 @@ struct Plot: View {
     self.height = height
     self.expandable = expandable
     self.dashedBenchmark = dashedBenchmark
+    self.highlight = highlight
     self.markerIndices = markerIndices
     self.spokenSummary = spokenSummary
     self.readout = readout
@@ -236,6 +199,21 @@ struct Plot: View {
             dashedBenchmark: dashedBenchmark
           )
           .equatable()
+          .overlay {
+            if let (k, points) = highlight {
+              Canvas { ctx, size in
+                func x(_ i: Int) -> CGFloat { 9 + width * CGFloat(i) / CGFloat(max(1, last)) }
+                let color = colors[k]
+                ctx.fill(Path(CGRect(x: x(points[0]), y: 0, width: x(points[2]) - x(points[0]), height: size.height)), with: .color(color.opacity(0.08)))
+                for i in points {
+                  let y = domain.y(lines[k][i], height: size.height)
+                  let dot = Path(ellipseIn: CGRect(x: x(i)-4, y: y-4, width: 8, height: 8))
+                  ctx.fill(dot, with: .color(color))
+                  ctx.stroke(dot, with: .color(Color(uiColor: .systemBackground)), lineWidth: 1.5)
+                }
+              }.allowsHitTesting(false)
+            }
+          }
           .mask(alignment: .leading) {
             Rectangle().scaleEffect(x: revealed || reduced ? 1 : 0, y: 1, anchor: .leading)
           }
@@ -339,16 +317,7 @@ struct Meter: View {
     GeometryReader { geo in
       Capsule().fill(.secondary.opacity(0.14))
         .overlay(alignment: .leading) {
-          Capsule().fill(
-            LinearGradient(
-              colors: [color.opacity(0.68), color], startPoint: .leading, endPoint: .trailing)
-          )
-          .overlay(
-            Capsule().strokeBorder(
-              LinearGradient(
-                colors: [.white.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom),
-              lineWidth: 1)
-          )
+          Capsule().fill(color)
           .frame(width: geo.size.width * min(1, max(0, fraction)))
         }
     }.frame(height: 9).accessibilityHidden(true)
@@ -465,7 +434,7 @@ struct DetailExpansion: DisclosureGroupStyle {
 
 /// A quiet colophon at the end of a section, outside the interactive controls.
 struct LedgerNote: View {
-  @AppStorage("showNotes") private var visible = true
+  @AppStorage("showNotes") private var visible = false
   let seal: String
   let text: String
   @ScaledMetric(relativeTo: .footnote) private var unit: CGFloat = 14
@@ -509,16 +478,16 @@ struct ShortcutStrip<Content: View>: View {
       .font(.subheadline.weight(.semibold))
       .labelStyle(ShortcutLabel())
       .buttonStyle(TouchFeedback())
-      .padding(5)
-      .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+      .padding(.vertical, 4)
   }
 }
 private struct ShortcutLabel: LabelStyle {
   func makeBody(configuration: Configuration) -> some View {
     VStack(spacing: 6) {
-      configuration.icon.font(.title3)
-      configuration.title
-    }.frame(maxWidth: .infinity, minHeight: 58)
+      configuration.icon.font(.title3.weight(.medium)).frame(width: 48, height: 48)
+        .background(Color.surface, in: Circle())
+      configuration.title.font(.footnote.weight(.medium))
+    }.foregroundStyle(.primary).frame(maxWidth: .infinity, minHeight: 58)
       .contentShape(Rectangle())
   }
 }
@@ -527,8 +496,8 @@ struct ReturnTag: View {
   let value: String
   var body: some View {
     Text(value).font(.subheadline.weight(.semibold)).monospacedDigit()
-      .foregroundStyle(Color.sprout).padding(.horizontal, 10).padding(.vertical, 5)
-      .background(Color.sprout.opacity(0.11), in: Capsule())
+      .foregroundStyle(Color.actionGreen).padding(.horizontal, 10).padding(.vertical, 5)
+      .background(Color.actionGreen.opacity(0.11), in: Capsule())
   }
 }
 
@@ -540,4 +509,20 @@ func seriesLabel(_ name: String, _ value: Double, _ color: Color) -> some View {
     }
     Text(signed(value) + "%").font(.title3.weight(.semibold)).monospacedDigit()
   }.frame(maxWidth: .infinity, alignment: .leading)
+}
+
+struct UndoBar: View {
+  let title: String
+  let close: () -> Void
+  let undo: () -> Void
+  var body: some View {
+    HStack {
+      Text(title).font(.subheadline)
+      Spacer()
+      Button("撤销", action: undo).frame(minHeight: 44)
+      Button("关闭提示", systemImage: "xmark", action: close)
+        .labelStyle(.iconOnly).frame(width: 44, height: 44)
+    }.padding(.leading, 18).padding(.trailing, 4)
+      .background(.regularMaterial, in: Capsule()).padding()
+  }
 }

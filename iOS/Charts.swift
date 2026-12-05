@@ -7,7 +7,6 @@ let palette: [Color] = [
   Color(red: 1, green: 0.69, blue: 0.23),
   Color(red: 0.64, green: 0.52, blue: 0.94),
 ]
-private let highlights: [Color] = [.sprout, .cyan, .yellow, Color(red: 0.98, green: 0.70, blue: 1)]
 let comparisonColors: [Color] = [
   .blue, .orange, .purple,
 ]
@@ -63,39 +62,13 @@ struct AllocationDial: View {
       let diameter = min(bounds.size.width, bounds.size.height)
       let radius = diameter / 2
       ZStack {
-        Circle().stroke(
-          .secondary.opacity(0.4),
-          style: StrokeStyle(lineWidth: 3, dash: [1, diameter * .pi / 60 - 1]))
         ForEach(weights.indices, id: \.self) { i in
           let start = weights.prefix(i).reduce(0, +) * Double.pi / 50 - Double.pi / 2
           let arc = GlassArc(start: start, end: start + weights[i] * Double.pi / 50)
           let active = i == selected
-          arc.fill(
-            LinearGradient(
-              colors: [highlights[i], palette[i], palette[i]], startPoint: .topLeading,
-              endPoint: .bottomTrailing)
-          )
-          .overlay {
-            if !opaque && contrast == .standard {
-              arc.fill(
-                RadialGradient(
-                  stops: [
-                    .init(color: .black.opacity(0.24), location: 0.66),
-                    .init(color: .white.opacity(0.29), location: 0.69),
-                    .init(color: .clear, location: 0.76),
-                    .init(color: .black.opacity(0.09), location: 0.84),
-                    .init(color: .white.opacity(0.32), location: 0.96),
-                    .init(color: .clear, location: 1),
-                  ], center: .center, startRadius: 0, endRadius: radius - 10))
-            }
-          }
-          .overlay(arc.stroke(.white.opacity(active ? 0.8 : 0.38), lineWidth: 1))
+          arc.fill(palette[i].opacity(active ? 1 : 0.78))
           .padding(10)
           .scaleEffect(active ? 1.045 : 0.986)
-          .shadow(
-            color: opaque ? .clear : palette[i].opacity(active ? 0.42 : 0.15),
-            radius: active ? 5 : 2, y: 2
-          )
           .animation(reduced ? nil : Motion.settle, value: active)
         }
         VStack(spacing: 2) {
@@ -193,7 +166,6 @@ struct Trace: View, Equatable {
   var markerIndices: [Int]? = nil
   var inspecting = false
   var dashedBenchmark = false
-  @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceTransparency) private var opaque
   @Environment(\.colorSchemeContrast) private var contrast
   static func == (lhs: Self, rhs: Self) -> Bool {
@@ -207,8 +179,6 @@ struct Trace: View, Equatable {
       let inset: CGFloat = mini ? 4 : 9
       let domain = ChartDomain(lines, stacked: stacked, candles: candles)
       let effects = !opaque && contrast == .standard
-      let bottom = CGPoint(x: 0, y: size.height)
-      let right = CGPoint(x: size.width, y: 0)
       func point(_ i: Int, _ value: Double, _ count: Int) -> CGPoint {
         CGPoint(
           x: inset + CGFloat(i) / CGFloat(max(1, count - 1)) * (size.width - 2 * inset),
@@ -228,29 +198,7 @@ struct Trace: View, Equatable {
           var band = Path()
           band.addLines(boundary + previous.reversed())
           band.closeSubpath()
-          ctx.fill(
-            band,
-            with: .linearGradient(
-              Gradient(colors: [colors[k], highlights[k], colors[k]]), startPoint: .zero,
-              endPoint: CGPoint(x: size.width * 1.25, y: size.height)))
-          if effects {
-            var surface = ctx
-            surface.clip(to: band)
-            let edge = curve(previous)
-            surface.stroke(edge, with: .color(.white.opacity(0.13)), lineWidth: 9)
-            surface.stroke(edge, with: .color(.white.opacity(0.48)), lineWidth: 2)
-            surface.stroke(curve(boundary), with: .color(.black.opacity(0.12)), lineWidth: 5)
-            surface.fill(
-              band,
-              with: .linearGradient(
-                Gradient(stops: [
-                  .init(color: .clear, location: 0.16),
-                  .init(color: .white.opacity(0.16), location: 0.38),
-                  .init(color: .clear, location: 0.44),
-                  .init(color: .black.opacity(0.12), location: 0.8),
-                  .init(color: .clear, location: 1),
-                ]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height)))
-          }
+          ctx.fill(band, with: .color(colors[k]))
           ctx.stroke(
             curve(previous), with: .color(contrast == .increased ? .primary : .white.opacity(0.75)),
             lineWidth: 1)
@@ -275,7 +223,7 @@ struct Trace: View, Equatable {
           let width = max(2, (size.width - 2 * inset) / CGFloat(line.count) * 0.65)
           for i in line.indices {
             let bar = candles[i]
-            let tint: Color = bar.close >= bar.open ? (scheme == .dark ? .mint : .pine) : .coral
+            let tint: Color = bar.close >= bar.open ? .actionGreen : .lossRed
             var wick = Path()
             wick.move(to: point(i, bar.low, line.count))
             wick.addLine(to: point(i, bar.high, line.count))
@@ -286,52 +234,20 @@ struct Trace: View, Equatable {
               x: a.x - width / 2, y: min(a.y, b.y), width: width, height: max(1.4, abs(a.y - b.y)))
             ctx.fill(
               Path(roundedRect: rect, cornerRadius: min(2, rect.height / 2)),
-              with: .linearGradient(
-                Gradient(colors: [tint.opacity(0.65), tint, tint.opacity(0.82)]),
-                startPoint: rect.origin, endPoint: CGPoint(x: rect.maxX, y: rect.minY)))
+              with: .color(tint))
           }
           continue
         }
         let path = curve(points)
         let primary = k == 0
-        let luminous = color == .sprout
-        let start: Color = luminous ? Color(red: 0.23, green: 0.94, blue: 0.72) : color
-        let stroke: GraphicsContext.Shading = .linearGradient(
-          Gradient(colors: [start, color]), startPoint: .zero, endPoint: right)
-        if primary && effects {
-          let belowZero = domain.high <= 0
-          let base =
-            domain.low <= 0 && domain.high >= 0 ? domain.y(0, height: size.height) : size.height
-          let fadeStart: CGPoint = belowZero ? bottom : .zero
-          let fadeEnd: CGPoint = belowZero ? .zero : bottom
+        let stroke: GraphicsContext.Shading = .color(color)
+        if primary && effects && !mini && lines.count == 1 {
+          let base = domain.low <= 0 && domain.high >= 0 ? domain.y(0, height: size.height) : size.height
           var area = path
           area.addLine(to: CGPoint(x: size.width - inset, y: base))
           area.addLine(to: CGPoint(x: inset, y: base))
           area.closeSubpath()
-          ctx.fill(
-            area,
-            with: .linearGradient(
-              Gradient(colors: [color.opacity(mini ? 0.22 : 0.34), start.opacity(0.10), .clear]),
-              startPoint: fadeStart, endPoint: fadeEnd))
-          if !mini {
-            var light = ctx
-            light.clip(to: area)
-            var rays = Path()
-            for x in stride(from: inset, through: size.width - inset, by: 4) {
-              rays.move(to: CGPoint(x: x, y: 0))
-              rays.addLine(to: CGPoint(x: x, y: size.height))
-            }
-            light.stroke(
-              rays,
-              with: .linearGradient(
-                Gradient(colors: [color.opacity(0.38), .clear]), startPoint: fadeStart,
-                endPoint: fadeEnd
-              ), lineWidth: 0.7)
-            var glow = ctx
-            glow.addFilter(.blur(radius: 4))
-            glow.opacity = 0.35
-            glow.stroke(path, with: stroke, lineWidth: 4)
-          }
+          ctx.fill(area, with: .color(color.opacity(0.055)))
         }
         let width: CGFloat = mini ? 1.65 : primary ? 2.6 : 1.8
         ctx.stroke(
@@ -358,20 +274,15 @@ struct ContributionBar: View {
   let value: Double
   let gains: Double
   let losses: Double
-  @Environment(\.colorScheme) private var scheme
   var body: some View {
     GeometryReader { geo in
       let scale = geo.size.width / max(0.01, gains + losses)
       let zero = losses * scale
       let color: Color =
-        value < 0 ? (scheme == .dark ? .orange : .coral) : (scheme == .dark ? .mint : .pine)
+        value < 0 ? .lossRed : .actionGreen
       ZStack(alignment: .leading) {
         Capsule().fill(.secondary.opacity(0.10)).frame(height: 7)
-        Capsule().fill(
-          LinearGradient(
-            colors: [color.opacity(0.56), color], startPoint: value < 0 ? .trailing : .leading,
-            endPoint: value < 0 ? .leading : .trailing)
-        )
+        Capsule().fill(color)
         .frame(width: abs(value) * scale, height: 7).offset(x: zero + min(0, value) * scale)
         Rectangle().fill(.secondary).frame(width: 1, height: 13).offset(x: zero)
       }

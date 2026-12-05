@@ -189,6 +189,10 @@ private struct Edition: View {
 }
 
 struct AlmanacView: View {
+  @State private var inscriptions: [String: String] = [:]
+  private func inscription(_ id: String) -> Binding<String> {
+    Binding(get: { inscriptions[id] ?? "" }, set: { inscriptions[id] = $0 })
+  }
   @State private var year = Almanac.years[0]
   @State private var month = ""
   @State private var amounts = false
@@ -206,7 +210,7 @@ struct AlmanacView: View {
             }
           }.portfolioAction()
           Menu(month.isEmpty ? "选月份" : String(Int(month.suffix(2)) ?? 0) + " 月") {
-            Button("按年") { month = "" }
+            if !month.isEmpty { Button("返回全年") { month = "" } }
             ForEach(Almanac.months(year), id: \.self) { m in Button(Almanac(m).title) { month = m }
             }
           }.portfolioAction().accessibilityIdentifier("periodMenu")
@@ -244,7 +248,7 @@ struct AlmanacView: View {
       .toolbar {
         ToolbarItem(placement: .primaryAction) {
           NavigationLink {
-            PrintRoom(book: book, mark: nil)
+            PrintRoom(book: book, mark: nil, words: inscription(book.key))
           } label: {
             Text("制作长图")
           }.accessibilityLabel("制作长图")
@@ -254,6 +258,10 @@ struct AlmanacView: View {
 }
 
 struct Milestones: View {
+  @State private var inscriptions: [String: String] = [:]
+  private func inscription(_ id: String) -> Binding<String> {
+    Binding(get: { inscriptions[id] ?? "" }, set: { inscriptions[id] = $0 })
+  }
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 22) {
@@ -263,7 +271,7 @@ struct Milestones: View {
         ).lineSpacing(5)
         ForEach(MemoryMark.all.reversed()) { m in
           NavigationLink {
-            PrintRoom(book: Almanac(String(dateLabel(m.day).prefix(4))), mark: m)
+            PrintRoom(book: Almanac(String(dateLabel(m.day).prefix(4))), mark: m, words: inscription(m.id))
           } label: {
             HStack(alignment: .top, spacing: 16) {
               VStack {
@@ -302,7 +310,12 @@ private struct PrintRoom: View {
   let mark: MemoryMark?
   @State private var amounts = false
   @State private var night = false
-  @State private var words = ""
+  @Binding var words: String
+  init(book: Almanac, mark: MemoryMark?, words: Binding<String>) {
+    self.book = book
+    self.mark = mark
+    _words = words
+  }
   @State private var rendered = ""
   private var signature: String { "\(night)-\(amounts)-\(words)" }
   @State private var image: UIImage?
@@ -346,6 +359,7 @@ private struct PrintRoom: View {
           .focused($editing).onChange(of: words) { _, v in
             if v.count > 100 { words = String(v.prefix(100)) }
           }
+        if words.count >= 90 { caption("\(words.count) / 100 字") }
         if mark == nil && !amounts { caption("回报率和回撤仍会显示") }
         if let image {
           Image(uiImage: image).resizable().scaledToFit().accessibilityLabel("长图预览")
@@ -362,11 +376,13 @@ private struct PrintRoom: View {
         } else {
           ProgressView()
         }
-        if !status.isEmpty { Text(status) }
       }.padding().frame(maxWidth: 490)
-    }.scrollDismissesKeyboard(.interactively).background(PortfolioBackdrop()).navigationTitle("制笺")
+    }.scrollDismissesKeyboard(.interactively).background(PortfolioBackdrop()).navigationTitle("制作长图")
+      .toolbar(.hidden, for: .tabBar)
       .navigationBarTitleDisplayMode(.inline)
       .safeAreaInset(edge: .bottom) {
+        VStack {
+        if !status.isEmpty { Text(status).font(.footnote).padding(8).background(.regularMaterial, in: Capsule()) }
         if let image {
           HStack(spacing: 16) {
             Button("存到文件") {
@@ -387,10 +403,9 @@ private struct PrintRoom: View {
                 .accessibilityLabel("分享")
             }.buttonStyle(.borderedProminent).tint(Color.pine).fixedSize(
               horizontal: true, vertical: false)
-          }.padding(.horizontal, 18).padding(.vertical, 7).background(
-            .regularMaterial, in: Capsule()
-          ).padding(.bottom, 6).disabled(rendered != signature)
+          }.padding(.horizontal, 18).padding(.vertical, 7).disabled(rendered != signature)
         }
+        }.frame(maxWidth: .infinity).background(Color.canvasBase.ignoresSafeArea(edges: .bottom))
       }.toolbar {
         ToolbarItemGroup(placement: .keyboard) {
           Spacer()
@@ -405,7 +420,7 @@ private struct PrintRoom: View {
       ) { result in
         switch result {
         case .success: status = "已保存"
-        case .failure(let e): status = e.localizedDescription
+        case .failure(let e): status = fileFeedback(e)
         }
       }
   }
