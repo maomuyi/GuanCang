@@ -9,6 +9,7 @@ case "$mode" in
   *) echo '用法：bash scripts/check.sh [quick|release|ui [测试方法名 ...]]' >&2; exit 2 ;;
 esac
 xcodebuild -version
+python3 ../scripts/check-launch.py
 output=$(mktemp -d "${TMPDIR:-/tmp}/guancang.XXXXXX")
 trap 'rm -f "$output/verify"; rmdir "$output"' EXIT
 xcrun --sdk macosx swiftc Ledger.swift Checks/Verify.swift -o "$output/verify"

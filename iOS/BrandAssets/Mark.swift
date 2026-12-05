@@ -18,5 +18,5 @@ func render(_ pixels: Int, rounded: Bool, file: String) throws {
 let assets = "Assets.xcassets/"
 try render(1024, rounded: false, file: assets + "AppIcon.appiconset/Icon.png")
 for scale in 1...3 {
-  try render(84 * scale, rounded: true, file: assets + "OpeningMark.imageset/eye\(scale).png")
+  try render(84 * scale, rounded: true, file: assets + "MarketMark.imageset/eye\(scale).png")
 }

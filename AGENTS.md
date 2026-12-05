@@ -26,7 +26,7 @@
 | 颜色、卡片、图表、动画 | `Design.swift`、`Charts.swift`、`Assets.xcassets` |
 | 年度回顾、里程碑、分享 | `Almanac.swift` |
 | 小组件 | `DeskFace.swift`、`Widget/Desk.swift`，核对 App 和扩展两个目标 |
-| 图标、开屏 | `BrandAssets/GuanCang.svg`、`Brand.swift`、`LaunchScreen.storyboard`。改 SVG 后从 iOS 目录执行 `swift BrandAssets/Mark.swift`，一起提交生成的图标和启动资源 |
+| 图标、开屏 | `BrandAssets/GuanCang.svg`、`Brand.swift`、`BrandCanvas.storyboard`。改 SVG 后从 iOS 目录执行 `swift BrandAssets/Mark.swift`，一起提交生成的图标和启动资源 |
 | 检查 | `Checks/Verify.swift` 验证计算，`Checks/FlowTests.swift` 验证界面。两者独立执行 |
 
 表中省略的路径均相对 `iOS/`。
@@ -46,3 +46,7 @@
 - 提交前检查 `git diff --cached --stat`、`git diff --cached` 和 `git diff --cached --check`，逐一核对二进制文件。仓库公开。不得提交密钥、令牌、签名证书、真实交易、个人备份、设备标识或含隐私的截图。
 - 只在任务授权范围内提交、推送或创建 PR。默认按功能分支协作。明确要求直接更新 main 时先拉取并检查远端，再正常推送。禁止强推、改写共享历史、绕过保护规则或擅自合并他人分支。
 - 交付说明改了什么、入口、验证范围、未验证项和剩余风险。已推送时核对远端 SHA 并附链接。明确区分本地提交、远端分支、合并、真机验证和发布。
+
+### 启动回归
+
+系统会缓存启动快照。BrandCanvas.storyboard 只使用 CanvasBase，标志由 BrandOpening 展示。修改开屏或图标时，保留装过旧版的模拟器，先录旧版冷启动，再覆盖安装新版，分别录制浅色、深色冷启动。录制必须从启动进程之前开始，核对系统首帧、应用动画、首页和锁屏。不要先清缓存或卸载，否则可能漏掉升级问题。同步递增应用与小组件的构建号。

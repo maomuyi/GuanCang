@@ -28,10 +28,8 @@ struct Opening: View {
           .accessibilityHidden(true).transition(.opacity)
           .task(id: phase) {
             guard phase == .active else { return }
-            // Let the first frame match the system launch screen before moving the mark.
-            do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
-            guard opening else { return }
-            withAnimation(.timingCurve(0.22, 0.75, 0.25, 1, duration: 0.36)) { drawn = true }
+            // Keep the mark stationary while the wordmark appears.
+            withAnimation(.timingCurve(0.22, 0.75, 0.25, 1, duration: 0.28)) { drawn = true }
             do { try await Task.sleep(for: .milliseconds(560)) } catch { return }
             withAnimation(.easeInOut(duration: 0.20)) { opening = false }
           }
@@ -95,7 +93,7 @@ private struct SceneShield: UIViewRepresentable {
       let cover = UIWindow(windowScene: scene)
       cover.windowLevel = .alert + 1
       cover.rootViewController = UIHostingController(
-        rootView: BrandOpening(revealed: false))
+        rootView: BrandOpening(revealed: true))
       cover.isUserInteractionEnabled = false
       cover.isHidden = false
       curtain = cover
