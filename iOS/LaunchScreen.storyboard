@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="23000" targetRuntime="iOS.CocoaTouch" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" colorMatched="YES" initialViewController="launch">
+    <device id="retina6_12" orientation="portrait" appearance="dark"/>
+    <dependencies><deployment identifier="iOS"/><plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23000"/></dependencies>
+    <scenes><scene sceneID="scene"><objects>
+        <viewController id="launch" sceneMemberID="viewController">
+            <view key="view" contentMode="scaleToFill" id="background">
+                <rect key="frame" x="0" y="0" width="393" height="852"/>
+                <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                <subviews><imageView userInteractionEnabled="NO" contentMode="center" image="LaunchGlass" translatesAutoresizingMaskIntoConstraints="NO" id="mark"><rect key="frame" x="130.5" y="360" width="132" height="132"/></imageView></subviews>
+                <color key="backgroundColor" red="0.098" green="0.125" blue="0.098" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                <constraints>
+                    <constraint firstItem="mark" firstAttribute="centerX" secondItem="background" secondAttribute="centerX" id="centerX"/>
+                    <constraint firstItem="mark" firstAttribute="centerY" secondItem="background" secondAttribute="centerY" id="centerY"/>
+                </constraints>
+            </view>
+        </viewController>
+        <placeholder placeholderIdentifier="IBFirstResponder" id="first" sceneMemberID="firstResponder"/>
+    </objects></scene></scenes>
+    <resources><image name="LaunchGlass" width="132" height="132"/></resources>
+</document>
