@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><title>悟空造物</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      font: 16px/1.6 system-ui;
+      background: #fafbfe;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      background: #fafbfe;
+      z-index: 1;
+    }
+    img {
+      border-radius: 24%;
+    }
+    b {
+      margin-right: auto;
+    }
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      border: none;
+      padding: 10px;
+      border-radius: 13px;
+      background: #edf0f7;
+      cursor: pointer;
+      color: inherit;
+    }
+    header button {
+      padding: 8px;
+      font-size: 14px;
+    }
+    .go {
+      background: #2358dd;
+      color: white;
+      padding: 12px 18px;
+    }
+    small {
+      letter-spacing: 1px;
+    }
+    h1 {
+      font-size: 36px;
+      line-height: 1.25;
+      margin: 12px 0;
+    }
+    article {
+      position: relative;
+      overflow: hidden;
+    }
+    article a {
+      color: inherit;
+      text-decoration: none;
+      display: block;
+    }
+    svg {
+      width: 100%;
+      height: 100px;
+    }
+    dialog {
+      width: min(92%, 470px);
+      border: none;
+      border-radius: 26px;
+      padding: 26px;
+      color: inherit;
+    }
+    textarea,
+    input,
+    select,
+    video,
+    audio,
+    form img {
+      width: 100%;
+      margin: 7px 0;
+    }
+    p {
+      line-height: 1.75;
+    }
+
+    button {
+      min-height: 44px;
+    }
+    output {
+      display: block;
+      color: #953317;
+      margin: 12px 0;
+    }
+    dialog form .go {
+      width: 100%;
+    }
+    section > div,
+    .entry {
+      padding: 16px 0;
+      border-top: 1px solid #ddd;
+      overflow-wrap: anywhere;
+    }
+    .entry p {
+      white-space: pre-wrap;
+    }
+  </style
+  ><link rel="stylesheet" href="editorial.css" />
+  <header>
+    <b>悟空造物</b>
+    <button class="homeIdea" onclick="idea()" aria-label="写反馈" title="写反馈">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M9 15l.7-3.4L19 2.3a1.4 1.4 0 0 1 2 2l-9.3 9.4z"/></svg>
+    </button>
+    <button id="account" aria-label="个人中心" onclick="center()"></button>
+  </header>
+  <nav class="homeTabs" aria-label="首页">
+    <button aria-controls="picks" aria-pressed="true" onclick="homeTab(false)">编辑推荐</button>
+    <button aria-controls="discover" aria-pressed="false" onclick="homeTab(true)">即将推出</button>
+  </nav>
+  <main id="picks" aria-label="编辑推荐"></main>
+  <section id="discover" aria-label="即将推出" hidden></section>
+  <dialog></dialog>
+  <link rel="stylesheet" href="motion.css" />
+  <script src="motion.js"></script>
+  <script src="studio.js"></script><link rel="stylesheet" href="detail.css"><script src="detail.js"></script><script src="workshop.js"></script>
+  <script>
+    const d = document.querySelector("dialog"),
+      items = [
+        [
+          "造己",
+          "健康工具",
+          "把今天过得更有数。",
+          "想照顾好自己，又不想每天填一堆表？午饭后记下一餐，晚上再看看今天吃得怎么样。",
+        ],
+        [
+          "观市",
+          "投资工具",
+          "看清市场，也看清自己的仓位。",
+          "收盘后，先看市场怎么走，再对照自己的仓位，看看哪些变化值得留意。",
+        ],
+        [
+          "朵怡",
+          "正在做",
+          "下一顿吃什么，给你个主意。",
+          "两个人下班约饭，想找个安静的地方。说说想吃什么，再挑一家适合聊天的小店。",
+        ],
+      ];
+    function icon(name){
+      const paths={back:"M15 5l-7 7 7 7",arrow:"M6 18 18 6M7 6h11v11",share:"M12 15V2m-4 4 4-4 4 4M7 9H4v12h16V9h-3",photo:"M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M15 8h.1",folder:"M2 6V4h8l2 3h10v13H2zM2 10h20",mic:"M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4m-3 0h6"};
+      return `<svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;
+    }
+    function cover(i, linked=false) {
+      const [name, ,benefit]=items[i];
+      return `<div class="cover c${i}"><small>${["健康","投资","餐饮"][i]}</small><div class="cardTitle"><h2>${name}</h2>${linked?icon("arrow"):""}</div><div class="benefit">${benefit}</div></div>`;
+    }
+    // 数组位置是稳定的分享编号。调整 order 即可重排，不改变旧链接。
+    const releases = [
+      { order: 1, state: "pending", url: "" },
+      { order: 2, state: "pending", url: "" },
+      { order: 3, state: "building", url: "" },
+    ];
+    function action(i) {
+      const { state, url } = releases[i];
+      if (state === "building") return "正在开发中";
+      if (["live", "beta"].includes(state) && /^https:\/\//.test(url)) {
+        const link = document.createElement("a");
+        link.className = "go";
+        link.href = url;
+        link.dataset.launch = i;
+        link.textContent = state === "beta" ? "体验 Beta" : "打开产品";
+        return link.outerHTML;
+      }
+      return "暂未开放公开体验";
+    }
+    const cards=items.map((_,i)=>{
+      const card=document.createElement("article");
+      card.innerHTML=`<a href="#p${i}">${cover(i,true)}</a>`;
+      document.querySelector("main").append(card);
+      return card;
+    });
+    const drafts = new Map();
+    const localPreviews = new Set();
+    function releasePreviews(){
+      for(const url of localPreviews) URL.revokeObjectURL(url);
+      localPreviews.clear();
+    }
+    d.addEventListener("close",()=>{if(!d.open)releasePreviews()});
+    function show(s) {
+      if (!location.hash && !history.state?.sheet && localStorage.seen)
+        history.pushState({ sheet: true }, "");
+      const nested = d.open;
+      d.inert = false;
+      releasePreviews();
+      d.innerHTML = s;
+      if (!d.open) d.showModal();
+      d.setAttribute(
+        "aria-label",
+        d.querySelector("h1,h2")?.textContent || "悟空造物",
+      );
+      d.scrollTop = 0;
+      if (nested) reveal(d, 4);
+    }
+    const examples = [
+      '<h3>今天的饮食</h3><div class="line"><b>早餐</b>燕麦、鸡蛋和牛奶</div><div class="line"><b>午餐</b>鸡肉饭、时蔬</div><div class="line"><b>晚餐</b>还没记录</div>',
+      '<h3>近一个月</h3><svg viewBox="0 0 220 100" role="img" aria-label="蓝线为市场，橙线为持仓">' +
+        '<path d="M0 79L30 53 55 65 80 38 104 47 146 17 180 30 220 5" fill="none" stroke="#315ccc" stroke-width="4"/><path d="M0 90L60 75 110 81 220 43" stroke="#e09c50" fill="none" stroke-width="3"/>' +
+        '</svg><span style="color:#2447d0">● 市场</span>　<span style="color:#965416">● 持仓</span>',
+      '<h3>两个人，想找个安静的地方</h3><div class="line">今晚 · 19:00</div><p>试试街角的小馆。靠窗的双人桌适合聊天，烤鱼和时蔬可以分着吃。</p>',
+    ];
+    function rememberPage() {
+      let page = d.querySelector(".story") ? "product" : d.querySelector(".ideaLedger") ? "activity" : "updates";
+      history.replaceState({...history.state,page,offset:d.scrollTop,
+        hot:d.querySelector(".community select")?.selectedIndex===1,
+        feedback:!!d.querySelector(".community:not([hidden])"),
+        folds:[...d.querySelectorAll(".detailBody details")].map(x=>x.open)}, "");
+    }
+    function route() {
+      if (/^#p[012]$/.test(location.hash)) {
+        if (!d.open || !d.querySelector(".story") || d.dataset.topic !== location.hash) countEvent("open");
+        d.dataset.topic = location.hash;
+        let i = +location.hash[2],
+          a = items[i];
+        show(
+          `<div class="story"><nav class="bar"><button class="back" aria-label="返回推荐" onclick="history.state?.fromPage ? history.back() : d.close()">${icon("back")}</button><button aria-label="分享专题" onclick="shareProduct(${i},this)">${icon("share")}</button></nav>
+          ${productDetail(i)}
+          <div class="storyFoot"><button onclick="idea(${i})">写反馈</button>${["building","pending"].includes(releases[i].state)?'<button class="go" onclick="reserve('+i+')">预约体验</button>':action(i)}</div></div>`,
+        );
+        bindDetail(i);
+        const previous=history.state;
+        if(previous?.page==="product"){
+          if(previous.feedback) d.querySelector(".tabs button:last-child").click();
+          d.querySelectorAll(".detailBody details").forEach((x,j)=>x.open=!!previous.folds?.[j]);
+          d.scrollTop=previous.offset || 0;
+        }
+        const source = document.querySelector('a[href="#p' + i + '"]');
+        if (source) {
+          const rect = source.getBoundingClientRect();
+          d.style.transformOrigin =
+            rect.left +
+            rect.width / 2 -
+            d.offsetLeft +
+            "px " +
+            Math.max(
+              0,
+              Math.min(
+                d.offsetHeight,
+                rect.top + rect.height / 2 - d.offsetTop,
+              ),
+            ) +
+            "px";
+        }
+      } else if(history.state?.page==="updates") { updates(true); d.scrollTop=history.state.offset || 0; }
+      else if(history.state?.page==="activity") mine("动态", history.state.offset);
+      else d.close();
+    }
+    d.onclose = () => {
+      if (d.open) return;
+      d.inert = true;
+      if (history.state?.sheet) history.back();
+      else if (location.hash) history.replaceState(null, "", location.pathname);
+    };
+    addEventListener("popstate", () => {
+      if (
+        location.hash ||
+        history.state?.sheet ||
+        !d.open ||
+        d.querySelector(".story") ||
+        (d.dataset.origin === "story" && d.querySelector(".ideaForm"))
+      )
+        return;
+      if (d.querySelector(".ideaForm")) leaveIdea();
+      else d.close();
+    });
+    onhashchange = (e) => {
+      if (
+        d.open &&
+        d.querySelector(".ideaForm") &&
+        new URL(e.oldURL).hash &&
+        !location.hash
+      ) {
+        stop();
+        history.pushState(null, "", e.oldURL);
+        route();
+        return;
+      }
+      route();
+    };
+    function refreshIdentity() {
+      const unread = board.notices.filter(n => !n.seen).length;
+      const account = document.querySelector("#account");
+      account.replaceChildren(portrait(localStorage.feedbackFace));
+      account.classList.toggle("unread", !!unread);
+      const profile = d.querySelector(".profileRow");
+      if (!profile) return;
+      profile.querySelector(".portrait")?.remove();
+      profile.prepend(portrait(localStorage.feedbackFace));
+      profile.querySelector("strong").textContent = localStorage.feedbackName || "设置个人资料";
+      const count = d.querySelector(".unreadCount");
+      count.hidden = !unread;
+      count.textContent = unread || "";
+    }
+    function center() {
+      if(!location.hash && history.state?.page) history.replaceState({sheet:true},"");
+      const row = (label, action, path, extra="") =>
+        `<button aria-label="${label}" onclick="${action}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg><span>${label}</span>${extra}</button>`;
+      show(pageBar("个人中心","d.close()") + `<div class="accountBody">
+        <button class="profileRow" aria-label="个人资料" onclick="editProfile(refreshIdentity)"><strong></strong></button>
+        <div class="links">
+          ${row("我的反馈","mine()","M4 4h16v13H9l-5 4z M8 9h8M8 12h5",'<small class="unreadCount" hidden></small>')}
+
+        </div><div class="links">
+          ${row("最近更新","updates(true)","M4 10a8 8 0 1 1 1 7 M4 5v5h5 M12 8v5l3 2")}
+          ${row("隐私与使用说明","privacy()","M12 2l8 4v6q0 6-8 10-8-4-8-10V6z M9 12l2 2 4-4")}
+          ${row("关于悟空造物","about(false)","M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 11v6 M12 7v.2")}
+        </div></div>`);
+      refreshIdentity();
+    }
+    function about(first) {
+      show(`<div class="aboutPage ${first ? "firstVisit" : ""}">${first ? "" : pageBar("关于悟空造物","center()")}
+        <div class="welcomeStory">
+          <div class="windows" aria-hidden="true">${[0,1,2].map(i=>`<div><img src="cover-${i}.jpg" alt=""></div>`).join("")}</div>
+          <h1 tabindex="-1" autofocus>给日常，留点余地。</h1>
+          <p>每天要做的选择很多。<br>悟空造物，帮你把几件小事变简单。</p>
+        </div>
+        ${first ? '<button class="go" onclick="localStorage.seen=1;d.close()">进入首页</button>' : ""}</div>`);
+
+    }
+    refreshIdentity();
+    window.addEventListener("storage", refreshIdentity);
+    window.addEventListener("pageshow", refreshIdentity);
+    if (location.hash) route();
+    else if (!localStorage.seen) about(true);
+    if (!location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const splash = document.createElement("div");
+      splash.className = "launchMark";
+      splash.setAttribute("aria-hidden","true");
+      splash.innerHTML = '<img src="logo.png" alt="">悟空造物';
+      (d.open ? d : document.body).append(splash);
+      splash.onanimationend = e => { if (e.target === splash) splash.remove(); };
+      setTimeout(() => splash.remove(), 1100);
+    }
+    let rec;
+    function stop() {
+      if (rec?.state === "recording") rec.stop();
+    }
+    d.addEventListener("close", stop);
+    function leaveIdea() {
+      stop();
+      const origin = d.dataset.origin;
+      if (origin === "story" && location.hash) route();
+      else if (origin === "ideas") mine("本机");
+      else if (origin === "about") about(false);
+      else d.close();
+    }
+    d.addEventListener("cancel", (e) => {
+      if (d.querySelector(".ideaForm")) {
+        e.preventDefault();
+        leaveIdea();
+      }
+    });
+    function pickMedia(form,accept){
+      const input=form.querySelector("input[type=file]");
+      input.accept=accept;
+      input.click();
+    }
+    function idea(i = -1) {
+      if(d.querySelector(".story")) rememberPage();
+      d.dataset.origin = location.hash
+        ? "story"
+        : d.open && d.querySelector(".ideaLedger") ? "ideas"
+        : d.open && d.querySelector(".welcome")
+          ? "about"
+          : "home";
+      if (drafts.has(i)) {
+        show("");
+        d.append(drafts.get(i));
+        d.querySelector(".bar button").focus({ preventScroll: true });
+        d.setAttribute("aria-label", "继续编辑反馈");
+        return;
+      }
+      show(
+        `<div class="ideaForm moment"><form>
+        <nav class="bar"><button type="button" aria-label="返回" onclick="leaveIdea()">取消</button>
+        <button type="button" class="more" aria-label="更多操作" popovertarget="feedbackOptions">•••</button>
+        <button class="go" value="send">提交</button></nav>
+        <textarea aria-label="反馈内容" rows="3" placeholder="说说你的体验或建议"></textarea>
+        <div class="mediaGrid"><section></section><button type="button" class="addMedia" aria-label="添加附件">＋</button></div>
+        <input hidden aria-label="添加图片、视频或音频" type=file multiple accept="image/jpeg,image/png,image/webp">
+        <div class="fields">
+          <label>${icon("folder")}产品<select aria-label="相关产品"><option>其他</option>${items.map(([n],j)=>"<option "+(i===j?"selected":"")+">"+n+"</option>").join("")}</select></label>
+          <label><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>谁可以看<select name="audience" aria-label="谁可以看"><option value="private">仅团队可见</option><option value="public">公开反馈</option></select></label>
+          <label class="anonymous" hidden>匿名发布<input type=checkbox aria-label="匿名发布"></label>
+          <label class="emailRow" hidden>联系邮箱<input type=email aria-label="联系邮箱（选填）" placeholder="选填" autocomplete=email></label>
+        </div>
+        <div id="feedbackOptions" popover class="feedbackMenu">
+          <button type=button class="addEmail">联系邮箱</button><button value=local>保存到本机</button>
+          <button type=button class="clear" hidden>清空草稿</button>
+        </div>
+        <div id="mediaOptions" popover class="feedbackMenu">
+          <button type=button onclick="pickMedia(this.form,'image/*,video/*')">照片或视频</button>
+          <button type=button id=mic>录音</button>
+          <button type=button onclick="pickMedia(this.form,'image/*,video/*,audio/*')">文件</button>
+        </div>
+        <small class="hint" role="status"></small><output aria-live=polite></output></form></div>`,
+      );
+      let f = d.querySelector("form"),
+        files = [],
+        msg = f.querySelector("output"),
+        id = crypto.randomUUID();
+      d.setAttribute("aria-label","写反馈");
+      const draftStore = draftEditor(i);
+      drafts.set(i, f.parentElement);
+      const root = f.parentElement,
+        clear = root.querySelector(".clear"),
+        noteField = f.querySelector("textarea"),
+        email = f.querySelector("[type=email]"),
+        product = f.querySelector("select"),
+        hint = f.querySelector(".hint");
+      const audience = f.elements.namedItem("audience"), anon = f.querySelector(".anonymous input"),
+        submit = f.querySelector("[value=send]"), save = f.querySelector("[value=local]");
+      const emailRow = f.querySelector(".emailRow"), addEmail = f.querySelector(".addEmail"),
+        mediaMenu = f.querySelector("#mediaOptions"), addMedia = f.querySelector(".addMedia");
+      let showEmail = false;
+      for (const menu of f.querySelectorAll("[popover]")) menu.addEventListener("click",e=>{
+        if(e.target.closest("button")) menu.hidePopover();
+      });
+      addEmail.onclick = () => { showEmail=true; visibility(); email.focus(); };
+      addMedia.onclick = () => {
+        if (rec?.state === "recording") { stop(); return; }
+        if (audience.value==="public") pickMedia(f,"image/*");
+        else mediaMenu.showPopover();
+      };
+      function updateSend() { submit.disabled = !noteField.value.trim() && !files.length; }
+      function visibility() {
+        updateSend();
+        const pub = audience.value === "public";
+        const symbol=audience.parentElement.querySelector("svg");
+        symbol.innerHTML=pub ? '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>' : '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>';
+        msg.value="";
+        emailRow.hidden = pub || !(showEmail || email.value);
+        email.disabled = pub;
+        addEmail.hidden = pub;
+        anon.parentElement.hidden = !pub;
+        submit.textContent = pub ? "发布" : "提交";
+        submit.setAttribute("aria-label",pub ? "提交公开反馈" : "提交反馈");
+        save.textContent = pub ? "保存草稿" : "保存到本机";
+      }
+      anon.checked = !localStorage.feedbackName;
+      anon.onchange = () => {
+        if (!anon.checked && !localStorage.feedbackName) {
+          anon.checked = true;
+          persist();
+          editProfile(()=>{ anon.checked = !localStorage.feedbackName; persist(); });
+        }
+      };
+      audience.onchange = visibility;
+      visibility();
+      let restoring = true,
+        discarded = false,
+        revision = 0;
+      function persist() {
+        updateSend();
+        if (discarded || restoring) return;
+        const version = ++revision,
+          has = !!(noteField.value || email.value || files.length);
+        clear.hidden = !has;
+        const data = {
+          audience: audience.value, anonymous: anon.checked, publicID: id,
+          note: noteField.value,
+          email: email.value,
+          product: product.value,
+          files: [...files],
+        };
+        draftStore(has ? "put" : "delete", data)
+          .then(() => {
+            if (version === revision)
+              hint.textContent = has
+                ? "草稿已保存"
+                : "";
+          })
+          .catch(() => (hint.textContent = "草稿未能自动保存，请先不要刷新。"));
+      }
+      new MutationObserver(() => {
+        hint.classList.toggle("sr", ["草稿已保存","已恢复草稿"].includes(hint.textContent));
+      }).observe(hint,{childList:true});
+      f.addEventListener("input", () => {
+        msg.value = "";
+        persist();
+      });
+      const fields = [...f.elements];
+      fields.forEach((el) => (el.disabled = true));
+      const waiting = setTimeout(
+        () => (hint.textContent = "正在恢复草稿…"),
+        180,
+      );
+      draftStore("get")
+        .then(async (saved) => {
+          if (!saved) hint.textContent = "";
+          if (saved && !discarded) {
+            audience.value = saved.audience || "private";
+            anon.checked = saved.anonymous ?? !localStorage.feedbackName;
+            id = saved.publicID || id;
+            noteField.value = saved.note;
+            email.value = saved.email;
+            product.value = saved.product;
+            for (const x of saved.files) await add(x);
+            clear.hidden = false;
+            hint.textContent = "已恢复草稿";
+          }
+        })
+        .catch(() => (hint.textContent = "暂时无法读取草稿。"))
+        .finally(() => {
+          clearTimeout(waiting);
+          restoring = false;
+          fields.forEach((el) => (el.disabled = false));
+          visibility();
+        });
+      function release() {
+        discarded = true;
+        for (const media of f.querySelectorAll("img,audio,video"))
+          URL.revokeObjectURL(media.src);
+        drafts.delete(i);
+        return draftStore("delete").catch(() => {});
+      }
+
+      clear.onclick = () => {
+        if (confirm("清空这份草稿和附件？")) {
+          release();
+          leaveIdea();
+        }
+      };
+      let checking = 0;
+      async function add(x) {
+        const kind = x.type.split("/")[0];
+        if (!["image", "audio", "video"].includes(kind) || !x.size)
+          return (msg.value = "请选择有效的图片、音频或视频");
+        if (kind !== "image") {
+          checking++;
+          const probe = document.createElement(kind);
+          probe.src = URL.createObjectURL(x);
+          const duration = await new Promise((resolve) => {
+            probe.onloadedmetadata = () => {
+              if (Number.isFinite(probe.duration)) resolve(probe.duration);
+              else probe.currentTime = 1e7;
+            };
+            probe.ondurationchange = () => {
+              if (Number.isFinite(probe.duration)) resolve(probe.duration);
+            };
+            probe.onerror = () => resolve(Infinity);
+            setTimeout(() => resolve(Infinity), 5000);
+          });
+          URL.revokeObjectURL(probe.src);
+          checking--;
+          if (duration > (kind === "video" ? 30 : 120.5))
+            return (msg.value = "时长超限或无法读取，请换一个附件");
+        }
+        const bytes = files.filter(y => kind !== "audio" || !y.type.startsWith("audio/"))
+          .reduce((sum,y) => sum + y.size, x.size);
+        if (x.size > 24 * 1024 ** 2 || bytes > 29 * 1024 ** 2)
+          return (msg.value = "单个附件最多 24 MB，合计最多 29 MB，请压缩后再添加");
+        const prior = files.findIndex((y) => y.type.startsWith(kind + "/"));
+        if (kind === "audio" && prior >= 0)
+          f.querySelectorAll("section button")[prior].click();
+        if (
+          files.filter((y) => y.type.startsWith(kind + "/")).length >=
+          (kind === "image" ? 3 : 1)
+        )
+          return (msg.value = "已达到附件数量上限，请先移除旧附件");
+        msg.value = "";
+        files.push(x);
+        const box=document.createElement("div"),m=preview(x);
+        box.className=kind;
+        box.append(m);
+        let b = document.createElement("button");
+        b.type = "button";
+        if (kind==="image") { m.alt="反馈图片"; m.tabIndex=0; m.setAttribute("role","button"); m.onclick=()=>enlarge(m.src); m.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();m.click();}}; }
+        b.textContent = "×"; b.setAttribute("aria-label","移除");
+        b.onclick = () => {
+          files.splice(files.indexOf(x), 1);
+          URL.revokeObjectURL(m.src);
+          box.remove();
+          persist();
+          if (!restoring) undoBar(root, "附件已移除", () => add(x));
+        };
+        box.append(b);
+        f.querySelector("section").append(box);
+        persist();
+        reveal(box);
+      }
+      f.querySelector("[type=file]").onchange = (e) => {
+        Array.from(e.target.files).forEach(add);
+        e.target.value = "";
+      };
+      const mic = f.querySelector("#mic");
+
+      mic.onclick = async () => {
+        if (rec?.state === "recording") return stop();
+        let stream;
+        try {
+          mic.disabled = true;
+          mic.textContent = "正在连接麦克风…";
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+          });
+          if (!d.open || !f.isConnected) {
+            stream.getTracks().forEach((t) => t.stop());
+            mic.textContent="录音";
+            return;
+          }
+          const r=rec=new MediaRecorder(stream);
+          r.ondataavailable = (e) => add(e.data);
+          r.onstop = () => {
+            clear.disabled=false; audience.disabled=false; addMedia.textContent="＋"; addMedia.setAttribute("aria-label","添加附件");
+            checking--;
+            stream.getTracks().forEach((t) => t.stop());
+            mic.textContent = "重新录音";
+            mic.setAttribute("aria-pressed", "false");
+            clearInterval(timer);
+            clock.remove();
+          };
+          r.start();
+          clear.disabled=true; audience.disabled=true; addMedia.textContent="停止"; addMedia.setAttribute("aria-label","停止录音");
+          checking++;
+          mic.textContent = "停止录音";
+          mic.setAttribute("aria-pressed", "true");
+          const clock = document.createElement("small");
+          clock.textContent = "录音中 · 0 秒";
+          f.querySelector(".mediaGrid").after(clock);
+          const started = performance.now(),
+            timer = setInterval(
+              () =>
+                (clock.textContent =
+                  "录音中 · " +
+                  Math.floor((performance.now() - started) / 1000) +
+                  " 秒，最多 2 分钟"),
+              1000,
+            );
+          setTimeout(() => {
+            if (r.state === "recording") r.stop();
+          }, 120000);
+        } catch {
+          stream?.getTracks().forEach(t=>t.stop());
+          mic.textContent = "录音";
+          msg.value = "无法录音，可继续输入文字。";
+        } finally {
+          mic.disabled = false;
+        }
+      };
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        if (rec?.state === "recording") return (msg.value = "请先结束录音");
+        if (checking || mic.disabled)
+          return (msg.value = "正在检查附件，请稍候");
+        let note = f.querySelector("textarea").value.trim();
+        if (!note && !files.length) return (msg.value = "请写点内容或添加附件");
+        if (f.dataset.saving) return;
+        f.dataset.saving = "1";
+        const direct = e.submitter?.value === "send";
+        if (audience.value === "public") {
+          if (!direct) {
+            try {
+              await draftStore("put",{source:i,product:product.value,note,email:email.value,files:[...files],audience:"public",anonymous:anon.checked,publicID:id});
+              for (const media of f.querySelectorAll("img,audio,video")) URL.revokeObjectURL(media.src);
+              drafts.delete(i);
+              mine("本机");
+            } catch { msg.value="草稿保存失败"; }
+            finally { delete f.dataset.saving; }
+            return;
+          }
+          root.inert=true;
+          try {
+            const productIndex=productNames.indexOf(product.value);
+            if(productIndex<0) throw Error("请选择要公开反馈的产品");
+            if(Array.from(note).length>2000 || files.some(file=>!file.type.startsWith("image/"))) throw Error("公开反馈最多 2000 字，仅支持图片");
+            const name=(localStorage.feedbackName||"").trim(), hidden=anon.checked||!name;
+            await request("comments/post",{owner:ownerKey(),product:productIndex,id,note,files:await Promise.all(files.map(publicPhoto)),anonymous:hidden,...(hidden?{}:{nickname:name,avatar:localStorage.feedbackFace||""})});
+            await release();
+            if(f.isConnected && d.open) mine();
+          } catch(error) { msg.value=error.message; }
+          finally { root.inert=false;delete f.dataset.saving; }
+          return;
+        }
+        const entry={created:Date.now(),note,files:[...files],product:product.value,email:email.value.trim(),status:"新收"};
+        root.inert=true;
+        try { await writeIdea(id,entry) }
+        catch {
+          root.inert=false;
+          delete f.dataset.saving;
+          msg.value="保存失败，内容已保留，请重试";
+          return;
+        }
+        release();
+        let button;
+        if(d.open && f.isConnected){
+          show('<h2>已保存到本机</h2><button class=go id=sendSaved>提交给团队</button><output role=status></output><p class="links"><button aria-label="我的反馈" onclick="mine()">我的反馈</button></p><button onclick="d.close()">完成</button>');
+          button=d.querySelector("#sendSaved");
+          button.onclick=()=>submitIdea(button,id,entry);
+        }
+        if(direct) await submitIdea(button,id,entry);
+      };
+    }
+
+    loadProducts().finally(()=>{observeCards();syncBoard().catch(()=>{})});
+    addEventListener("pageshow",e=>{if(e.persisted)syncBoard().catch(()=>{})});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadProducts(false).then(syncBoard).catch(()=>{})});
+    navigator.serviceWorker?.register("/offline.js").catch(() => {});
+  </script>
+</html>

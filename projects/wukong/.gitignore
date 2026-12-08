@@ -1,0 +1,5 @@
+/Review/
+/iOS/Review/
+.ruff_cache/
+admin-key
+*.sqlite*

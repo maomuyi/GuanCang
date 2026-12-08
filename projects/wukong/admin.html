@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>悟空造物 · 本机运营</title>
+  <style>
+    body {
+      max-width: 760px;
+      margin: auto;
+      padding: 22px;
+      background: #f6f8fc;
+      color: #11223b;
+      font: 16px/1.6 system-ui;
+    }
+    section {
+      background: white;
+      border-radius: 18px;
+      padding: 20px;
+      margin: 16px 0;
+    }
+    input,
+    button,
+    select,
+    textarea {
+      font: inherit;
+      border: 1px solid #ccd5e2;
+      border-radius: 10px;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+    input,
+    textarea,
+    select {
+      width: 100%;
+      margin-bottom: 12px;
+    }
+    button {
+      background: #1554ce;
+      color: white;
+      cursor: pointer;
+    }
+    img {
+      max-height: 280px;
+    }
+    output {
+      display: block;
+    }
+    p {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .adminNav {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      background: #f6f8fc;
+      padding: 16px 0;
+      border-bottom: 1px solid #dae1ec;
+    }
+    .adminNav a {
+      color: #1456bf;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    main [id] {
+      scroll-margin-top: 94px;
+    }
+    .pool button {
+      display: grid;
+      gap: 5px;
+      text-align: left;
+      background: white;
+      color: inherit;
+      width: 100%;
+      padding: 16px 20px;
+      margin: 9px 0;
+      border-radius: 16px;
+    }
+    .pool button:hover {
+      border-color: #1764cf;
+    }
+    .pool small,
+    .pool span {
+      font-size: 14px;
+      color: #52637a;
+    }
+    .editor:not(:empty) {
+      background: white;
+      padding: 20px;
+      margin: 14px 0;
+      border-radius: 18px;
+    }
+    .editor fieldset {
+      border: 1px solid #bccbdc;
+      margin: 15px 0;
+      border-radius: 12px;
+    }
+    .editor a {
+      display: block;
+      padding: 8px 0;
+      color: #1755a9;
+    }
+    .editor p,
+    main > p {
+      color: #52637a;
+    }
+    .editor button[type="button"] {
+      background: #edf3ff;
+      color: #1456bf;
+    }
+  </style>
+  <h1>悟空造物 · 本机运营</h1>
+  <form id="auth">
+    <label>管理密钥<input type="password" required /></label
+    ><button>进入后台</button>
+  </form>
+  <output role="status"></output>
+  <main></main>
+  <link rel="stylesheet" href="detail.css" />
+  <script src="studio.js"></script>
+  <script src="detail.js"></script>
+  <script src="workshop.js"></script>
+  <script>
+    let token;
+    const main = document.querySelector("main"),
+      out = document.querySelector("output");
+    auth.onsubmit = (e) => {
+      e.preventDefault();
+      token = auth.querySelector("input").value;
+      refresh();
+    };
+    async function refresh() {
+      try {
+        const [rows, products, stats, workshop] = await Promise.all([
+          request("inbox", { summary: true }, token),
+          request("products"),
+          request("stats", {}, token),
+          request("workshop/manage", {}, token),
+        ]);
+        window.reviewTopics = workshop.topics;
+        auth.hidden = true;
+        out.value = "";
+        main.innerHTML =
+          '<button onclick="location.reload()">退出</button> <button onclick="refresh()">刷新</button><nav class="adminNav"><a href="#pool">需求</a><a href="#inbox">反馈与预约</a><a href="#reviews">公开反馈</a><a href="#products">产品</a></nav><h2 id="inbox">反馈与预约 · ' +
+          rows.length +
+          "</h2>";
+        const rate = (a, b) => {
+          const n = stats[a] || 0,
+            total = stats[b] || 0;
+          return (
+            (total ? ((100 * n) / total).toFixed(1) + "%" : "暂无") +
+            "（" +
+            n +
+            "/" +
+            total +
+            "）"
+          );
+        };
+        const summary = document.createElement("p");
+        summary.textContent =
+          "累计 · 推荐卡打开率 " +
+          rate("open", "visible") +
+          " · 产品启动点击率 " +
+          rate("launch", "open") +
+          " · 反馈提交成功率 " +
+          rate("success", "start");
+        main.querySelector("#inbox").before(summary);
+        const moderation = document.createElement("div");
+        moderation.innerHTML =
+          '<h2>公开反馈审核</h2><select aria-label="反馈所属产品">' +
+          productNames
+            .map((n, i) => '<option value="' + i + '">' + n + "</option>")
+            .join("") +
+          "</select><div></div>";
+        moderation.id = "reviews";
+        main.querySelector("#inbox").before(moderation);
+        const picker = moderation.querySelector("select");
+        picker.onchange = () => {
+          const panel = document.createElement("div");
+          moderation.lastElementChild.replaceWith(panel);
+          comments(panel, +picker.value, token);
+        };
+        picker.onchange();
+        for (const name of [...productNames, "其他"]) {
+          const group = rows.filter((x) => x.product === name);
+          if (!group.length) continue;
+          const h = document.createElement("h3");
+          h.textContent = name;
+          main.append(h);
+          for (const x of group) {
+            const el = document.createElement("section");
+            el.innerHTML = `<small>${new Date(x.created).toLocaleString()} · ${safe(x.kind === "想法" ? "反馈" : x.kind)}</small><p>${safe(x.note)}</p><p>${safe(x.email)}</p><div class="attachments"></div><select aria-label="处理状态">${["新收", "待澄清", "已采纳", "已完成", "已归档"].map((v) => "<option " + (v === x.status ? "selected" : "") + ">" + v + "</option>").join("")}</select><textarea placeholder="用户可在我的反馈看到回复">${safe(x.reply)}</textarea><button>保存处理结果</button><output></output>`;
+            main.append(el);
+            el.querySelector("button").onclick = () =>
+              save(el, "reply", {
+                id: x.id,
+                status: el.querySelector("select").value,
+                reply: el.querySelector("textarea").value,
+              });
+            if (x.kind === "想法") {
+              el.dataset.message = x.id;
+              el.id = "message-" + x.id;
+            }
+            attachments(el.querySelector(".attachments"), x, token);
+          }
+        }
+        manageWorkshop(workshop, products, rows, token);
+        main.insertAdjacentHTML(
+          "beforeend",
+          '<h2 id="products">编辑推荐</h2><p>保存后刷新首页生效。只填写已确认可用的入口和图片。</p>',
+        );
+        products.forEach((r, i) => {
+          const el = document.createElement("section");
+          el.innerHTML = `<details><summary>${productNames[i]}</summary><form><label>顺序<input name=order type=number min=1 max=99 required value="${r.order}"></label><label>状态<select name=state>${Object.entries(
+            {
+              pending: "筹备中",
+              building: "开发中",
+              beta: "开放体验",
+              live: "已上线",
+            },
+          )
+            .map(
+              ([k, v]) =>
+                '<option value="' +
+                k +
+                '" ' +
+                (r.state === k ? "selected" : "") +
+                ">" +
+                v +
+                "</option>",
+            )
+            .join(
+              "",
+            )}</select></label><label>体验或下载地址（HTTPS）<input type=url name=url value="${safe(r.url)}"></label><label>产品图标<input name=iconFile type=file accept="image/png,image/jpeg,image/webp"></label><div class="iconPreview">${r.icon ? mediaHTML(r.icon) : ""}</div>
+          ${Object.entries({
+            why: "为什么做（选填）",
+            version: "版本",
+            platform: "支持平台",
+            updated: "更新日期",
+            features: "核心功能（每行一项）",
+            history: "历史版本（按时间倒序填写）",
+            developer: "开发者",
+            privacy: "隐私政策 HTTPS 地址",
+          })
+            .map(
+              ([k, label]) =>
+                "<label>" +
+                label +
+                '<textarea name="' +
+                k +
+                '">' +
+                safe(r[k]) +
+                "</textarea></label>",
+            )
+            .join("")}
+          <label>专题介绍<textarea name=description>${safe(r.description)}</textarea></label><label>更新说明（可含日期）<textarea name=update>${safe(r.update)}</textarea></label><label>替换封面<input type=file name=cover accept="image/jpeg,image/png,image/webp"></label><label>替换截图（最多五张，每张 3 MB）<input type=file multiple name=images accept="image/jpeg,image/png,image/webp"></label><label><input type=checkbox name=clear style="width:auto">清除已有图片</label><p>${r.images.map(mediaHTML).join("")}</p><button>保存产品</button><output></output></form></details>`;
+          main.append(el);
+          el.querySelector("form").onsubmit = async (e) => {
+            e.preventDefault();
+            const f = e.target.elements;
+            try {
+              const next = {
+                id: i,
+                ...Object.fromEntries(
+                  [
+                    "why",
+                    "version",
+                    "platform",
+                    "updated",
+                    "features",
+                    "history",
+                    "developer",
+                    "privacy",
+                  ].map((k) => [k, f.namedItem(k).value.trim()]),
+                ),
+                icon: f.iconFile.files.length
+                  ? await fileData(f.iconFile.files[0])
+                  : f.clear.checked
+                    ? ""
+                    : r.icon || "",
+                order: +f.order.value,
+                state: f.state.value,
+                url: f.url.value,
+                description: f.description.value,
+                update: f.update.value,
+                cover: f.cover.files.length
+                  ? await fileData(f.cover.files[0])
+                  : f.clear.checked
+                    ? ""
+                    : r.cover,
+                images: f.images.files.length
+                  ? await Promise.all([...f.images.files].map(fileData))
+                  : f.clear.checked
+                    ? []
+                    : r.images,
+              };
+              if (await save(el, "product", next)) {
+                Object.assign(r, next);
+                el.querySelector("p").innerHTML = r.images
+                  .map(mediaHTML)
+                  .join("");
+                f.clear.checked = false;
+                f.iconFile.value = f.cover.value = f.images.value = "";
+                el.querySelector(".iconPreview").innerHTML = r.icon
+                  ? mediaHTML(r.icon)
+                  : "";
+              }
+            } catch (err) {
+              el.querySelector("output").value = err.message;
+            }
+          };
+        });
+      } catch (e) {
+        out.value = e.message;
+      }
+    }
+    async function save(el, path, data) {
+      const msg = el.querySelector("output");
+      try {
+        await request(path, data, token);
+        msg.value = "已保存";
+        return true;
+      } catch (e) {
+        msg.value = e.message;
+        return false;
+      }
+    }
+  </script>
+</html>

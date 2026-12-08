@@ -1,0 +1,263 @@
+:root {
+  color-scheme: light dark;
+  --ease: cubic-bezier(0.2, 0.78, 0.22, 1);
+  --fast: 120ms;
+  --move: 190ms;
+  --surface: #fff;
+  --ink: #11223b;
+  --quiet: #455978;
+  --edge: #d9dfe8;
+  --soft: #f2f5fa;
+  --accent: #1554ce;
+}
+html {
+  scrollbar-gutter: stable;
+  scroll-padding-block: 72px 115px;
+}
+body,
+dialog {
+  color: var(--ink);
+}
+button,
+a,
+select,
+summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    scale var(--fast) var(--ease),
+    opacity var(--fast) var(--ease),
+    background-color var(--fast),
+    color var(--fast),
+    border-color var(--fast);
+}
+button:not(:disabled):active,
+a:active,
+summary:active {
+  scale: 0.976;
+}
+:is(button, a, summary, input, textarea, select):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+button,
+select,
+input,
+textarea {
+  max-width: 100%;
+}
+dialog {
+  background: var(--surface);
+  animation: none !important;
+  opacity: 0;
+  translate: 0 7px;
+  scale: 0.992;
+  transition:
+    opacity 135ms,
+    translate 155ms var(--ease),
+    scale 155ms var(--ease),
+    display 155ms allow-discrete,
+    overlay 155ms allow-discrete;
+  scroll-padding-block: 60px 88px;
+}
+dialog[open] {
+  opacity: 1;
+  translate: 0;
+  scale: 1;
+  transition-duration: var(--move);
+}
+dialog:not([open]) {
+  pointer-events: none;
+}
+dialog::backdrop {
+  background: rgb(6 13 28 / 42%);
+  opacity: 0;
+  transition:
+    opacity 155ms,
+    display 155ms allow-discrete,
+    overlay 155ms allow-discrete;
+}
+dialog[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    translate: 0 9px;
+    scale: 0.988;
+  }
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+output:not(:empty) {
+  display: block;
+  color: var(--quiet);
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  button:not(:disabled):hover,
+  summary:hover {
+    filter: brightness(0.95);
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #1d2027;
+    --ink: #f2f4f8;
+    --quiet: #bac2d0;
+    --edge: #424954;
+    --soft: #292e37;
+    --accent: #9ab6ff;
+  }
+  body {
+    background: #111318;
+    color: var(--ink);
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 64%);
+  }
+  button,
+  input,
+  textarea,
+  select {
+    background: var(--soft);
+    color: var(--ink);
+    border-color: var(--edge);
+  }
+  small,
+  output:not(:empty) {
+    color: var(--quiet);
+  }
+  ::placeholder {
+    color: #aeb6c3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  button:not(:disabled):active,
+  a:active,
+  summary:active {
+    scale: none;
+  }
+  article a:hover :is(svg, .rings, .read span) {
+    transform: none;
+  }
+}
+header {
+  padding-top: max(14px, env(safe-area-inset-top));
+}
+main article {
+  transition:
+    scale var(--fast) var(--ease),
+    box-shadow var(--move) var(--ease);
+}
+.ideaForm [hidden] {
+  display: none;
+}
+.ideaForm details {
+  margin: 12px 0;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.ideaForm summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.ideaForm #mic[aria-pressed="true"] {
+  background: #b02935;
+  color: white;
+}
+.ideaForm textarea {
+  margin-bottom: 6px;
+}
+.ideaForm .hint {
+  margin: 12px 0;
+  font-size: 13px;
+}
+.entry {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}
+.entry button {
+  color: var(--link);
+}
+.entry img,
+.entry video {
+  max-height: 360px;
+  object-fit: contain;
+}
+.storyFoot,
+.sample .line,
+header,
+.entry {
+  border-color: var(--edge);
+}
+.storyFoot {
+  background: var(--surface);
+  color: var(--quiet);
+}
+@media (prefers-color-scheme: dark) {
+  header {
+    background: var(--paper);
+  }
+  .sample {
+    color: var(--ink);
+  }
+
+  .cover small {color:inherit}
+  .sample span {
+    color: #ffc482 !important;
+  }
+  .sample span:first-of-type {
+    color: #9db6ff !important;
+  }
+  .sample svg path:first-child {
+    stroke: #9db6ff;
+  }
+}
+.undoBar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--ink);
+  color: var(--surface);
+  border-radius: 16px;
+  z-index: 5;
+}
+.undoBar button {
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+}
+.ideaForm #mic[aria-pressed="true"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The launch mark already fades. A second dialog fade exposes the home cards. */
+dialog[open]:has(.firstVisit) {
+  transition: none;
+  opacity: 1;
+  translate: none;
+  scale: none;
+}
+dialog[open]:has(.firstVisit)::backdrop {
+  transition: none;
+  opacity: 1;
+  background: var(--paper);
+}
