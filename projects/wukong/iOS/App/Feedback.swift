@@ -70,9 +70,19 @@ struct Compose: View {
       } else {
         ScrollView {
           VStack(alignment: .leading, spacing: 0) {
+            Text("写反馈").font(.title2.bold()).padding(.bottom, 16)
+            if let i = names.firstIndex(of: item.product), i < store.products.count {
+              HStack {
+                AppMark(i: i, product: store.products[i], size: 56)
+                VStack(alignment: .leading) {
+                  Text(names[i]).font(.headline)
+                  Text(summaries[i]).font(.subheadline).foregroundStyle(.secondary)
+                }
+              }.padding(.bottom, 24)
+            }
             TextField("说说你的体验或建议", text: $item.note, axis: .vertical)
               .lineLimit(4...12).font(.body).accessibilityIdentifier("ideaNote")
-              .padding(.top, 20).padding(.bottom, 16)
+              .padding(16).background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12)).padding(.bottom, 16)
             mediaGrid.padding(.bottom, 32)
             Divider()
             Menu {
@@ -135,11 +145,12 @@ struct Compose: View {
       if let preview { Image(uiImage: preview).resizable().scaledToFit() }
     }
     .sheet(isPresented: $editingProfile) { NavigationStack { ProfileEditor { item.anonymous = false } } }
+    .interactiveDismissDisabled(loading || store.busy || recorder != nil)
     .scrollDismissesKeyboard(.interactively)
     .toolbar {
       if !reserve {
         ToolbarItem(placement: .cancellationAction) {
-          Button("取消") { dismiss() }.disabled(loading || store.busy || recorder != nil).accessibilityLabel("返回")
+          Button { dismiss() } label: { Image(systemName: "xmark") }.disabled(loading || store.busy || recorder != nil).accessibilityLabel("返回")
         }
         ToolbarItem(placement: .topBarTrailing) {
           Menu {
@@ -152,7 +163,8 @@ struct Compose: View {
             .accessibilityLabel("更多操作").disabled(!ready || loading || store.busy || recorder != nil)
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(publishing ? "发布" : "提交") { commit(true) }
+          Button { commit(true) } label: { Image(systemName: "arrow.up").font(.headline) }
+            .buttonBorderShape(.circle)
             .buttonStyle(.borderedProminent)
             .accessibilityLabel(publishing ? "提交公开反馈" : "提交反馈")
             .disabled(!ready || loading || store.busy || recorder != nil || (item.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && item.files.isEmpty))

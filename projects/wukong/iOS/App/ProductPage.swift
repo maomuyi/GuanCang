@@ -26,7 +26,7 @@ extension Product {
 
 private let symbols = ["leaf.fill", "chart.xyaxis.line", "fork.knife"]
 private let colors: [Color] = [.green, .blue, .orange]
-private let summaries = ["饮食记录与回顾", "市场与持仓对照", "个性化餐厅推荐"]
+let summaries = ["饮食记录与回顾", "市场与持仓对照", "个性化餐厅推荐"]
 
 struct AppMark: View {
   let i: Int
@@ -206,9 +206,8 @@ struct ProductPage: View {
       .safeAreaInset(edge: .bottom, spacing: 0) {
         HStack(spacing: 12) {
           Button { sendPrivate(false) } label: {
-            Image(systemName: "square.and.pencil").font(.system(size: 21, weight: .medium))
-              .frame(width: 50, height: 50).contentShape(Circle())
-              .modifier(FeedbackSurface())
+            Label("写反馈", systemImage: "square.and.pencil").font(.headline)
+              .padding(.horizontal, 18).frame(minHeight: 48).background(Color(uiColor: .secondarySystemBackground), in: Capsule())
           }.buttonStyle(.plain).accessibilityLabel("写反馈")
           Button {
             guard let url = p.target else { sendPrivate(true); return }
@@ -292,14 +291,26 @@ struct ProductPage: View {
           .font(.subheadline).foregroundStyle(.secondary)
       }.padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading)
     } label: { Text(p.target == nil ? "功能方向与场景" : "功能与场景").fontWeight(.medium) }
-    let history =
-      (store.board.versions.filter { $0.product == i && $0.version != p.version }.map {
-        $0.version + "　" + $0.summary
-      } + [p.history ?? ""]).filter { !$0.isEmpty }.joined(separator: "\n\n")
-    if !p.update.isEmpty { Text("更新日志").font(.title3.bold()) }
-    if !p.update.isEmpty { Text(p.update) }
-    if !history.isEmpty {
-      DisclosureGroup("历史版本") { Text(history).frame(maxWidth: .infinity, alignment: .leading) }
+    let notes = store.releases.filter { $0.product == i }
+    let legacy = p.history ?? ""
+    if !notes.isEmpty || !legacy.isEmpty {
+      NavigationLink {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 40) {
+            ForEach(notes) { note in releaseRow(note, preview: false) }
+            if !legacy.isEmpty { Text(legacy).lineSpacing(5) }
+          }.frame(maxWidth: .infinity, alignment: .leading).padding(20)
+        }.navigationTitle("版本历史记录").navigationBarTitleDisplayMode(.large)
+      } label: {
+        VStack(alignment: .leading, spacing: 12) {
+          HStack {
+            Text("新功能").font(.title2.bold())
+            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+          }
+          if let latest = notes.first { releaseRow(latest, preview: true) }
+          else { Text(legacy).lineLimit(3) }
+        }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+      }.buttonStyle(.plain)
     }
     DisclosureGroup {
       VStack(alignment: .leading, spacing: 12) {
@@ -611,5 +622,19 @@ struct ProfileEditor: View {
         } catch { message = "无法读取头像" }
       }
     }
+  }
+}
+
+private func releaseRow(_ note: ReleaseNote, preview: Bool) -> some View {
+  VStack(alignment: .leading, spacing: 10) {
+    HStack {
+      Text(note.version.isEmpty ? "" : (preview ? "版本 " : "") + note.version)
+        .fontWeight(preview ? .regular : .semibold).foregroundStyle(preview ? Color.secondary : Color.primary)
+      Spacer()
+      if note.created > 0 {
+        Text(Date(timeIntervalSince1970: note.created / 1000).formatted(.relative(presentation: .numeric))).foregroundStyle(.secondary)
+      }
+    }.font(.subheadline)
+    Text(note.summary).lineSpacing(5).lineLimit(preview ? 3 : nil)
   }
 }

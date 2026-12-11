@@ -23,14 +23,7 @@ function productDetail(i) {
       ["平台", r.platform],
       ["更新", r.updated],
     ].filter((x) => x[1]);
-  const history = [
-    ...board.versions
-      .filter((x) => x.product === i && x.version !== r.version)
-      .map((x) => x.version + "　" + x.summary),
-    r.history,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+  const latest = updateRows().find(x => x.product === i);
   const images = r.images?.length
     ? r.images
     : [0, 1, 2].map((j) => `preview-${i}-${j}.png`);
@@ -46,8 +39,7 @@ function productDetail(i) {
  ${r.why ? "<p>" + safe(r.why) + "</p>" : ""}
  <ul>${(r.features || featureDefaults[i]).split("\n").filter(Boolean).map(x=>"<li>"+safe(x)+"</li>").join("")}</ul>
  <div class="sample">${examples[i]}</div></details>
- ${r.update || history ? "<h2>更新日志</h2>" : ""}${r.update ? "<p>" + safe(r.update) + "</p>" : ""}
- ${history ? "<details><summary>历史版本</summary><p>" + safe(history) + "</p></details>" : ""}
+ ${latest || r.history ? `<button class="releasePreview" onclick="openVersions(${i})"><strong>新功能 <span>›</span></strong>${latest ? releaseMarkup(latest,true) : "<span>"+safe(r.history)+"</span>"}</button>` : ""}
  <details class="productFold"><summary>产品信息与隐私</summary><p>开发者　${safe(r.developer || "悟空造物")}</p>
  ${r.privacy ? '<a href="' + safe(r.privacy) + '" target="_blank" rel="noopener">隐私政策</a>' : '<button class="plain" onclick="privacy()">悟空造物隐私说明</button>'}
  </details><h2>更多产品</h2>${[0, 1, 2]
@@ -409,4 +401,24 @@ function editProfile(saved) {
   sheet.onclose = () => sheet.remove();
   document.body.append(sheet);
   sheet.showModal();
+}
+
+function releaseMarkup(row, preview=false) {
+  let date = "";
+  if(row.created > 0) {
+    const seconds = (Date.now()-row.created)/1000;
+    const [unit,n] = [["year",31536000],["month",2592000],["week",604800],["day",86400],["hour",3600],["minute",60]].find(([,n])=>seconds>=n) || ["second",1];
+    date = seconds < 60 ? "刚刚" : new Intl.RelativeTimeFormat("zh").format(-Math.floor(seconds/n),unit);
+  }
+  return `<span class="releaseMeta"><b>${row.version ? (preview?"版本 ":"")+safe(row.version) : ""}</b><time>${date}</time></span><span class="releaseText">${safe(row.summary)}</span>`;
+}
+function openVersions(i) {
+  rememberPage();
+  history.pushState({page:"versions",product:i},"");
+  renderVersions(i);
+}
+function renderVersions(i) {
+  show(`<section class="versionPage"><button aria-label="返回" onclick="history.back()">${icon("back")}</button><h1>版本历史记录</h1>
+    ${updateRows().filter(x=>x.product===i).map(x=>"<article>"+releaseMarkup(x)+"</article>").join("")}
+    <div class="releaseText">${safe(releases[i].history || "")}</div></section>`);
 }

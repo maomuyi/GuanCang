@@ -101,6 +101,11 @@ final class Flow: XCTestCase {
     add(shot)
     app.buttons["写反馈"].firstMatch.tap()
     XCTAssertTrue(app.textFields["ideaNote"].waitForExistence(timeout: 3))
+    XCTAssertFalse(app.buttons["提交反馈"].isEnabled)
+    let editor = XCTAttachment(screenshot: app.screenshot())
+    editor.name = "反馈抽屉"
+    editor.lifetime = .keepAlways
+    add(editor)
     XCTAssertTrue(
       app.buttons["产品"].value as? String == "观市",
       app.debugDescription

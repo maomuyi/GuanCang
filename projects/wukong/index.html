@@ -191,7 +191,20 @@
       localPreviews.clear();
     }
     d.addEventListener("close",()=>{if(!d.open)releasePreviews()});
-    function show(s) {
+    const underSheet = document.createElement("div");
+    underSheet.className = "underSheet";
+    underSheet.inert = true;
+    d.addEventListener("close", () => { if (!d.open) underSheet.remove(); });
+    function show(s, writing = false) {
+      underSheet.remove();
+      underSheet.replaceChildren();
+      const story = d.querySelector(".story");
+      if (writing && story) {
+        const offset = d.scrollTop;
+        document.body.append(underSheet);
+        underSheet.append(story);
+        underSheet.scrollTop = offset;
+      }
       if (!location.hash && !history.state?.sheet && localStorage.seen)
         history.pushState({ sheet: true }, "");
       const nested = d.open;
@@ -204,7 +217,7 @@
         d.querySelector("h1,h2")?.textContent || "悟空造物",
       );
       d.scrollTop = 0;
-      if (nested) reveal(d, 4);
+      if (nested && !writing) reveal(d, 4);
     }
     const examples = [
       '<h3>今天的饮食</h3><div class="line"><b>早餐</b>燕麦、鸡蛋和牛奶</div><div class="line"><b>午餐</b>鸡肉饭、时蔬</div><div class="line"><b>晚餐</b>还没记录</div>',
@@ -220,7 +233,9 @@
         feedback:!!d.querySelector(".community:not([hidden])"),
         folds:[...d.querySelectorAll(".detailBody details")].map(x=>x.open)}, "");
     }
+    d.addEventListener("cancel",e=>{if(d.querySelector(".versionPage")){e.preventDefault();history.back()}});
     function route() {
+      if(history.state?.page==="versions") return renderVersions(history.state.product);
       if (/^#p[012]$/.test(location.hash)) {
         if (!d.open || !d.querySelector(".story") || d.dataset.topic !== location.hash) countEvent("open");
         d.dataset.topic = location.hash;
@@ -229,7 +244,7 @@
         show(
           `<div class="story"><nav class="bar"><button class="back" aria-label="返回推荐" onclick="history.state?.fromPage ? history.back() : d.close()">${icon("back")}</button><button aria-label="分享专题" onclick="shareProduct(${i},this)">${icon("share")}</button></nav>
           ${productDetail(i)}
-          <div class="storyFoot"><button onclick="idea(${i})">写反馈</button>${["building","pending"].includes(releases[i].state)?'<button class="go" onclick="reserve('+i+')">预约体验</button>':action(i)}</div></div>`,
+          <div class="storyFoot"><button onclick="idea(${i})"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M10 14l1-4 9-9 3 3-9 9z"/></svg> 写反馈</button>${["building","pending"].includes(releases[i].state)?'<button class="go" onclick="reserve('+i+')">预约体验</button>':action(i)}</div></div>`,
         );
         bindDetail(i);
         const previous=history.state;
@@ -266,6 +281,7 @@
       else if (location.hash) history.replaceState(null, "", location.pathname);
     };
     addEventListener("popstate", () => {
+      if(history.state?.page==="versions" || d.querySelector(".versionPage")) return route();
       if (
         location.hash ||
         history.state?.sheet ||
@@ -378,7 +394,7 @@
           ? "about"
           : "home";
       if (drafts.has(i)) {
-        show("");
+        show("", true);
         d.append(drafts.get(i));
         d.querySelector(".bar button").focus({ preventScroll: true });
         d.setAttribute("aria-label", "继续编辑反馈");
@@ -386,9 +402,10 @@
       }
       show(
         `<div class="ideaForm moment"><form>
-        <nav class="bar"><button type="button" aria-label="返回" onclick="leaveIdea()">取消</button>
+        <nav class="bar"><button type="button" aria-label="返回" onclick="leaveIdea()">×</button>
         <button type="button" class="more" aria-label="更多操作" popovertarget="feedbackOptions">•••</button>
         <button class="go" value="send">提交</button></nav>
+        <h2>写反馈</h2><div class="writingFor"></div>
         <textarea aria-label="反馈内容" rows="3" placeholder="说说你的体验或建议"></textarea>
         <div class="mediaGrid"><section></section><button type="button" class="addMedia" aria-label="添加附件">＋</button></div>
         <input hidden aria-label="添加图片、视频或音频" type=file multiple accept="image/jpeg,image/png,image/webp">
@@ -407,7 +424,7 @@
           <button type=button id=mic>录音</button>
           <button type=button onclick="pickMedia(this.form,'image/*,video/*,audio/*')">文件</button>
         </div>
-        <small class="hint" role="status"></small><output aria-live=polite></output></form></div>`,
+        <small class="hint" role="status"></small><output aria-live=polite></output></form></div>`, true,
       );
       let f = d.querySelector("form"),
         files = [],
@@ -436,6 +453,14 @@
         if (audience.value==="public") pickMedia(f,"image/*");
         else mediaMenu.showPopover();
       };
+      function showProduct() {
+        const j = product.selectedIndex - 1;
+        root.querySelector(".writingFor").innerHTML = j < 0
+          ? '<img class="appBadge" src="logo.png" alt=""><b>悟空造物</b>'
+          : badge(j)+"<div><b>"+safe(items[j][0])+"</b><small>"+safe(items[j][2])+"</small></div>";
+      }
+      product.addEventListener("change",showProduct);
+      showProduct();
       function updateSend() { submit.disabled = !noteField.value.trim() && !files.length; }
       function visibility() {
         updateSend();
@@ -447,7 +472,7 @@
         email.disabled = pub;
         addEmail.hidden = pub;
         anon.parentElement.hidden = !pub;
-        submit.textContent = pub ? "发布" : "提交";
+        submit.textContent = "↑";
         submit.setAttribute("aria-label",pub ? "提交公开反馈" : "提交反馈");
         save.textContent = pub ? "保存草稿" : "保存到本机";
       }
@@ -508,7 +533,7 @@
             id = saved.publicID || id;
             noteField.value = saved.note;
             email.value = saved.email;
-            product.value = saved.product;
+            product.value = saved.product; showProduct();
             for (const x of saved.files) await add(x);
             clear.hidden = false;
             hint.textContent = "已恢复草稿";

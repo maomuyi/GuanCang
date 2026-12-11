@@ -411,3 +411,36 @@ dialog:has(.moment),.moment .bar { background:var(--paper) }
 .topicLink { width:100%; min-height:48px; border-radius:0; text-align:left; background:none; color:var(--link) }
 .privacyCopy h2 { margin:24px 0 6px; font-size:18px }
 .privacyCopy p { margin:0; line-height:1.65 }
+
+.storyFoot button:first-child { background:var(--canvas);color:inherit;font-weight:600 }
+.storyFoot svg { width:19px;height:19px;display:inline-block;vertical-align:-3px }
+dialog[open]:has(.moment) { margin:auto auto 0;height:calc(100dvh - max(52px,env(safe-area-inset-top)));border-radius:36px 36px 0 0;padding-top:10px }
+dialog:has(.moment)::backdrop { background:#0003;backdrop-filter:blur(4px) }
+@media(prefers-reduced-motion:no-preference) {
+  dialog[open]:has(.moment) { animation:writeUp .28s ease-out !important }
+  @keyframes writeUp { from { translate:0 100% } }
+}
+.moment .bar button:first-child,.moment .bar button.go { width:44px;height:44px;padding:0;border-radius:50%;font:30px/1 system-ui }
+.moment .bar button:first-child { color:var(--link);box-shadow:0 4px 22px #0001 }
+.moment .bar button.go:disabled { background:#ccc;color:white }
+.moment h2 { font-size:22px;margin:6px 0 16px }
+.writingFor { display:flex;align-items:center;gap:12px }
+.writingFor .appBadge { width:56px;height:56px;border-radius:15px }
+.writingFor small { display:block;color:var(--quiet);margin-top:4px }
+.moment textarea { background:var(--canvas);padding:15px;border-radius:12px;font-size:16px }
+.moment .addMedia { width:52px;height:52px;border-radius:14px }
+.moment .mediaGrid { margin-bottom:16px }
+.releasePreview,.versionPage button { background:none;color:inherit;padding:0 }
+.releasePreview { display:block;width:100%;text-align:left;margin:24px 0;font:inherit }
+.releasePreview strong { display:block;font-size:21px;margin-bottom:12px }
+.releasePreview strong span,.releaseMeta time,.releasePreview b { color:var(--quiet);font-weight:400 }
+.releaseMeta { display:flex;justify-content:space-between;font-size:15px;margin-bottom:10px }
+.releaseText,.releasePreview>span:last-child { display:block;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65 }
+.releasePreview>span:last-child { display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden }
+.versionPage button { width:44px;height:44px;border-radius:50%;box-shadow:0 4px 22px #0001;margin-top:12px }
+.versionPage h1 { font-size:32px;margin:16px 0 26px }
+.versionPage article { margin-bottom:40px }
+
+.underSheet { position:fixed;inset:0;z-index:999;width:min(100%,620px);margin:auto;overflow:hidden;background:var(--paper);padding:env(safe-area-inset-top) var(--gutter) 0 }
+.versionPage article { border:0;padding:0 }
+.releasePreview strong span,.releaseMeta time,.releasePreview b { color:light-dark(#737378,#aaaab0) }

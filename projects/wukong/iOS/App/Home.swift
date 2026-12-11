@@ -9,6 +9,11 @@ enum Page: Hashable {
 }
 struct Home: View {
   @State var store = Store()
+  @State private var editor: Editor?
+  private struct Editor: Identifiable { let id: Int }
+  private func compose(_ i: Int, _ reserve: Bool) {
+    if reserve { path.append(.idea(i, true)) } else { editor = Editor(id: i) }
+  }
   @State var path = [Page]()
   @AppStorage(ProcessInfo.processInfo.environment["WK_TEST"] == "1" ? "testEntered" :
     (Bundle.main.bundleIdentifier == "local.wukong.Wukong.demo" ? "demoWelcomeV2" : "entered"))
@@ -36,7 +41,7 @@ struct Home: View {
               path.removeLast()
               if path.last != $0 { path.append($0) }
             }
-          case .mine: Records(store: store) { path.append(.idea($0, $1)) }
+          case .mine: Records(store: store) { compose($0, $1) }
           case .privacy:
             ScrollView {
               VStack(alignment: .leading, spacing: 8) {
@@ -70,9 +75,19 @@ struct Home: View {
               .refreshable { await store.load() }
           }
         }
+    }.sheet(item: $editor) { target in
+      NavigationStack {
+        Compose(store: store, index: target.id, reserve: false) { next in
+          editor = nil
+          if path.last != next { path.append(next) }
+        }
+        .alert("提示", isPresented: Binding(get: { !store.error.isEmpty }, set: { if !$0 { store.error = "" } })) {
+          Button("好", role: .cancel) {}
+        } message: { Text(store.error) }
+      }.presentationCornerRadius(36)
     }.alert(
       "提示",
-      isPresented: Binding(get: { !store.error.isEmpty }, set: { if !$0 { store.error = "" } })
+      isPresented: Binding(get: { editor == nil && !store.error.isEmpty }, set: { if !$0 { store.error = "" } })
     ) {
       Button("好", role: .cancel) {}
     } message: {
@@ -116,7 +131,7 @@ struct Home: View {
         HStack {
           Text("悟空造物").font(.title3.bold())
           Spacer(minLength: 0)
-          Button { path.append(.idea(3, false)) } label: {
+          Button { compose(3, false) } label: {
             Image(systemName: "square.and.pencil").font(.system(size: 21))
               .frame(width: 44, height: 44).contentShape(Rectangle())
           }.foregroundStyle(.primary).accessibilityLabel("写反馈")
@@ -243,7 +258,7 @@ struct Home: View {
   }
   func detail(_ i: Int) -> some View {
     return ProductPage(
-      store: store, i: i, open: { path.append(.product($0)) }, privacy: { path.append(.privacy) }, sendPrivate: { path.append(.idea(i, $0)) }
+      store: store, i: i, open: { path.append(.product($0)) }, privacy: { path.append(.privacy) }, sendPrivate: { compose(i, $0) }
     ).navigationBarTitleDisplayMode(.inline)
       .toolbar { ShareLink(item: URL(string: "wukongstudio://product/\(i)")!) }
       .onAppear { store.event("open") }
