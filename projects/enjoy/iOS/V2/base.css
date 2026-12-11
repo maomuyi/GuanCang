@@ -627,8 +627,10 @@ dialog h2 {
   color: #382511;
 }
 #storage-warning button {
-  color: inherit;
-  text-decoration: underline;
+  color: #fff;
+  background: #382511;
+  margin: 4px 6px 0 0;
+  min-height: 44px;
 }
 .preview-tools summary {
   padding: 14px 0;
@@ -1056,6 +1058,7 @@ dialog::backdrop { background: #0009 }
 .dining:has(.staff-sheet) .d-actions:first-child .d-selected { background:#39393c; color:var(--ink) }
 .dining .staff-sheet .d-block { position:relative; padding:17px 0 3px }
 .dining .staff-sheet .d-big { font-size:clamp(1.42rem,6.3vw,2.2rem); letter-spacing:-.025em; line-height:1.25 }
+.dining .staff-change { margin-top:6px; color:var(--blue); font-weight:650; font-variant-numeric:tabular-nums }
 .dining .staff-status { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
 #app .dining .staff-status button { color:var(--muted); font-size:.82rem; margin-left:auto; padding:4px 0 }
 .staff-meta { justify-content:space-between; margin-top:8px }

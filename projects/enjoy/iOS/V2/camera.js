@@ -1,11 +1,12 @@
 // Re-encode locally to discard metadata and keep private photos off the network.
 async function localPhoto(file, longest = 1800) {
-  const url = URL.createObjectURL(file)
+  const reducing = typeof file === 'string'
+  const url = reducing ? file : URL.createObjectURL(file)
   try {
     const image = new Image()
     image.src = url
     await image.decode()
-    const ratio = Math.min(1, longest / Math.max(image.naturalWidth, image.naturalHeight))
+    const ratio = Math.min(reducing ? .75 : 1, longest / Math.max(image.naturalWidth, image.naturalHeight))
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio))
     canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio))
@@ -13,10 +14,10 @@ async function localPhoto(file, longest = 1800) {
     context.fillStyle = '#fff'
     context.fillRect(0, 0, canvas.width, canvas.height)
     context.drawImage(image, 0, 0, canvas.width, canvas.height)
-    const data = canvas.toDataURL('image/jpeg', .8)
+    const data = canvas.toDataURL('image/jpeg', reducing ? .72 : .8)
     if (!data.startsWith('data:image/jpeg;base64,')) throw Error('Invalid photo')
     return data
-  } finally { URL.revokeObjectURL(url) }
+  } finally { if (!reducing) URL.revokeObjectURL(url) }
 }
 ;(() => {
   const state = () => current().p
@@ -148,7 +149,10 @@ async function localPhoto(file, longest = 1800) {
         form.elements.place.focus()
         return
       }
-      if (target !== state().target) state().currency = store(target)?.currency || 'SGD'
+      if (target !== state().target) {
+        delete state().originalTable
+        state().currency = store(target)?.currency || 'SGD'
+      }
       Object.assign(state(), { target, place, address: data.get('address').trim() })
       picker.close()
       render()
@@ -173,6 +177,34 @@ async function localPhoto(file, longest = 1800) {
       mn.move(q.selected || 0, delta)
       api.reveal(q.selected || 0)
     },
+    async reducePhotos() {
+      const q = state()
+      if (q.busy || q.processing) return
+      q.busy = true
+      try {
+        const photos = []
+        for (const shot of q.shots) {
+          if (!shot.photo) continue
+          const data = await localPhoto(shot.photo, 1100)
+          if (data.length < shot.photo.length) photos.push([shot, data])
+        }
+        if (state() !== q) return
+        for (const [shot, data] of photos) shot.photo = data
+      } catch {
+        toast(t('无法缩小照片，原图已保留。', 'Could not resize. Originals kept.'))
+      } finally {
+        q.busy = false
+        if (state() === q) render()
+      }
+    },
+    tryMenu() {
+      const q = state()
+      if (q.shots.length || q.busy) return
+      q.shots.push({ lines: tastingMenu().map(d => d.en + ' $' + d.price).join('\n'), rows: [] })
+      q.selected = 0
+      render()
+      mn.review()
+    },
     async add(input) {
       const q = state()
       const files = Array.from(input.files || [])
@@ -191,40 +223,63 @@ async function localPhoto(file, longest = 1800) {
         toast(t('有照片无法读取，请换一张。','Could not read a photo. Try another one.'))
       } finally {
         q.busy = false
-        if (state() === q) { render(); api.reveal(q.selected || 0) }
+        if (state() === q) {
+          render()
+          api.reveal(q.selected || 0)
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.querySelector('.capture-frame')?.animate([{opacity:.45},{opacity:1}], {duration:180})
+            document.querySelector('.capture-thumb[aria-pressed=true]')?.animate(
+              [{scale:.8,opacity:.3},{scale:1,opacity:1}], {duration:260})
+          }
+        }
       }
     },
   })
+  const tastingMenu = () => ['laksa','nasi','satay','rendang','tea'].map(id => dish('bay-' + id))
+  const paper = () => `<div class="capture-paper" aria-hidden="true">
+    <i>✳</i><b>Menu</b>
+    ${tastingMenu().map(d => `<div><span>${esc(d.en)}</span><strong>$${d.price}</strong></div>`).join('')}
+  </div>`
   window.captureScreen = (q, choices, history) => {
     options = choices
     historyHTML = history
     const n = q.shots.length
     const i = q.selected || 0
     const shot = q.shots[i]
-    const input = camera => `<label class="photo-input ${camera && !n ? 'capture-camera' : ''}">
-      ${icon(camera ? 'camera' : 'list')}${camera ? (n ? t('继续拍','Add page') : t('拍照','Take photo')) : t('从相册选择','Choose photos')}
-      <input type="file" accept="image/*" ${camera ? 'capture="environment"' : 'multiple'} ${q.busy ? 'disabled' : ''} onchange="cam.add(this)">
+    const input = camera => `<label class="photo-input ${camera ? 'capture-camera' : 'capture-album'}">
+      ${camera ? '<span></span>' : '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>' + t('相册','Album')}
+      <input aria-label="${camera ? (n ? t('继续拍','Add page') : t('拍照','Take photo')) : t('从相册选择','Choose photos')}"
+        type="file" accept="image/*" ${camera ? 'capture="environment"' : 'multiple'} ${q.busy ? 'disabled' : ''} onchange="cam.add(this)">
     </label>`
-    const preview = shot?.photo ? `<img class="capture-preview" alt="${pageName(i)}" src="${esc(shot.photo)}">` :
-      shot ? `<div class="capture-lines">${shot.rows.map(d => '<p>' + esc(name(d)) + '</p>').join('')}</div>` :
-      `<div class="capture-empty">${icon('camera')}<h2>${t('拍下菜单','Photograph the menu')}</h2><p>${t('拍清菜名和价格，多页菜单可以分开拍。','Keep names and prices in focus. Add one page at a time.')}</p></div>`
     const hasHistory = s.extraStores.length || (!n && !q.captureId && s.captureDrafts?.length)
+    const venue = q.lockVenue ? '<strong>' + esc(venueLabel(q)) + '</strong>' :
+      btn(icon('map') + esc(venueLabel(q)) + ' ⌄', 'cam.venue()', 'plain capture-venue')
     return title(t('拍菜单','Scan menu'), hasHistory ? btn(t('记录','History'),'cam.history()','plain') : '') +
-      '<section class="capture-page">' +
-      (!n && !q.captureId ? draftRows(q, false) : '') +
-      (q.lockVenue ? '<h2>' + esc(venueLabel(q)) + '</h2>' :
-        line(venueLabel(q), 'cam.venue()', 'map')) +
-      (q.removed?.length ? btn(t('已移除一页 · 撤销','Page removed · Undo'),'cam.undoPage()','plain') : '') +
-      preview +
-      (shot ? `<div class="between"><strong>${pageName(i)} / ${n}</strong>
-        ${i ? btn(t('前移','Move earlier'),'cam.move(-1)','plain') : ''}
-        ${i < n-1 ? btn(t('后移','Move later'),'cam.move(1)','plain') : ''}
-        ${ib('trash',t('删除此页','Delete page'),'cam.move(0)','danger')}</div>` : '') +
-      (n > 1 ? '<div class="rail">' + q.shots.map((x,j) =>
-        `<button class="capture-thumb" aria-pressed="${i===j}" onclick="cam.select(${j})">${pageName(j)}</button>`).join('') + '</div>' : '') +
-      '<div class="capture-actions">' + input(true) + input(false) + '</div>' +
-      (q.busy ? '<p role="status">' + t('正在读取照片…','Reading photos…') + '</p>' :
-        n ? btn(t('识别菜单','Read menu'),'mn.review()','primary read-menu') : '') +
-      '</section>'
+      `<section class="capture-page">
+        ${!n && !q.captureId ? draftRows(q, false) : ''}
+        <div class="capture-meta">${venue}<small role="status">${n ? pageName(i) + ' / ' + n : ''}</small></div>
+        <div class="capture-frame">
+          ${shot?.photo ? `<img class="capture-preview" alt="${pageName(i)}" src="${esc(shot.photo)}">` :
+            `<div class="capture-empty">${paper()}
+              ${!shot ? '<strong>' + t('拍清菜名和价格','Keep names and prices in focus') + '</strong><small>' +
+                t('多页菜单可以连续拍摄','Add one page at a time') + '</small>' : ''}
+            </div>`}
+          <span class="capture-corners" aria-hidden="true"></span>
+        </div>
+        ${q.removed?.length ? btn(t('已移除一页 · 撤销','Page removed · Undo'),'cam.undoPage()','plain') : ''}
+        ${n ? `<div class="capture-strip">
+          ${n > 1 ? ib('back',t('前移','Move earlier'),'cam.move(-1)','move-page').replace('<button', i ? '<button' : '<button disabled') : ''}
+          <div class="rail">${q.shots.map((x,j) =>
+            `<button aria-label="${pageName(j)}" class="capture-thumb" aria-pressed="${i===j}" onclick="cam.select(${j})">
+             ${x.photo ? '<span style="background-image:url(' + esc(x.photo) + ')"></span>' : 'M'}<b>${j+1}</b></button>`).join('')}</div>
+          ${n > 1 ? ib('next',t('后移','Move later'),'cam.move(1)','move-page').replace('<button', i<n-1 ? '<button' : '<button disabled') : ''}
+          ${ib('trash',t('删除此页','Delete page'),'cam.move(0)','danger')}
+        </div>` : !q.store && !q.lockVenue && q.target === 'skip' && !q.busy && !q.captureId
+          ? btn(t('试试这份菜单','Try this menu'), 'cam.tryMenu()', 'plain try-menu') : ''}
+        <div class="capture-actions">${input(false)}${input(true)}
+          ${q.busy ? '<small role="status">' + t('读取中…','Loading…') + '</small>' :
+            n ? btn(t('识别菜单','Read menu'),'mn.review()','primary read-menu') : '<span></span>'}
+        </div>
+      </section>`
   }
 })()

@@ -682,6 +682,7 @@ const diningSkin = `<style>
     if (a.left)
       return wrap(t('这一桌', 'Table'), note(t('你已离开，无法继续编辑。', 'You left this table.')))
     p = { table: a.id }
+    const showStaffFirst = a.status === 'draft' && !a.staffViewed && !a.told?.length && isOwner(a)
     const live = mutable(a),
       totals = diningSummary(a),
       owner = isOwner(a)
@@ -753,11 +754,15 @@ const diningSkin = `<style>
           t('费用与营养明细', 'Costs and nutrition') + ' · ' + totals.label + ' ' + totals.value + '" onclick="go(\'T04\',{table:s.active})"><small>' +
         totals.label + ' ›</small><strong>' + totals.value +
         '</strong></button>' +
-        (a.items.length || a.told?.length ? link(t('给店员看', 'Show staff'), 'T05', p, 'staff') : '') +
+        (a.items.length || a.told?.length ? link(t('给店员看', 'Show staff'), 'T05', p, showStaffFirst ? 'main' : 'staff') : '') +
         (!live
           ? link(t('记录我吃过的菜', 'Record what I ate'), 'S02', { table: a.id }, 'main')
           : !owner && a.items.length
             ? note(t('由发起人确认或结束这一桌。', 'Only the host can confirm or finish.'))
+            : owner && !a.items.length && a.status === 'dining'
+              ? main(t('结束这桌', 'Finish table'), 'finishEmpty')
+            : showStaffFirst && a.items.length
+              ? button(t('我已点好', 'Ordered'), 'advance', [], 'staff')
             : a.items.length
               ? main(
                   {
@@ -824,14 +829,37 @@ const diningSkin = `<style>
       a = table(current().p.table)
     if (!k || !mutable(a)) return
     const values = draftFor(a)?.value || {}
+    if (current().p.request) {
+      Object.assign(values, requestFields(a, values, current().p.request))
+      delete current().p.request
+    }
     values[k] = el.type === 'checkbox' ? el.checked : el.value
     clearDraft(a)
     s.formDrafts.unshift({ id: draftKey(a), value: values })
     save()
   })
+  // Keep assistant suggestions local to this form until the diner edits or applies them.
+  function requestFields(a, draft, r) {
+    if (!r || !a || !isOwner(a)) return {}
+    const fields = {}
+    if (r.explicitCount && r.count > 0 && r.count <= 100) {
+      const kids = Math.min(r.count, Number(draft.children ?? a.children ?? 0))
+      fields.adults = r.count - kids
+      fields.children = kids
+    }
+    if (r.amount > 0 && currency(a) === 'SGD') {
+      fields.budget = r.amount
+      fields.basis = r.per ? 'each' : 'all'
+      fields.budgetCurrency = 'SGD'
+    }
+    const prior = draft.request ?? a.request ?? ''
+    if (r.mild && !/不辣|免辣|not spicy/i.test(prior))
+      fields.request = [prior, t('不辣', 'Not spicy')].filter(Boolean).join(' · ')
+    return fields
+  }
   window.restoreDiningDraft = (a) => {
-    const values = draftFor(a)?.value
-    if (!values) return
+    const draft = draftFor(a)?.value || {}
+    const values = { ...draft, ...requestFields(a, draft, current().p.request) }
     for (const el of document.querySelectorAll('.dining input,.dining select')) {
       const k = fieldKey(el)
       if (!Object.hasOwn(values, k)) continue
@@ -876,6 +904,8 @@ const diningSkin = `<style>
         ? Math.max(0, +profile.budget || 0)
         : 0
     const foreign = fx && (usual || a.budgetCurrency === preferred())
+    const hasRequest = p.request?.mild || draftFor(a)?.value.request || a.request
+    const requestField = isOwner(a) ? field(t('其他要求', 'Other requests'), 'request', a.request) : ''
     return wrap(
       t('帮我搭一桌', 'Plan a meal'),
       `<h2>${esc(place(a))}</h2>${a.items.length ? '<small>' + t('保留已选菜品', 'Your picks stay.') + '</small>' : ''}` +
@@ -941,6 +971,7 @@ const diningSkin = `<style>
           !isOwner(a) ? a.memberLimits?.[actor(a)] : (a.localLimit ?? profile.avoid),
         ) +
         (risk(a) ? note(risk(a)) : '') +
+        (hasRequest ? requestField : '') +
         '<details class="meal-extras"><summary>' +
         (isOwner(a) && s.people.length
           ? t('同行人、口味和其他要求', 'Guests, taste and requests')
@@ -970,7 +1001,7 @@ const diningSkin = `<style>
         field(t('场合', 'Occasion'), 'occasion', a.occasion ?? profile.occasion) : '') +
         field(t('口味', 'Taste'), 'taste', !isOwner(a) ? a.guestTaste : (a.taste ?? profile.taste)) +
         field(t('饮食目标', 'Goal'), 'goal', !isOwner(a) ? a.guestGoal : (a.goal ?? profile.goal)) +
-        (isOwner(a) ? field(t('其他要求', 'Other requests'), 'request', a.request) : '') +
+        (hasRequest ? '' : requestField) +
         (s.offline ? '' : actions(
           a.items.length ? button(t('只检查现有搭配', 'Review current picks'), 'suggest', [true]) : '',
           button(t('仅保存条件', 'Save preferences'), 'prefs'),
@@ -1508,11 +1539,15 @@ const diningSkin = `<style>
     const rows = communication(a),
       remaining = rows.filter((i) => i.pending),
       canMark = mutable(a) && isOwner(a)
-    if (a.delta && !rows.some(i => i.added)) a.delta = false
-    if (a.onlyPending && !rows.some(i => i.shown)) a.onlyPending = false
-    const list = a.onlyPending ? remaining : a.delta ? rows.filter((i) => i.added) : rows
-    const canFilter = a.onlyPending || rows.some(i => i.shown)
-    const canShowAdded = a.status === 'dining' && (a.delta || rows.some(i => i.added))
+    if (canMark && a.status === 'draft') a.staffViewed = true
+    // A handoff is scoped to this visit. Never replay a previous round's additions.
+    const hasTold = rows.some(i => i.shown)
+    p.onlyPending ??= hasTold && remaining.length > 0
+    if (hasTold || !rows.some(i => i.added)) p.delta = false
+    if (!hasTold) p.onlyPending = false
+    const list = p.onlyPending ? remaining : p.delta ? rows.filter((i) => i.added) : rows
+    const canFilter = hasTold
+    const canShowAdded = !hasTold && a.status === 'dining' && (p.delta || rows.some(i => i.added))
     return wrap(
       t('给店员看', 'Show staff'),
       actions(
@@ -1527,27 +1562,28 @@ const diningSkin = `<style>
       ) +
         (canFilter || canShowAdded ? actions(
           canFilter ? button(
-            a.onlyPending ? t('显示全部', 'Show all') : t('只看待沟通', 'Only pending'),
+            p.onlyPending ? t('显示全部', 'Show all') : t('只看待沟通', 'Only pending'),
             'pendingStaff',
             [],
-            a.onlyPending ? 'selected' : '',
+            p.onlyPending ? 'selected' : '',
           ) : '',
           canShowAdded
             ? button(
-                a.delta ? t('显示全部', 'Show all') : t('只看新增', 'Only additions'),
+                p.delta ? t('显示全部', 'Show all') : t('只看新增', 'Only additions'),
                 'delta',
                 [],
-                a.delta ? 'selected' : '',
+                p.delta ? 'selected' : '',
               )
             : '',
         ) : '') +
         '<div class="staff-sheet">' +
-        (a.onlyPending || a.delta ? '<h2>' + (a.staffLanguage === 'zh'
-          ? (a.onlyPending ? '待沟通' : '加菜') : (a.onlyPending ? 'To discuss' : 'Additional items')) + '</h2>' : '') +
+        (p.onlyPending || p.delta ? '<h2>' + (a.staffLanguage === 'zh'
+          ? (p.onlyPending ? '待沟通' : '加菜') : (p.onlyPending ? 'Changes' : 'Additional items')) + '</h2>' : '') +
         (list.length
           ? list
               .map((i) => {
-                const qty = a.delta ? i.added : a.onlyPending && i.pending > 0 ? i.pending : i.qty
+                const qty = p.delta ? i.added : p.onlyPending && i.shown ? Math.abs(i.pending) : i.qty
+                const sign = p.onlyPending && i.shown ? (i.pending > 0 ? '+' : '−') : ''
                 const change = i.shown && i.pending ? i.shown + ' → ' + i.qty : ''
                 const label = !i.pending
                   ? t('已告知店员', 'Already communicated')
@@ -1557,7 +1593,7 @@ const diningSkin = `<style>
                 return block(
                   '<div class="d-big">' +
                     (i.qty
-                      ? (a.onlyPending && i.shown && i.pending > 0 ? '+' : '') + qty + ' × '
+                      ? sign + qty + ' × '
                       : a.staffLanguage === 'zh'
                         ? '请确认取消 · '
                         : 'Please confirm removal · ') +
@@ -1569,7 +1605,9 @@ const diningSkin = `<style>
                       .flatMap((x) => x.split(' · '))
                       .map((x) => staffRequest(x, a.staffLanguage))
                       .join('') +
-                    (change ? '<strong>' + change + '</strong>' : '') +
+                    (change ? '<div class="staff-change">' +
+                      (a.staffLanguage === 'zh' ? '总份数' : a.staffLanguage === 'en' ? 'Total' : 'Total · 总份数') +
+                      ' ' + change + '</div>' : '') +
                     '<div class="staff-status">' +
                     (change || !i.pending ? '<small>' + label + '</small>' : '') +
                     (canMark
@@ -1584,7 +1622,7 @@ const diningSkin = `<style>
               })
               .join('')
           : note(
-              a.onlyPending
+              p.onlyPending
                 ? t('没有待沟通的改动', 'Nothing left to discuss')
                 : t('暂无菜品', 'No items'),
             )) +
@@ -1626,7 +1664,7 @@ const diningSkin = `<style>
         (p.removedNote && !a.staffNote
           ? button(t('已移除 · 撤销', 'Request removed · Undo'), 'restoreStaffNote', [], 'link')
           : '') +
-        (canMark && remaining.length > 1 && !a.delta
+        (canMark && remaining.length > 1 && !p.delta
           ? button(t('全部标记已告知', 'Mark all communicated'), 'shown')
           : '') +
         dock(link(t('回到这一桌', 'Return to table'), 'T01', { table: a.id }, 'main')),
@@ -1814,14 +1852,16 @@ const diningSkin = `<style>
             '</small></span>' + icon('next'), 'diningAction(["phrase",' + n + '])', 'line')
         }).join('')).join(''),
     )
-  window.diningAnswer = (q, a) => {
+  window.diningAnswer = (q, a, venue, guest = false) => {
     let reply, links, match
     if (/上次|历史|吃过|last|history/i.test(q)) {
-      const m = (a?.guestView ? [] : s.meals)
-        .filter((x) => !a || x.store === a.store)
+      const branch = id => store(id)?.publicId || id
+      const requested = venue?.id || a?.store
+      const m = (guest || a?.guestView ? [] : s.meals)
+        .filter((x) => !requested || branch(x.store) === branch(requested))
         .sort((x, y) => String(y.date).localeCompare(String(x.date)))[0]
       reply = m
-        ? m.date + ' · ' + m.items.map(name).join('、')
+        ? [name(store(m.store)) || m.place, m.date, m.items.map(name).join('、')].filter(Boolean).join(' · ')
         : t('还没有匹配的用餐记录。', 'No matching meals yet.')
       links = m ? [[t('看记录', 'View meal'), 'S03', { meal: m.id }]] : []
     } else if (/搭配|换|加一道|少一道|便宜|suggest|swap|cheaper|another/i.test(q)) {
@@ -2013,6 +2053,7 @@ const diningSkin = `<style>
     if (!a || a.left) return
     const hostOnly = [
       'advance',
+      'finishEmpty',
       'fees',
       'staffLine',
       'shown',
@@ -2123,6 +2164,16 @@ const diningSkin = `<style>
         }
         record(a, t('撤销上次调整', 'Undid a change'))
         break
+      case 'finishEmpty':
+        if (a.status !== 'dining' || a.items.length || a.pending) return
+        if (!confirm((a.told?.length ? t('请先向店员确认取消。', 'Confirm cancellations with staff first. ') : '') +
+          t('结束这桌？不会记入吃过的菜。', 'Finish without recording a meal?'))) return
+        a.status = 'ended'
+        a.journalDismissed = true
+        a.final = []
+        record(a, state(a))
+        root('H01')
+        return toast(t('已结束这桌', 'Table finished'))
       case 'advance':
         if (!a.items.length) return
         if (a.shared && (s.offline || a.pending))
@@ -2306,12 +2357,12 @@ const diningSkin = `<style>
         a.staffLanguage = n
         break
       case 'pendingStaff':
-        a.delta = false
-        a.onlyPending = !a.onlyPending
+        current().p.delta = false
+        current().p.onlyPending = !current().p.onlyPending
         break
       case 'delta':
-        a.onlyPending = false
-        a.delta = !a.delta
+        current().p.onlyPending = false
+        current().p.delta = !current().p.delta
         break
       case 'removeStaffNote':
       case 'restoreStaffNote':

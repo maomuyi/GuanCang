@@ -24,10 +24,13 @@ const assert = require('node:assert/strict')
     const tap = name => page.getByRole('button',{name,exact:true}).first().tap()
     const speech = (id,state,text) => page.evaluate(args=>enjoySpeech(...args), [id,state,text])
     const open = async () => {
+      const before = await run(()=>audioEvents.length)
       await tap('AI 助手')
       await page.locator('#assistant').waitFor()
+      assert.equal(await run(()=>audioEvents.length),before)
+      await tap('语音输入')
       const event = await run(()=>audioEvents.at(-1))
-      assert.equal(event.mode,'wake')
+      assert.equal(event.mode,'start')
       return event.token
     }
     const input = page.locator('#dn-question')

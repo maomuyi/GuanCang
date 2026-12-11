@@ -659,6 +659,7 @@
   const menu = (v) => dishes().filter((d) => d.store === v.id)
   const active = (v) => {
     // Never fall through to another meal when the intended table closes.
+    if (p().chooseTable) return
     if (current().p.targetTable) return targetFor(v)
     const pinned = menuTableId(v.id)
     const matches = activeTables().filter((a) => a.store === v.id)
@@ -741,6 +742,10 @@
     )
   const p = () => current().p
   const set = (k, v) => {
+    if (k === 'targetTable') {
+      delete p().chooseTable
+      delete p().forTable
+    }
     p()[k] = v
     render()
   }
@@ -769,6 +774,7 @@
       ...scanTargets(store(p().store)).map((a) => [tableLabel(a), () => set('targetTable', a.id)]),
     ])
   function addSelection(d, item, done) {
+    if (p().chooseTable) return m.switchTable(d.store)
     if ((p().targetTable || menuTableId(d.store)) && !active(store(d.store)))
       return m.switchTable(d.store)
     if (!p().targetTable) return addItem(d.store, item, done)
@@ -810,6 +816,7 @@
     toast(tr('已加入原桌', 'Added to the existing table'))
   }
   m.openTable = (id, screen) => {
+    if (p().chooseTable) return m.switchTable(id)
     const linked = targetFor(store(id))
     if (linked) return go(screen, { table: linked.id })
     const pinned = menuTableId(id)
@@ -832,7 +839,7 @@
   }
   m.quick = (id) => {
     const d = dish(id)
-    if (d.kind) go('D04', { store: d.store, dish: id, targetTable: p().targetTable })
+    if (d.kind) go('D04', { store: d.store, dish: id, targetTable: p().targetTable, chooseTable: p().chooseTable })
     else addSelection(d, menuItem(d))
   }
   const add = (d) =>
@@ -850,7 +857,7 @@
         '"',
     )
   const dishLink = (d, html, css = 'm-title') =>
-    G(html, 'D03', { store: d.store, dish: d.id, targetTable: p().targetTable }, css)
+    G(html, 'D03', { store: d.store, dish: d.id, targetTable: p().targetTable, chooseTable: p().chooseTable }, css)
   function menuPrice(d, dated = false) {
     const v = store(d.store),
       a = targetFor(v) || active(v),
@@ -1075,9 +1082,7 @@
         seen.add(key)
         return false
       })
-    const candidates = limited
-      ? []
-      : items.filter((d) => d.img && d.price != null && journal.affinity(d) >= 0)
+    const candidates = limited ? [] : items.filter(d => d.img && d.price != null && journal.affinity(d) >= 0)
     const previous = candidates.find((d) => journal.affinity(d) > 0)
     const taste = candidates.find((d) =>
       String(s.profile.taste || '')
@@ -1089,7 +1094,7 @@
             [d.name, d.en, d.ingredients, d.ingredientsEn].join(' ').toLowerCase().includes(k),
         ),
     )
-    const highlight = previous || taste || candidates.find((d) => d.name === '海鲜叻沙') || candidates[0]
+    const highlight = previous || taste
     const reason = previous
       ? tr('你之前喜欢过', 'A past favourite')
       : taste
@@ -1112,10 +1117,12 @@
     const summaryTitle = named ? text(v) : items.length + tr(' 道菜', ' dishes')
     const resume = (label, mode, i = 0, cls = 'm-link') =>
       B(label, 'mn.resumeScan(' + [JSON.stringify(v.id), JSON.stringify(mode), i].join(',') + ')', cls)
+    const pending = pendingPages.get(v.id)
     const issuePages = a.shots
       .map((x, i) =>
         usable(x)
           ? ''
+          : pending?.has(i) ? ''
           : '<div class="scan-alert">' +
             E(
               tr('第 ', 'Page ') +
@@ -1155,7 +1162,9 @@
       '<section class="scan-summary"><h1>' +
       label +
       '</h1><small>' +
-      [...details, range].join(' · ') +
+      (pending ? '<span class="scan-pending" role="status">' +
+        tr('还有 ' + pending.size + ' 页正在识别，可以先选菜', 'Reading ' + pending.size + ' more · Choose now') +
+        '</span>' : [...details, range].join(' · ')) +
       '</small>' +
       (highlight
         ? dishLink(
@@ -1207,13 +1216,19 @@
       (warnings ? note(warnings + tr(' 道可能涉及忌口。', ' possible dietary matches.')) : '') +
       '<p class="m-note scan-allergens">'+tr('配料和过敏风险请向店员确认。','Check ingredients and allergens with staff.')+'</p>' +
       (scanTargets(v).length
-        ? targetNote(v) + B(tr('选择已有的一桌', 'Use an existing table'), 'mn.selectTarget()', 'm-link')
+        ? B(targetFor(v)
+            ? tr('加到原桌 · ', 'Adding to ') + E(tableLabel(targetFor(v))) + ' ⌄'
+            : tr('选择已有的一桌', 'Use an existing table'), 'mn.selectTarget()', 'm-link')
         : '') +
       (categories.length > 1
         ? '<div class="scan-cats">' + filter('', tr('全部', 'All')) +
           categories.map((c) => filter(c, c)).join('') + '</div>'
         : '')
     )
+  }
+  function scanImage(d) {
+    return scanFlow.retryButton(d) || B(scanFlow.thumbnail(d), jump('D03', {store:d.store, dish:d.id, targetTable:p().targetTable,
+      chooseTable:p().chooseTable}), 'm-sheet-image', 'aria-label="' + text(d) + '"')
   }
   function sheet(v, items, dock) {
     const images = items.filter(menuPhoto).length
@@ -1236,7 +1251,7 @@
               const description = desc(d)
               return (
                 '<article class="m-sheet-row">' +
-                (menuPhoto(d) ? dishLink(d, art(d), 'm-sheet-image') : '') +
+                (v.scan ? scanImage(d) : menuPhoto(d) ? dishLink(d, art(d), 'm-sheet-image') : '') +
                 '<div>' +
                 dishLink(
                   d,
@@ -1350,6 +1365,7 @@
       for (let i = historyV2.length - 1; i >= 0; i--) {
         const page = historyV2[i]
         if (!['D01', 'D02', 'D03', 'D04'].includes(page.id) || page.p.store !== id) break
+        delete page.p.chooseTable
         page.p.targetTable = linked ? a.id : ''
         page.p.forTable = linked ? '' : a.id
       }
@@ -1371,7 +1387,7 @@
       summary = tableNow ? diningSummary(tableNow) : null
     const needsChoice =
       !tableNow &&
-      (p().targetTable || menuTableId(v.id) || activeTables().filter((a) => a.store === v.id).length > 1)
+      (p().chooseTable || p().targetTable || menuTableId(v.id) || activeTables().filter((a) => a.store === v.id).length > 1)
     if (needsChoice)
       return (
         '<div class="m-dock">' +
@@ -1507,7 +1523,7 @@
       G(
         icon('camera') + ' ' + tr('拍菜单', 'Scan menu'),
         'X03',
-        { store: v.publicId || v.id },
+        { store: v.publicId || v.id, originalTable: p().targetTable || menuTableId(v.id) || active(v)?.id },
         all.length ? 'm-link' : 'm-main m-full',
       ) +
       '</div>' +
@@ -1633,7 +1649,16 @@
   pages.D01 = (params) => {
     const v = store(params.store)
     if (!v) return missing()
-    if (v.scan) return wrap(tr('现场菜单', 'Scanned menu'), browse(v))
+    if (v.scan) {
+      // Reopening a scan should resume the same visit, including after a reload.
+      if (params.targetTable == null && !params.chooseTable && !params.forTable) {
+        const linked = scanTargets(v)
+        const separate = activeTables().filter(x => x.store === v.id)
+        if (linked.length && separate.length + linked.length > 1) params.chooseTable = true
+        else params.targetTable = linked[0]?.id || ''
+      }
+      return wrap(tr('现场菜单', 'Scanned menu'), browse(v))
+    }
     if (params.illustrated) return wrap(tr('双语图文菜单', 'Bilingual menu'), browse(v))
     const tab = params.tab === 'reviews' ? 'history' : params.tab || 'menu',
       peers = stores().filter((x) => x.brand && x.brand === v.brand && x.id !== v.id)
@@ -1779,7 +1804,7 @@
         G(
           tr('拍摄最新菜单', 'Scan the latest menu'),
           'X03',
-          { store: v.publicId || v.id },
+          { store: v.publicId || v.id, originalTable: p().targetTable || menuTableId(v.id) || active(v)?.id },
           'm-main m-full',
         ),
     )
@@ -2084,9 +2109,11 @@
   function readLines(lines) {
     return lines.split(/\r?\n/).map(raw => raw.trim()).filter(Boolean).flatMap(line => {
       const hit = line.match(/^(.*?)(?:\s+|[.·]{2,}|(?=[¥￥$]))(?:S\$|SGD|[$¥￥])?\s*(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:元|新币)?$/i)
-      const title = (hit ? hit[1] : line).replace(/[.·\s]+$/, '')
+      // An unqualified integer can be a menu number or serving size.
+      const priced = hit && /[$¥￥]|SGD|[.,]\d{1,2}\s*$|元$|[.·]{2,}/i.test(line.slice(hit[1].length))
+      const title = (priced ? hit[1] : line).replace(/[.·\s]+$/, '')
       if (!/[\p{L}]/u.test(title)) return []
-      return [{ name:title, en:title, price: hit ? Number(hit[2].replace(',', '.')) : null,
+      return [{ name:title, en:title, price: priced ? Number(hit[2].replace(',', '.')) : null,
         spec:'', category:tr('菜品','Dishes'), img:'' }]
     }).map((row,sourceLine) => ({...row, sourceLine}))
   }
@@ -2108,6 +2135,7 @@
   const copyScan = (q) =>
     structuredClone({
       target: q.target,
+      originalTable: q.originalTable,
       place: q.place || '',
       address: q.address || '',
       currency: q.currency,
@@ -2116,6 +2144,18 @@
     })
   // Ignore late Vision replies when a scan is cancelled or the user leaves.
   let run = 0
+  const pendingPages = new Map()
+  async function readPhoto(photo) {
+    let timer
+    try {
+      return await Promise.race([
+        window.webkit.messageHandlers.enjoyMedia.postMessage({action:'read',photo}),
+        new Promise((_,reject) => { timer = setTimeout(() => reject(Error('Read timeout')),30000) }),
+      ])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
   m.cancelScan = () => {
     run++
     p().processing = false
@@ -2128,32 +2168,63 @@
     const token = ++run
     q.processing = true
     q.problem = false
+    const remaining = new Set(q.shots.flatMap((x,i) => usable(x) || x.info ? [] : [i]))
+    q.step = remaining.values().next().value ?? 0
+    render(0)
     const active = () => token === run && p() === q && q.processing
-    for (let i = 0; i < q.shots.length; i++) {
-      const shot = q.shots[i]
-      if (usable(shot) || shot.info) continue
-      q.step = i
-      render(0)
-      try {
-        const lines = await window.webkit.messageHandlers.enjoyMedia.postMessage({action:'read',photo:shot.photo})
-        if (!active()) return
-        shot.rows = readLines(lines)
-        shot.original = structuredClone(shot.rows)
-        shot.failed = !shot.rows.length
-      } catch {
-        if (!active()) return
-        shot.failed = true
+    let published
+    const canRead = () => published ? pendingPages.get(published) === remaining : active()
+    async function readPages() {
+      for (const i of remaining) {
+        if (!canRead()) return
+        q.step = i
+        const shot = q.shots[i]
+        try {
+          const lines = shot.lines || await readPhoto(shot.photo)
+          if (!canRead()) return
+          shot.rows = readLines(lines)
+          if (shot.lines) {
+            for (const row of shot.rows) {
+              const known = sampleDishes.find(d => d.en === row.en)
+              if (known) Object.assign(row, {name:known.name, category:known.category})
+            }
+          }
+          shot.original = structuredClone(shot.rows)
+          shot.failed = !shot.rows.length
+        } catch {
+          if (!canRead()) return
+          shot.failed = true
+        }
+        remaining.delete(i)
+        if (published) {
+          if (!remaining.size) pendingPages.delete(published)
+          m.useScan(true, q)
+        }
       }
     }
+    readPages()
+    await scanFlow.present(q, () => !remaining.size || q.shots.some(usable), active)
     if (!active()) return
     q.processing = false
     if (!q.shots.some(usable)) { q.problem = true; return render(0) }
+    // Persist unfinished pages as retryable so interruption cannot strand a menu.
+    if (remaining.size) {
+      for (const i of remaining) q.shots[i].failed = true
+      published = q.saved || 'scan-' + uid()
+      q.saved = published
+      pendingPages.set(published, remaining)
+    }
     m.useScan(true)
   }
   m.retryScan = m.review
   m.resumeScan = (id, mode, index = 0) => {
     const v = store(id)
     if (!v?.scan) return
+    if (pendingPages.has(id)) {
+      if (!confirm(tr('还有页面正在识别。停止并保留已读到的菜？','Stop reading the remaining pages and keep the dishes found so far?'))) return
+      pendingPages.delete(id)
+      render()
+    }
     const draft = copyScan(v.scan)
     if (mode === 'edit') return go('X04', { draft, page: index })
     const unfinished = s.formDrafts?.find(d => d.id === 'scan-review:' + id)
@@ -2170,12 +2241,7 @@
     if (mode === 'retry') m.review()
   }
   function processing(q) {
-    return wrap(tr('识别菜单', 'Read menu'),
-      '<section class="scan-progress">' +
-      (q.shots[q.step]?.photo ? '<img class="capture-preview" alt="" src="' + E(q.shots[q.step].photo) + '">' : '') +
-      '<h2 role="status">' +
-      tr('正在识别第 ', 'Reading page ') + (q.step + 1) + ' / ' + q.shots.length +
-      '</h2>' + B(tr('取消识别', 'Cancel scan'), 'mn.cancelScan()', 'm-outline') + '</section>')
+    return wrap(tr('识别菜单', 'Read menu'),scanFlow.loader(q))
   }
   function failedScan(q) {
     const retry = q.shots.some((x) => x.failed && !x.info)
@@ -2281,7 +2347,7 @@
       page.retrying = true
       toast(tr('正在重新识别…', 'Reading the page again…'))
       try {
-        const lines = await window.webkit.messageHandlers.enjoyMedia.postMessage({ action:'read', photo:shot.photo })
+        const lines = await readPhoto(shot.photo)
         if (p() !== page) return
         shot.rows = readLines(lines)
         shot.original = structuredClone(shot.rows)
@@ -2403,8 +2469,8 @@
         '</div>',
     )
   }
-  m.useScan = (automatic = false) => {
-    const a = automatic ? p() : p().draft
+  m.useScan = (automatic = false, background = null) => {
+    const a = background || (automatic ? p() : p().draft)
     const previous = store(a.saved)
     if (
       previous &&
@@ -2449,7 +2515,7 @@
     )
       return
     const source = store(a.target),
-      id = previous?.id || 'scan-' + uid(),
+      id = a.saved || 'scan-' + uid(),
       publicId = source?.private ? source.publicId : source?.id
     const place = a.target === 'private' ? a.place.trim() : ''
     const v = {
@@ -2481,12 +2547,18 @@
     for (const d of rows) {
       const price = d.price === '' || d.price == null ? null : +d.price
       const spec = d.spec || ''
-      const originalDish = a.shots[d.sourcePage]?.photo ? null : Object.keys(food)
-        .map((k) => fixture('scan', k))
-        .find((x) => x.en === d.en.trim() && x.name === d.name.trim())
+      const key = Object.keys(food).find(k => {
+        const [cn,en] = food[k]
+        const original = d.en.trim().toLowerCase()
+        return (original === en.toLowerCase() || original === cn) &&
+          (!d.name.trim() || d.name === d.en || d.name.trim() === cn)
+      })
+      const match = key && fixture('scan',key)
+      const originalDish = a.shots[d.sourcePage].photo ? null : match
+      const displayName = d.name && d.name !== d.en ? d.name.trim() : match?.name || d.name.trim() || d.en.trim()
       const matches = publicId
         ? menu(store(publicId)).filter(
-            (x) => x.name === d.name.trim() && x.en === d.en.trim() && !x.kind && !spec,
+            (x) => x.name === displayName && x.en === d.en.trim() && !x.kind && !spec,
           )
         : []
       updated.push({
@@ -2498,9 +2570,10 @@
         store: id,
         category: d.category,
         categoryEn: originalDish?.category === d.category ? originalDish.categoryEn : d.category,
-        name: d.name.trim() || d.en.trim(),
+        name: displayName,
         en: d.en.trim() || d.name.trim(),
-        img: originalDish?.img || '',
+        img: match?.img || '',
+        imageKind: match?.imageKind,
         price,
         spec,
         kind: spec ? 'custom' : '',
@@ -2512,6 +2585,11 @@
     if (previous) Object.assign(previous, v)
     else s.extraStores.push(v)
     s.extraDishes = s.extraDishes.filter((d) => d.store !== id).concat(updated)
+    if (background) {
+      if (['D01','D02'].includes(current().id) && p().store === id) render()
+      else save()
+      return
+    }
     const changed = s.tables.some(
       (a) =>
         a.status !== 'ended' &&
@@ -2526,7 +2604,16 @@
     if (historyV2.at(-2)?.id === 'D01' && historyV2.at(-2).p.store === id) {
       historyV2.pop()
       Object.assign(p(), { category: '', unpriced: false })
-    } else historyV2.splice(-1, 1, { id: 'D01', p: { store: id } })
+    } else {
+      const params = { store: id }
+      if (!previous && publicId && a.originalTable) {
+        const candidates = scanTargets(v)
+        const original = a.originalTable
+        if (candidates.some(x => x.id === original)) params.targetTable = original
+        else params.chooseTable = true
+      }
+      historyV2.splice(-1, 1, { id: 'D01', p: params })
+    }
     render(0)
     if (changed)
       toast(

@@ -598,12 +598,16 @@ const journal = (() => {
         return
       }
     }
-    s.meals = s.meals.filter((x) => x.id !== m.id)
-    s.meals.unshift(m)
-    if (m.table) s.messages = s.messages.filter((x) => !(x.afterMeal && x.p?.table === m.table))
-    forgetDraft(p)
+    const next = {
+      ...s,
+      meals: [m, ...s.meals.filter(x => x.id !== m.id)],
+      messages: s.messages.filter(x => !(m.table && x.afterMeal && x.p?.table === m.table)),
+      formDrafts: (s.formDrafts || []).filter(x => x.id !== p.formKey),
+    }
+    if (!save(next)) return
+    Object.assign(s, next)
+    delete p.formKey
     delete p.draft
-    save()
     root('S01')
     go('S03', { meal: m.id })
   }
@@ -1363,5 +1367,5 @@ const journal = (() => {
           (p.shelf === 'want' ? wishList() : planShelf())
       return css + '<div class="jr" data-page="' + id + '">' + draw(p) + '</div>'
     }
-  return { run, selectVisit, affinity, placeAffinity, beginDraft, forgetDraft }
+  return { run, retryMeal: () => current().id === 'S02' && saveMeal(current().p), selectVisit, affinity, placeAffinity, beginDraft, forgetDraft }
 })()

@@ -1,6 +1,23 @@
 const pages = {},
   key = 'enjoy.review.v2',
   uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+let storageBlocked = false
+function readState() {
+  try {
+    const data = JSON.parse(localStorage.getItem(key) ?? '{}')
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error()
+    for (const k of ['tables','lists','messages','meals','people','plans','extraStores','extraDishes','formDrafts','captureDrafts']) {
+      if (k in data && (!Array.isArray(data[k]) || data[k].some(x => !x || typeof x !== 'object'))) throw Error()
+    }
+    for (const k of ['profile','filter','community'])
+      if (k in data && (!data[k] || typeof data[k] !== 'object' || Array.isArray(data[k]))) throw Error()
+    return data
+  } catch {
+    // Never replace an unreadable library with an empty one.
+    storageBlocked = true
+    return {}
+  }
+}
 let s = {
   lang: navigator.language.startsWith('zh') ? 'zh' : 'en',
   offline: false,
@@ -21,7 +38,7 @@ let s = {
   extraDishes: [],
   city: 'sg',
   filter: {},
-  ...JSON.parse(localStorage.getItem(key) || '{}'),
+  ...readState(),
 }
 // Retire old review switches without deleting meals, plans, profiles or menus.
 s.offline = false
@@ -111,20 +128,29 @@ function newTable(storeId = '') {
   return a
 }
 const total = (a) => a.items.reduce((sum, i) => sum + (+i.price || 0) * i.qty, 0)
-const save = () => {
-  window.keepFormDraft?.()
+const save = (next = s) => {
+  if (next === s) window.keepFormDraft?.()
   const warning = document.getElementById('storage-warning')
+  if (storageBlocked) {
+    warning.hidden = false
+    warning.innerHTML = t('暂时读不到本机记录，原数据已保留。当前修改不会保存。', 'Local records unavailable. Existing data is untouched. Changes will not be saved.') +
+      btn(t('重新读取', 'Reload'), 'location.reload()')
+    return false
+  }
   try {
-    localStorage.setItem(key, JSON.stringify(s))
+    localStorage.setItem(key, JSON.stringify(next))
     warning.hidden = true
     return true
   } catch {
     warning.hidden = false
-    warning.innerHTML =
-      t(
+    const capture = current().id === 'X03' && current().p.shots?.length
+    warning.innerHTML = capture
+      ? t('菜单还没存好。请保留此页，或缩小照片后重试。', 'Menu not saved. Keep this open or reduce photo size.') +
+        btn(t('缩小照片并保存', 'Reduce and save'), 'cam.reducePhotos()')
+      : t(
         '修改还没保存。请先不要关闭，检查本机存储后重试。',
         'Changes are unsaved. Keep this open and check device storage.',
-      ) + btn(t('重试保存', 'Retry saving'), 'save()')
+      ) + btn(t('重试保存', 'Retry saving'), next === s ? 'save()' : 'journal.retryMeal()')
     return false
   }
 }
@@ -232,6 +258,7 @@ function render(y = scrollY) {
     : ''
   document.body.classList.toggle('exploring', !!s.map && discoveryMap() && !p.state)
   motion.draw(document.querySelector('#app'), html, bar, nav, Number(y) || 0)
+  scanFlow.sync()
   mapSheet.sync()
   if (s.map && discoveryMap()) restoreDeck()
   syncGoogleMap()

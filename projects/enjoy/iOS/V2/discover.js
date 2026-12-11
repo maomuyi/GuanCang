@@ -93,8 +93,7 @@ function venue(a) {
     '<small>' +
     (a.open ? t('营业中', 'Open') : t('休息中', 'Closed')) +
     ' · ' +
-    a.distance +
-    ' km · ' +
+    (locatedCity === s.city ? a.distance + ' km · ' : '') +
     esc(a.area.split(' · ')[s.lang === 'en' ? 1 : 0]) +
     '</small><span class="coverage">' +
     status +
@@ -488,7 +487,7 @@ pages.H01 = (p = {}) => {
     : t('当前范围没有符合条件的门店', 'No places match in this area')) + (hasDiscoveryFilters() ? btn(t('清除筛选和范围', 'Clear filters and area'), 's.filter={};s.bounds=null;s.selected=null;render(0)', 'primary') : '') + line(t('调整城市或筛选', 'Change city or filters'), "go('H02')") + line(t('直接拍菜单', 'Scan a menu'), "go('X03')")
   const search = `<div class="discovery-head">${searchBar()}<div class="rail">${filterChips()}</div></div>`
   const nearby = `<div class="between browse-title">
-    <h1>${t('附近餐厅', 'Nearby')} <small>${list.length}</small></h1>
+    <h1>${locatedCity === s.city ? t('附近餐厅', 'Nearby') : t('探索餐厅', 'Restaurants')} <small>${list.length}</small></h1>
     ${btn(sortLabel + ' ⌄', 'chooseOrder()', 'plain sort-order')}${views}
   </div>`
   const notices =
@@ -537,7 +536,7 @@ function parseRequest(raw) {
     .replace(party?.[0] || '', '')
     .replace(distance?.[0] || '', '')
     .match(
-      /(?:总预算|预算|人均|每人|总共|最多|budget|under|s?\$|sgd)\s*(?:不超过|在|为)?\s*(?:s?\$)?\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:新币|新元|元|sgd|块)/,
+      /(?:总预算|预算|人均|每人|总共|最多|budget|under|s?\$|sgd)\s*(?:不超过|在|为)?\s*(?:s?\$)?\s*(\d+(?:\.\d+)?)\s*(?:新币|新元|元|sgd|块)?|(\d+(?:\.\d+)?)\s*(?:新币|新元|元|sgd|块)/,
     )
   const count = numberWord[party?.[1]] || Number(party?.[1]) || 1
   const amountValue = Number(amount?.[1] || amount?.[2] || 0)

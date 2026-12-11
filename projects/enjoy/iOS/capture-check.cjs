@@ -39,7 +39,7 @@ const { webkit } = require('playwright'),
     assert.doesNotMatch(await p.innerText('main'), /Ignored/)
     await shot('04-result')
     await p.locator('.m-add').first().click()
-    await button('减少 Seafood Laksa')
+    await button('减少 海鲜叻沙')
     assert.equal(await run(() => table().items.length), 0)
     await p.locator('.m-add').first().click()
     const id = await run(() => current().p.store)

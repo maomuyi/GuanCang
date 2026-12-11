@@ -248,7 +248,7 @@ const community = (() => {
         </div>
         <div class="chips">${[['yes',t('想再点','Order again')],['no',t('不再点','Skip next time')]].map(([k,l])=>
           toggle(l,'verdict',k,draft.again===k,'chip')).join('')}</div>
-        <p class="muted">${t('仅发布菜名、门店和你在这里添加的内容。私人手记不会分享。','Only the dish, venue and what you add here are shared. Private notes stay private.')}</p>
+        <p class="muted">${t('短评仅在这台设备的发现页可见，不包含私人手记。','Only visible in Discover on this device. Private notes stay private.')}</p>
       </section>
       <div class="sticky review-dock">
         <button class="plain" onclick="community.discard()">${t('放弃','Discard')}</button>

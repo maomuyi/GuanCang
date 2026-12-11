@@ -33,18 +33,18 @@
     hint.textContent = text
     hint.hidden = !text
   }
-  function start(mode) {
+  function start() {
     input.blur()
     showHint()
     if (!bridge) {
-      if (mode === 'start') showHint(t('语音暂不可用，请打字输入', 'Voice unavailable. Type your request.'))
+      showHint(t('语音暂不可用，请打字输入', 'Voice unavailable. Type your request.'))
       return
     }
     token = uid()
     const id = token
     refresh()
-    bridge.postMessage({action:'speech', mode, token:id}).catch(() => {
-      if (token === id) window.enjoySpeech(id, mode === 'wake' ? 'idle' : 'unavailable')
+    bridge.postMessage({action:'speech', mode:'start', token:id}).catch(() => {
+      if (token === id) window.enjoySpeech(id, 'unavailable')
     })
   }
   window.enjoySpeech = (id, state, text = '') => {
@@ -85,7 +85,7 @@
         const open = document.createElement('button')
         open.className = 'ai-place'
         open.innerHTML = pic(place.img) + '<span><b>' + esc(name(place)) + '</b><small>' +
-          esc(place.distance) + ' km · ' + esc(averagePrice(place)) +
+          (locatedCity === s.city ? esc(place.distance) + ' km · ' : '') + esc(averagePrice(place)) +
           ' · ' + (place.open ? t('营业中', 'Open') : t('休息中', 'Closed')) + '</small></span>' + icon('next')
         open.onclick = () => go('D01', {store:place.id, criteria})
         card.append(open)
@@ -101,19 +101,31 @@
     log.scrollTop = log.scrollHeight
   }
 
-  function scan() {
+  function captureTarget(venue) {
+    const a = table(target.value)
+    if (venue && venue.id !== a?.store) return {store:venue.id}
+    return a ? {store:store(a.store)?.publicId || a.store, originalTable:a.id} : {}
+  }
+  function scan(venue) {
     stop()
     input.blur()
-    find('input[type=file]').click()
+    const file = find('input[type=file]')
+    file.captureTarget = captureTarget(venue)
+    file.click()
   }
 
   function submit(raw) {
     stop()
     const q = raw.trim()
     if (!q) return
+    const normalize = text => text.toLowerCase().replace(/[\s·]/g, '')
+    const query = normalize(q)
     const named = stores().filter(place => [place.name, place.en].some(label =>
-      label && q.toLowerCase().includes(label.toLowerCase())))
-    const venue = named.sort((a, b) => name(b).length - name(a).length)[0]
+      label && normalize(label) && query.includes(normalize(label))))
+    const brands = sampleStores.filter(place => [place.name, place.en].some(label =>
+      label && query.includes(normalize(label.split(' · ')[0]))))
+    const venue = named.sort((a, b) => name(b).length - name(a).length)[0] ||
+      (brands.length === 1 ? brands[0] : undefined)
     const selected = table(target.value)
     const a = venue && selected?.store !== venue.id ? null : selected
     function startTable(destination) {
@@ -128,7 +140,7 @@
     refresh()
     if (/拍菜单|扫菜单|识别菜单|菜单照片|scan (the |a )?menu/i.test(q)) {
       // Only a direct user gesture may open the system photo picker.
-      return navigator.userActivation?.isActive ? scan() : go('X03')
+      return navigator.userActivation?.isActive ? scan(venue) : go('X03', captureTarget(venue))
     }
     if (/多人点|一起点|轮流点|一起选菜|大家点|group (order|dining)|order together/i.test(q)) {
       return canManageTable(a) ? go('C01', {table:a.id}) : startTable('C01')
@@ -144,11 +156,11 @@
       return go('X05', {table:a?.id, raw:q.replace(/^(帮我)?(翻译|问店员|translate)[：:，, ]*/i,'')})
     }
     if (/帮我点菜|帮我点|帮我配菜|plan a meal/i.test(q)) {
-      if (a) return go('T02', {table:a.id})
+      if (a) return go('T02', {table:a.id, request:parseRequest(q)})
       return startTable('T02')
     }
     const entries = threads.get(target.value) || []
-    entries.push(diningAnswer(q, a))
+    entries.push(diningAnswer(q, a, venue, !!selected?.guestView))
     threads.set(target.value, entries)
     displayThread()
   }
@@ -184,10 +196,9 @@
     const tables = activeTables()
     const recent = recentTables()[0]
     const examples = [
-      recent
-        ? ['star', t('帮我记下这顿饭', 'Log this meal')]
-        : ['food', t('我想开始点菜', 'Start an order')],
-      ['people', t('和朋友一起点菜', 'Order together')],
+      recent ? ['food', t('继续点菜', 'Resume order')] : ['food', t('开始点菜', 'Start an order')],
+      ['people', t('一起点菜', 'Order together')],
+      ['star', t('记一顿', 'Log a meal')],
     ]
     assistant.setAttribute('aria-label', t('AI 助手', 'AI assistant'))
     assistant.innerHTML = `
@@ -219,11 +230,11 @@
     hint = find('.ai-hint')
     viewport = window.visualViewport
     find('.ai-close').onclick = () => assistant.close()
-    find('.ai-photo').onclick = scan
+    find('.ai-photo').onclick = () => scan()
     find('input[type=file]').onchange = e => {
       const fileInput = e.target
       if (!fileInput.files.length || !assistant.open) return
-      go('X03')
+      go('X03', fileInput.captureTarget || {})
       cam.add(fileInput)
     }
     find('form').onsubmit = e => { e.preventDefault(); submit(input.value) }
@@ -232,7 +243,7 @@
     }
     target.onfocus = stop
     target.onchange = displayThread
-    mic.onclick = () => token ? stop() : start('start')
+    mic.onclick = () => token ? stop() : start()
     input.onfocus = () => { stop(); showHint() }
     input.oninput = refresh
     refresh()
@@ -241,6 +252,5 @@
     viewport?.addEventListener('resize', fit)
     viewport?.addEventListener('scroll', fit)
     fit()
-    start('wake')
   }
 })()
