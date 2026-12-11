@@ -3,11 +3,11 @@ on:
   push:
     branches: [main]
     paths:
-      - 'H5/**'
+      - 'projects/guancang/H5/**'
       - '.github/workflows/h5-pages.yml'
   pull_request:
     paths:
-      - 'H5/**'
+      - 'projects/guancang/H5/**'
       - '.github/workflows/h5-pages.yml'
   workflow_dispatch:
 
@@ -22,11 +22,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: H5
+          sparse-checkout: projects/guancang/H5
       - name: Check scripts and prepare public files
+        working-directory: projects/guancang
         run: |
           set -eu
-          for file in H5/{app,data,sw}.js H5/tools/*.cjs; do node --check "$file"; done
+          for file in H5/*.js H5/tools/*.cjs; do node --check "$file"; done
           python3 H5/tools/build_site.py "$RUNNER_TEMP/site" "$GITHUB_SHA"
       - name: Check the mobile entry page
         run: |
@@ -65,7 +66,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           web_tree() {
-            gh api "repos/$GITHUB_REPOSITORY/git/trees/$1" --jq '.tree[] | select(.path == "H5") | .sha'
+            gh api "repos/$GITHUB_REPOSITORY/contents/projects/guancang?ref=$1" --jq '.[] | select(.type == "dir" and .name == "H5") | .sha'
           }
           built=$(web_tree "$GITHUB_SHA")
           current=$(web_tree main)

@@ -11,10 +11,10 @@ build/
 .env
 .env.*
 *.zip
-/历史预览/
-/观仓·汇报/
-/index.html
-/观仓方案.md
+/projects/guancang/历史预览/
+/projects/guancang/观仓·汇报/
+/projects/guancang/index.html
+/projects/guancang/观仓方案.md
 
 # Local signing, private configuration and personal exports
 *.p8
@@ -28,5 +28,5 @@ Imports.json
 
 # H5 tooling
 __pycache__/
-/H5/node_modules/
-/dist/
+dist/
+node_modules/

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f3f3f3" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <title>观市 Beta</title>
+    <meta name="apple-mobile-web-app-title" content="观市 Beta" />
+    <link rel="icon" href="logo.svg" />
+    <link rel="apple-touch-icon" href="icon.png" />
+    <link rel="manifest" href="app.webmanifest" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <dialog id="sheet"></dialog>
+    <div id="toast" role="status"></div>
+    <button id="launch" aria-label="跳过开屏">
+      <img src="logo.svg" width="78" height="78" alt="" /><strong>观市</strong>
+    </button>
+    <script src="data.js"></script>
+    <script src="execution-replay.js"></script>
+    <script src="execution-btc-close.js"></script>
+    <script src="execution.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
