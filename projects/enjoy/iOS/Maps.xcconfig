@@ -1,0 +1,2 @@
+// Optional, local only. Restrict this key to the iOS bundle and Maps SDK for iOS.
+#include? "Maps.local.xcconfig"

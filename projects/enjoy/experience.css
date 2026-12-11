@@ -1,0 +1,2108 @@
+body {
+  background: #f8f8f7;
+  padding-bottom: calc(114px + env(safe-area-inset-bottom));
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  transition:
+    background 0.16s,
+    transform 0.16s;
+}
+button:active {
+  transform: scale(0.97);
+}
+button:focus-visible {
+  outline: 3px solid #2447d0;
+  outline-offset: 2px;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog {
+  overscroll-behavior: contain;
+  border-radius: 24px;
+  max-height: 90dvh;
+}
+nav {
+  z-index: 4;
+}
+nav button {
+  background: transparent;
+}
+nav .blue,
+.blue {
+  border-radius: 24px;
+}
+nav [aria-current="page"] {
+  color: #2447d0;
+}
+body:has(.restaurant) header,
+body:has(.restaurant) nav {
+  display: none;
+}
+.restaurant {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  flex-wrap: wrap;
+}
+.restaurant button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  font-weight: 600;
+}
+.tableHead {
+  margin: 10px 0;
+}
+.tableHead h1 {
+  margin: 0;
+  font-size: 30px;
+}
+.tableHead select {
+  width: auto;
+  margin: 0;
+  border-radius: 24px;
+}
+.tabs {
+  display: flex;
+  gap: 22px;
+  padding: 0;
+  border-bottom: 1px solid #ddd;
+  position: sticky;
+  top: 0;
+  background: #f8f8f7;
+  z-index: 2;
+}
+.tabs button {
+  border: none;
+  background: none;
+  padding: 10px 0;
+  border-radius: 0;
+  color: #616161;
+}
+.tabs .active {
+  color: #151515;
+  font-weight: 700;
+  border-bottom: 3px solid #2447d0;
+}
+.course {
+  padding: 14px;
+  margin: 12px 0;
+  background: var(--surface);
+  border: 0;
+  border-radius: 16px;
+  scroll-margin-top: 60px;
+}
+.food {
+  display: grid;
+  grid-template-columns: clamp(74px, 22vw, 104px) 1fr;
+  gap: 15px;
+  width: 100%;
+  text-align: left;
+  align-items: start;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.food img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.food b {
+  display: block;
+  font-size: 18px;
+}
+.food small {
+  display: block;
+  margin: 1px 0 5px;
+  line-height: 1.45;
+}
+.food em {
+  font-style: normal;
+  font-size: 14px;
+  color: #454545;
+}
+.food .price {
+  font-weight: 650;
+  margin-top: 6px;
+}
+.ops {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.ops small {
+  margin-right: auto;
+}
+.ops button,
+.filters button {
+  font-size: 14px;
+  border-radius: 24px;
+  background: transparent;
+  padding: 8px 13px;
+  margin: 0;
+}
+.ops .chosen,
+.filters .chosen {
+  background: #151515;
+  color: white;
+}
+.tray {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(570px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+  background: white;
+  box-shadow: 0 -6px 30px #0001;
+  z-index: 3;
+}
+.tray small {
+  display: block;
+}
+.tray button {
+  font-size: 14px;
+  padding: 13px 16px;
+}
+.notice {
+  background: var(--soft);
+  padding: 14px;
+  border-radius: 15px;
+  margin: 14px 0;
+}
+.notice button {
+  margin-top: 8px;
+  color: #2447d0;
+}
+.filters {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.detailPhoto {
+  width: 100%;
+  aspect-ratio: 1.5;
+  object-fit: cover;
+  border-radius: 16px;
+  margin-top: 14px;
+}
+.atlas {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background: #202020;
+  color: white;
+  border-radius: 24px;
+  padding: 22px 20px 16px;
+  margin: 18px 0 24px;
+}
+.atlas small {
+  color: #dedede;
+}
+.atlas h2 {
+  font-size: 26px;
+  margin: 2px 0;
+}
+.atlas .eyebrow {
+  font: 11px system-ui;
+  letter-spacing: 3px;
+}
+.orbit {
+  position: relative;
+  height: 230px;
+  margin: 18px 0;
+  background: #282c36;
+  border-radius: 16px;
+}
+.orbit svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.point {
+  position: absolute;
+  transform: translate(-50%, -10px);
+  border: 0;
+  background: none;
+  color: white;
+  padding: 0;
+  line-height: 1.4;
+  font-size: 13px;
+  text-shadow: 0 1px 4px #151515;
+}
+.point:active {
+  transform: translate(-50%, -10px);
+}
+.point i {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 0 auto 6px;
+  border-radius: 50%;
+  border: 2px solid white;
+  background: #2447d0;
+}
+.point[aria-pressed="true"] i {
+  outline: 2px solid white;
+  outline-offset: 4px;
+}
+.point[aria-pressed="true"] {
+  font-weight: 750;
+}
+.point small {
+  display: block;
+  font-size: 11px;
+}
+.emptySky {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  padding: 20px;
+}
+.emptySky b {
+  font-size: 20px;
+}
+.emptySky p {
+  color: #dedede;
+  font-size: 14px;
+}
+.stats {
+  display: flex;
+  gap: 24px;
+  border-top: 1px solid #ffffff30;
+  padding-top: 14px;
+}
+.stats b {
+  font-size: 23px;
+  margin-right: 5px;
+}
+.memory {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: white;
+  overflow: hidden;
+  border-radius: 20px;
+  margin: 17px 0 24px;
+  box-shadow: 0 3px 15px #00000008;
+}
+.memory img {
+  display: block;
+  width: 100%;
+  height: 184px;
+  object-fit: cover;
+}
+.memory div {
+  padding: 18px;
+}
+.memory h2 {
+  margin: 5px 0;
+}
+.memory p {
+  overflow-wrap: anywhere;
+}
+.memory strong {
+  font-size: 14px;
+}
+@media (max-width: 380px) {
+  .restaurant {
+    margin-inline: -14px;
+  }
+  .tray {
+    padding-inline: 12px;
+  }
+  .tray button {
+    padding-inline: 10px;
+  }
+  .ops {
+    gap: 4px;
+  }
+  .ops button {
+    padding-inline: 10px;
+  }
+  .point {
+    font-size: 12px;
+  }
+}
+.tabs .exitMenu {
+  margin-left: auto;
+  font-size: 13px;
+}
+.tabs + .row {
+  margin-top: 12px;
+}
+@media (max-width: 355px) {
+  .tabs {
+    gap: 12px;
+  }
+  .point {
+    white-space: nowrap;
+  }
+  .tray {
+    flex-wrap: wrap;
+  }
+}
+.preferences,
+.pair {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 15px 0;
+}
+.preferences button {
+  border-radius: 24px;
+  background: transparent;
+  padding-inline: 15px;
+}
+.preferences {
+  flex-wrap: wrap;
+}
+.pair label {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.pair input,
+.pair select {
+  height: 49px;
+  margin-bottom: 0;
+}
+dialog label {
+  font-size: 14px;
+  font-weight: 600;
+}
+dialog input,
+dialog select,
+dialog textarea {
+  font-size: 16px;
+  font-weight: 400;
+}
+dialog .dismiss {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-radius: 24px;
+  padding: 7px 16px;
+}
+dialog .apply,
+.journal [type="submit"],
+#copyMeal {
+  width: 100%;
+  margin-top: 14px;
+}
+dialog .apply,
+.journal [type="submit"] {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 0 0 7px white;
+}
+.fine,
+dialog output {
+  font-size: 14px;
+  color: #565b62;
+}
+dialog output {
+  display: block;
+  margin-top: 10px;
+}
+.journal .returnVisit {
+  padding: 12px 0;
+}
+.journal input[type="checkbox"],
+#withNote {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  accent-color: #2447d0;
+}
+#toast:not(:empty) {
+  position: fixed;
+  bottom: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #151515;
+  color: white;
+  border-radius: 24px;
+  padding: 12px 20px;
+  z-index: 10;
+  pointer-events: none;
+}
+@media (max-width: 370px) {
+  .preferences button {
+    padding-inline: 9px;
+    font-size: 14px;
+  }
+}
+dialog[open]:has(.conditions) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
+}
+.conditions {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px 5px 12px;
+  margin: 0 -5px;
+  scroll-padding: 14px;
+}
+.conditions textarea {
+  resize: vertical;
+}
+.conditions h2 {
+  margin-top: 12px;
+}
+dialog:has(.conditions) .dismiss {
+  align-self: flex-start;
+}
+dialog:has(.conditions) .apply {
+  position: static;
+  flex: none;
+}
+#toast button {
+  margin-left: 12px;
+  border: none;
+  color: white;
+  background: transparent;
+  text-decoration: underline;
+  pointer-events: auto;
+}
+
+.tabs .exitMenu {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--fast) var(--ease),
+    visibility var(--fast);
+}
+.showReturn .tabs .exitMenu {
+  opacity: 1;
+  visibility: visible;
+}
+.actions,
+.quantity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.actions a,
+.atlas a,
+dialog a {
+  color: var(--accent);
+  padding: 10px 4px;
+}
+.atlas a {
+  color: white;
+}
+.atlas p button {
+  max-width: 75%;
+  overflow-wrap: anywhere;
+}
+.place {
+  display: block;
+  text-align: left;
+  width: 100%;
+  margin: 10px 0;
+}
+.place small {
+  display: block;
+}
+.quantity button {
+  min-width: 44px;
+}
+.quantity b {
+  font-variant-numeric: tabular-nums;
+}
+.ticket section b {
+  font-size: 22px;
+}
+.ticket section {
+  overflow-wrap: anywhere;
+}
+fieldset {
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  margin: 14px 0;
+  min-width: 0;
+}
+.previous {
+  padding: 12px 0;
+}
+.previous summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.food:has(.noPhoto) {
+  grid-template-columns: 1fr;
+}
+.noPhoto {
+  display: none;
+}
+.vote {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.vote input {
+  width: 20px;
+  height: 20px;
+}
+.place small {
+  margin-top: 4px;
+}
+.ticket {
+  overflow-wrap: anywhere;
+}
+.actions button,
+.actions a {
+  font-size: 14px;
+}
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.quantity {
+  justify-content: flex-end;
+}
+.quantity button {
+  padding: 6px;
+}
+.course:has(.quantity) .ops {
+  margin-top: 0;
+}
+.atlas p button {
+  color: #fff;
+  background: #30343b;
+  border: 1px solid #60646e;
+  text-align: left;
+}
+.atlas p button[aria-pressed="true"] {
+  border-color: #fff;
+  background: #2447d0;
+}
+#matches > a {
+  display: block;
+  margin: 8px 0 16px;
+  color: var(--accent);
+}
+#personalList:empty {
+  display: none;
+}
+.ticket .row {
+  flex-wrap: nowrap;
+}
+.ticket .row > b {
+  white-space: nowrap;
+}
+
+/* Restaurant photography and the branch details form one header. */
+main:has(.restaurant) {
+  --gutter: 18px;
+  margin: -22px -21px 0;
+  padding: 0 var(--gutter);
+}
+main .restaurant {
+  display: block;
+  position: relative;
+  margin: 0 calc(-1 * var(--gutter));
+  background: var(--soft);
+  padding-top: 12px;
+}
+main .restaurant.hasCover {
+  padding-top: 0;
+}
+.restaurant .backShop {
+  position: relative;
+  z-index: 1;
+  margin-left: 14px;
+  padding: 0 14px;
+  min-height: 36px;
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+}
+.hasCover .backShop {
+  position: absolute;
+  top: 14px;
+  left: 0;
+  background: #151515b8;
+  color: white;
+}
+.plating {
+  height: clamp(164px, 46vw, 230px);
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  background: var(--surface);
+}
+.plating:has(button:nth-child(2)) {
+  grid-template-columns: 2fr 1fr;
+}
+.plating button {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 0;
+  margin: 0;
+  display: block;
+}
+.plating button:first-child,
+.plating button:nth-child(2):last-child {
+  grid-row: 1/3;
+}
+.plating img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.restaurant .credit {
+  position: absolute;
+  right: 12px;
+  top: calc(clamp(164px, 46vw, 230px) - 52px);
+  background: #101010b0;
+  color: white;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  pointer-events: none;
+}
+.shopInfo {
+  background: var(--surface);
+  padding: 15px var(--gutter) 12px;
+  position: relative;
+  margin-top: 10px;
+  border-radius: 20px 20px 0 0;
+  overflow-wrap: anywhere;
+}
+.hasCover .shopInfo {
+  margin-top: -18px;
+}
+.shopInfo .tableHead {
+  margin: 0 0 3px;
+}
+.shopInfo h1 {
+  font-size: 26px;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+.shopInfo select {
+  flex: none;
+  font-size: 14px;
+  padding: 5px 10px;
+  min-height: 36px;
+}
+.shopMeta,
+.address,
+.shopInfo p {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.shopMeta {
+  font-weight: 600;
+}
+.address {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--quiet);
+  margin-top: 6px;
+}
+.address svg {
+  flex: none;
+}
+.shopInfo p {
+  margin: 6px 0 0;
+  color: var(--quiet);
+}
+.shopInfo .actions {
+  margin: 11px 0 0;
+  gap: 7px;
+}
+.shopInfo .actions :is(button, a) {
+  background: var(--soft);
+  color: var(--ink);
+  border: 0;
+  border-radius: 20px;
+  font-size: 13px;
+  min-height: 36px;
+  padding: 7px 14px;
+  margin: 0;
+}
+.shopInfo .actions [aria-pressed="true"] {
+  color: var(--accent);
+}
+main:has(.restaurant) > .previous {
+  padding: 10px 0;
+  font-size: 14px;
+}
+main:has(.restaurant) .tabs {
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 0 var(--gutter);
+  background: var(--surface);
+  gap: 24px;
+}
+.menuHint {
+  min-height: 38px;
+}
+.menuHint button {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
+  padding: 4px;
+  margin: 0;
+  min-height: 36px;
+}
+.items {
+  min-width: 0;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.ordered .items {
+  border-radius: 16px;
+  padding: 0 14px;
+}
+.items .course {
+  margin: 0;
+  padding: 16px 0 10px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--edge);
+  background: none;
+  position: relative;
+}
+.items .course:last-child {
+  border: 0;
+}
+
+.items .food:has(.noPhoto) {
+  grid-template-columns: 1fr;
+}
+.items .food img {
+  border-radius: 10px;
+}
+.items .food b {
+  font-size: 17px;
+  line-height: 1.35;
+}
+.items .food small,
+.items .food em {
+  font-size: 13px;
+  color: var(--quiet);
+  line-height: 1.42;
+}
+.items .food em {
+  display: block;
+}
+.items .price {
+  display: block;
+  font-size: 19px;
+  line-height: 34px;
+}
+.items .quantity button {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  border-radius: 50%;
+  padding: 0;
+  margin: 0;
+}
+.items .quantity button:last-child {
+  background: #2447d0;
+  color: white;
+  border-color: #2447d0;
+}
+.items .quantity b {
+  min-width: 36px;
+  font-size: 13px;
+}
+.items .ops {
+  clear: both;
+  gap: 3px;
+}
+.items .ops button {
+  font-size: 13px;
+  padding: 6px 10px;
+  min-height: 36px;
+}
+.ordered .ops button {
+  border: 0;
+  color: var(--quiet);
+}
+.ordered .ops button[aria-pressed="true"] {
+  color: var(--accent);
+  font-weight: 650;
+}
+.menuGrid {
+  display: grid;
+  grid-template-columns: clamp(70px, 20vw, 96px) minmax(0, 1fr);
+  align-items: start;
+  margin: 0 calc(-1 * var(--gutter));
+  background: var(--soft);
+}
+.menuGrid .menuRail {
+  position: sticky;
+  top: 50px;
+  margin: 0;
+  display: grid;
+  gap: 0;
+  max-height: calc(100dvh - 165px);
+  overflow: auto;
+}
+.menuRail button {
+  border: 0;
+  border-radius: 0;
+  min-height: 52px;
+  padding: 10px 4px;
+  color: var(--quiet);
+}
+.menuRail button.chosen {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: inset 3px 0 var(--accent);
+  font-weight: bold;
+}
+.menuGrid .items {
+  padding: 0 13px;
+  min-height: 54vh;
+}
+main:has(.restaurant) .tray {
+  padding: 11px 18px calc(11px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--edge);
+}
+.tray b {
+  font-size: 18px;
+}
+.tray .blue {
+  border-radius: 26px;
+  min-height: 46px;
+}
+dialog:has(.dishSheet) {
+  width: min(100%, 570px);
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  margin: auto auto 0;
+  border-radius: 24px 24px 0 0;
+  overflow: auto;
+}
+dialog:has(.dishSheet) .dismiss {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  z-index: 1;
+  background: #171717bd;
+  color: white;
+  border: 0;
+  border-radius: 24px;
+  padding: 6px 14px;
+  min-height: 36px;
+}
+.dishSheet .detailPhoto {
+  display: block;
+  width: 100%;
+  height: min(38dvh, 340px);
+  object-fit: cover;
+  border-radius: 0;
+  margin: 0;
+}
+.dishBody {
+  padding: 22px;
+  overflow-wrap: anywhere;
+}
+.dishBody > small:first-child {
+  display: block;
+  padding-right: 68px;
+}
+.dishBody h2 {
+  font-size: 26px;
+  line-height: 1.25;
+  margin: 9px 0 4px;
+}
+.dishBody .editDish {
+  display: block;
+  margin: 18px 0 4px;
+}
+.dishFoot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 22px calc(12px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--edge);
+}
+.dishFoot strong {
+  font-size: 23px;
+}
+.dishFoot button {
+  margin: 0;
+  border-radius: 28px;
+}
+@media (max-width: 365px) {
+  main:has(.restaurant) {
+    --gutter: 13px;
+  }
+  .items .food b {
+    font-size: 16px;
+  }
+  .menuGrid .items {
+    padding: 0 10px;
+  }
+}
+.items .course {
+  --thumb: clamp(86px, 26vw, 120px);
+  --space: 13px;
+  min-height: calc(var(--thumb) + 28px);
+}
+.menuGrid .course {
+  --thumb: clamp(72px, 21vw, 98px);
+  --space: 11px;
+  padding-bottom: 16px;
+}
+.items .food:not(:has(.noPhoto)) {
+  display: block;
+  padding-left: calc(var(--thumb) + var(--space));
+  position: relative;
+}
+.items .food img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--thumb);
+  height: var(--thumb);
+}
+.priceLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+.course:has(.food img) .priceLine {
+  margin-left: calc(var(--thumb) + var(--space));
+}
+.items .priceLine .price {
+  color: var(--ink);
+  margin: 0;
+  padding: 0;
+}
+.items .priceLine .quantity {
+  margin: 0 0 0 auto;
+  gap: 0;
+}
+.items .priceLine .quantity button {
+  min-width: 36px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  font-size: 20px;
+  line-height: 1;
+}
+.menuGrid .quantity b {
+  min-width: 25px;
+  text-align: center;
+}
+.items .course:has(.quantity) .ops {
+  margin-top: 9px;
+  border-top: 0;
+}
+.menuGrid .items .food em {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.menuGrid .items .food:has(.noPhoto) em {
+  display: block;
+}
+.items .food {
+  overflow: visible;
+}
+.plating button:focus-visible {
+  outline-offset: -4px;
+}
+body:has(main .restaurant) {
+  padding-inline: 0;
+}
+main:has(.restaurant) {
+  margin-inline: 0;
+}
+
+/* Keep extended planning controls behind short entry points. */
+.decision,
+.chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 12px 0;
+}
+.decision button,
+.chips label {
+  margin: 0;
+  border-radius: 22px;
+  font-size: 14px;
+  padding: 9px 13px;
+}
+.decision button {
+  flex: 1 0 auto;
+  padding-inline: 10px;
+}
+.proposal {
+  padding: 16px 0;
+  border-top: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+.proposal h3 {
+  margin: 4px 0;
+}
+.proposal small,
+.bill small {
+  display: block;
+}
+.chips label {
+  border: 1px solid var(--edge);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.chips label:has(:checked) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.chips input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.bill pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#originals img {
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+#originals details {
+  padding: 10px 0;
+}
+#memoriesList,
+.proposal,
+.ticket {
+  overflow-wrap: anywhere;
+}
+.planPhotos {
+  display: flex;
+  gap: 3px;
+  overflow: hidden;
+  border-radius: 12px;
+  margin-bottom: 6px;
+}
+.planPhotos img {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  height: 96px;
+  object-fit: cover;
+}
+.proposal p {
+  margin: 8px 0;
+  font-size: 15px;
+}
+.proposal .blue {
+  width: 100%;
+}
+#sgList .place {
+  overflow-wrap: anywhere;
+}
+#sgList a {
+  display: inline;
+  padding: 0;
+  border: none;
+}
+#sgSave {
+  display: block;
+  margin: 16px 0;
+}
+#visitDay {
+  min-width: 0;
+  width: 100%;
+}
+#sgDay {
+  display: block;
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  appearance: none;
+}
+#sgList .place:has(img) {
+  position: relative;
+  display: block;
+  min-height: 112px;
+  padding-left: 102px;
+  text-align: left;
+}
+#sgList .place img {
+  position: absolute;
+  left: 10px;
+  top: 14px;
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+#sgList .place img + small {
+  position: absolute;
+  left: 14px;
+  top: 63px;
+  color: white;
+  background: #181818c9;
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 11px;
+}
+.menuSource,
+.evidence {
+  margin-top: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.menuSource small,
+.evidence small {
+  display: block;
+  line-height: 1.55;
+  margin: 5px 0;
+}
+.menuSource a,
+.evidence a {
+  color: var(--accent);
+  display: inline-block;
+  padding: 8px 0;
+  margin-right: 12px;
+  text-decoration: underline;
+}
+.menuSource button {
+  background: var(--soft);
+  color: var(--ink);
+  padding: 8px 14px;
+  border-radius: 22px;
+  min-height: 38px;
+}
+#priceSheet button {
+  position: sticky;
+  bottom: 0;
+  width: 100%;
+}
+.menuSource summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.shopInfo .menuSource {
+  margin: 0;
+  padding: 9px 0 0;
+  border: 0;
+}
+.artCredit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.artCredit img {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+#priceSheet .matchedPrice input {
+  border: 2px solid var(--accent);
+}
+#priceSheet [data-match] {
+  position: static;
+}
+#sgList small button {
+  font-size: 12px;
+  border: 0;
+  color: var(--accent);
+  background: transparent;
+  padding: 0 4px;
+}
+.shortcuts,
+.discover,
+.findBar,
+.sourceTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.shortcuts button,
+.preferences button,
+.sourceTools button {
+  background: none;
+  border: 0;
+  padding: 6px 8px;
+  font-size: 14px;
+}
+body:has(.atlas) .shortcuts,
+.credit:empty,
+.shopInfo p:empty,
+.dishBody p:empty {
+  display: none;
+}
+.findBar input[type="search"] {
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+.findBar {
+  margin: 16px 0 12px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+.findBar button {
+  background: none;
+  border: 0;
+  white-space: nowrap;
+  color: var(--accent);
+}
+.discover button {
+  flex: 1;
+  padding: 10px 4px;
+  border-radius: 24px;
+  font-size: 15px;
+}
+.preferences {
+  margin: 3px 0 10px;
+  gap: 2px;
+  justify-content: space-between;
+}
+.shopInfo .sourceTools {
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.shopInfo .sourceTools > button {
+  padding-left: 0;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.shopInfo .menuSource {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.menuSource summary,
+.evidence summary {
+  color: var(--quiet);
+  font-size: 14px;
+  cursor: pointer;
+}
+.evidence {
+  border: 0;
+  padding: 0;
+  margin: 10px 0;
+}
+.evidence small {
+  display: block;
+}
+.dishBody:has(> h2:first-child) h2 {
+  padding-right: 60px;
+}
+.dishBody .editDish {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  padding: 0;
+  margin: 6px 0;
+}
+.items .photoTag {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  font-size: 10px;
+  line-height: 18px;
+  background: #151515b8;
+  color: white;
+  border-radius: 5px;
+  padding: 0 5px;
+  pointer-events: none;
+}
+.ordered .ops {
+  justify-content: flex-end;
+}
+.ordered .ops button[aria-pressed="true"] {
+  background: var(--soft);
+}
+.menuHint {
+  text-align: right;
+}
+.items .course:has(.food img) .priceLine {
+  min-height: 38px;
+}
+.ordered .course:has(.food img) .food {
+  min-height: calc(var(--thumb) - 46px);
+}
+main:has(.restaurant) > .tabs + .decision {
+  margin: 10px 0;
+}
+@media (max-width: 365px) {
+  .preferences button {
+    padding-inline: 4px;
+  }
+}
+.address time {
+  margin-left: auto;
+  padding-left: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.tableActions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+.tableActions button:first-child {
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  padding-inline: 6px;
+}
+.tray:has(.tableActions) > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 365px) {
+  main:has(.restaurant) .tray {
+    padding-inline: 10px;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .tableActions {
+    gap: 0;
+  }
+  .tableActions button {
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+  .tray b {
+    font-size: 15px;
+  }
+}
+.address time {
+  flex: none;
+  white-space: nowrap;
+}
+.shopInfo .tableHead {
+  flex-wrap: nowrap;
+}
+.shopInfo .tableHead h1 {
+  min-width: 0;
+}
+@media (max-width: 380px) {
+  main .restaurant.hasCover,
+  main .restaurant:not(.hasCover) {
+    margin-inline: calc(-1 * var(--gutter));
+  }
+  .shopInfo .actions {
+    gap: 5px;
+  }
+  .shopInfo .actions :is(button, a) {
+    padding-inline: 10px;
+  }
+  .shopInfo .tableHead h1 {
+    font-size: 22px;
+  }
+}
+
+/* One discovery surface for saved places, branch menus and nearby results. */
+body:has(.atlas) #locationPicker {
+  display: none;
+}
+header:has(#locationPicker) {
+  gap: 10px;
+}
+header:has(#locationPicker) img {
+  width: 40px;
+  border-radius: 10px;
+}
+#locationPicker {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-weight: 650;
+  max-width: 46%;
+  overflow-wrap: anywhere;
+}
+#locationPicker svg {
+  flex: none;
+}
+header .shortcuts {
+  margin-left: auto;
+  gap: 0;
+}
+header .shortcuts button {
+  padding: 5px;
+  font-size: 13px;
+}
+.searchTools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 19px 0 4px;
+}
+.searchTools .findBar {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+.searchTools > .blue {
+  white-space: nowrap;
+  padding: 11px 17px;
+}
+.feedTabs {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin: 4px 0 14px;
+  border-bottom: 1px solid var(--edge);
+}
+.feedTabs button {
+  background: none;
+  border: 0;
+  padding: 8px 0;
+  border-radius: 0;
+  color: var(--quiet);
+}
+.feedTabs button[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--ink);
+  box-shadow: inset 0 -3px var(--accent);
+}
+#sgLive {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--accent);
+}
+#centreTools:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#centreTools label {
+  font-size: 13px;
+}
+.restaurantGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 14px;
+  margin: 14px 0 24px;
+}
+#sgList .restaurantGrid .card.place {
+  display: block;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  align-self: start;
+  overflow: visible;
+  border-radius: 0;
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+#sgList .restaurantGrid .place img {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.18;
+  object-fit: cover;
+  border-radius: 14px;
+  margin: 0 0 9px;
+}
+#sgList .restaurantGrid .place img + small {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  margin: 0;
+  padding: 1px 6px;
+  font-size: 10px;
+}
+.restaurantGrid b {
+  font-size: 16px;
+  line-height: 1.25;
+  display: block;
+}
+.restaurantGrid small {
+  display: block;
+  line-height: 1.4;
+}
+#sgList > button,
+.addBranch,
+#list + button {
+  font-size: 14px;
+  color: var(--quiet);
+  background: none;
+  border: 0;
+}
+#mapResults:not(:empty) {
+  max-height: 42vh;
+  overflow: auto;
+  margin-bottom: 12px;
+}
+@media (max-width: 365px) {
+  header:has(#locationPicker) {
+    gap: 5px;
+  }
+  header .shortcuts button {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  #locationPicker {
+    font-size: 14px;
+  }
+  .restaurantGrid {
+    gap: 16px 10px;
+  }
+}
+
+/* Two compact lines, with a full-size touch target around each small control. */
+.ordered .items {
+  padding: 0 12px;
+}
+.ordered .items .orderRow {
+  --thumb: 62px;
+  --space: 11px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 4px;
+  padding: 7px 0;
+  min-height: 82px;
+}
+.ordered .orderRow .food,
+.ordered .orderRow .food:has(.noPhoto) {
+  grid-column: 1;
+  grid-row: 1;
+  display: block;
+  position: static;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+}
+.ordered .orderRow .food:not(:has(.noPhoto)) {
+  position: static;
+  padding-left: calc(var(--thumb) + var(--space));
+  min-height: 0;
+}
+.ordered .orderRow .food img {
+  top: 12px;
+  border-radius: 10px;
+}
+.ordered .orderRow .food .photoTag {
+  top: 15px;
+  left: 3px;
+  font-size: 9px;
+  line-height: 14px;
+}
+.ordered .orderRow .food b {
+  font-size: 16px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.ordered .orderRow .food small,
+.ordered .orderRow .food em {
+  display: inline;
+  font-size: 12px;
+  line-height: 1.2;
+  margin: 0;
+}
+.ordered .orderRow .food small + em:before {
+  content: " · ";
+}
+.ordered .items .orderRow .ops {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  gap: 0;
+  border: 0;
+  padding: 0;
+  align-self: start;
+  flex-wrap: nowrap;
+}
+.ordered .orderRow .ops button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.orderRow .ops svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ordered .orderRow .ops button[aria-pressed="true"] {
+  color: var(--accent);
+}
+.ordered .items .orderRow .priceLine {
+  grid-column: 1/-1;
+  grid-row: 2;
+  min-height: 36px;
+  margin-top: 0;
+}
+.ordered .orderRow .priceLine .price {
+  font-size: 17px;
+  line-height: 1.2;
+}
+.ordered .orderRow .priceLine .quantity b {
+  min-width: 22px;
+  font-size: 14px;
+  text-align: center;
+}
+.ordered .orderRow .priceLine .quantity button {
+  border: none;
+  background: radial-gradient(circle, var(--soft) 13px, transparent 14px);
+  font-size: 18px;
+  min-width: 38px;
+  min-height: 38px;
+}
+.ordered .orderRow .priceLine .quantity button:last-child {
+  background: radial-gradient(circle, #2447d0 13px, transparent 14px);
+  color: white;
+}
+.ordered .orderRow .food > span:last-child {
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+.ordered .orderRow .food b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ordered .orderRow .food .photoTag {
+  top: 15px;
+}
+.ordered .orderRow .food small,
+.ordered .orderRow .food em {
+  font-size: 12px;
+}
+.ordered .items .orderRow .ops {
+  margin: 0;
+}
+.ordered .orderRow .priceLine .price {
+  line-height: 1;
+}
+.feedTabs button[hidden],
+#centreTools[hidden] {
+  display: none;
+}
+.ordered .orderRow .food:has(.noPhoto) {
+  display: block;
+  position: static;
+  padding-left: calc(var(--thumb) + var(--space));
+}
+.ordered .orderRow .noPhoto {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 12px;
+  left: 0;
+  width: var(--thumb);
+  height: var(--thumb);
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--quiet);
+}
+.ordered .orderRow .noPhoto svg {
+  width: 25px;
+  opacity: 0.55;
+}
+.ordered .orderRow .priceLine {
+  margin-left: calc(var(--thumb) + var(--space));
+}
+.ordered .items .orderRow .food {
+  line-height: 1.2;
+}
+.ordered .items .orderRow .ops button {
+  margin: 0;
+  min-height: 36px;
+  height: 36px;
+}
+.ordered .items .orderRow .priceLine .quantity button {
+  margin: 0;
+  min-height: 36px;
+  height: 36px;
+}
+
+dialog:has(.cityPage) {
+  width: min(100%, 540px);
+  height: 100dvh;
+  max-height: 100dvh;
+  max-width: 100%;
+  margin: auto;
+  padding: env(safe-area-inset-top) 18px env(safe-area-inset-bottom);
+  border: 0;
+  border-radius: 0;
+  box-sizing: border-box;
+}
+dialog:has(.cityPage) .dismiss {
+  position: absolute;
+  top: env(safe-area-inset-top);
+  left: 4px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.cityPage h2 { text-align:center; font-size:17px; line-height:48px; margin:0 0 6px }
+.cityPage #cityForm { display:block; margin:0 }
+#cityForm input {
+  width:100%; box-sizing:border-box; margin:0; border:0; border-radius:10px;
+  background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23888' stroke-width='1.7'%3E%3Ccircle cx='7.5' cy='7.5' r='5.5'/%3E%3Cpath d='m12 12 4 4'/%3E%3C/svg%3E") no-repeat 12px center;
+  padding:9px 12px 9px 38px; font-size:16px; min-height:40px;
+}
+.cityCurrent { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--edge); font-size:14px; overflow-wrap:anywhere }
+.cityPage button { background:transparent; border:0; padding:0; margin:0; border-radius:0 }
+.cityPage #here { display:flex; align-items:center; gap:4px; color:var(--accent); white-space:nowrap; font-size:14px }
+.cityPage h3 { margin:22px 0 8px; font-size:14px; color:var(--quiet) }
+#cityResults > button { display:block; width:100%; text-align:left; border-bottom:1px solid var(--edge); overflow-wrap:anywhere }
+#cityResults > button[aria-pressed=true]::after { content:"✓"; float:right; color:var(--accent) }
+.recentCities { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
+.recentCities button { background:var(--soft); border-radius:8px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; padding:0 8px }
+dialog section.cityPage { margin:0; padding:0; border:0 }
+
+.layerTools { display:flex; gap:8px; align-items:center; margin:12px 0 }
+.layerTools select { width:auto; margin-left:auto }
+.layerTools button[aria-pressed=true] { color:var(--accent); border-color:currentColor }
+.scanDish { min-width:0; border:0; border-bottom:1px solid var(--edge); padding:14px 0 }
+.scanDish > input[name=raw] { font-weight:600 }
+.layerPreview { display:flex; align-items:center; gap:14px; margin:8px 0 }
+.artLayer { width:110px; flex:none; text-align:center }
+.artLayer img:not([hidden]) { width:100%; aspect-ratio:1; object-fit:cover; border-radius:12px }
+.artLayer img[hidden], .hide-art .artLayer, .hide-words .wordLayer, .hide-words .layerStatus, #menuPhoto[hidden], #albumPhoto[hidden] { display:none }
+.artLayer:has(img:not([hidden]))::before { content:"AI 示意"; position:absolute; padding:4px 7px; background:#000a; color:white; font-size:11px; border-radius:10px }
+.artLayer button { color:var(--accent); border:0; background:transparent; font-size:14px }
+.artLayer small { display:block }
+.wordLayer { min-width:0; flex:1 }
+.scanDish > label { display:inline-block; width:48% }
+.scanDish > select { width:45%; margin-left:4% }
+
+dialog:has(#scanTitle) .dismiss { position:static; float:right; margin:0 }
+#scanTitle { margin:0; line-height:44px; font-size:20px }
+#reviewMenu { clear:both }
+.layerStatus:empty { display:none }
+.layerTools button { border-radius:20px; padding:6px 16px }
+.layerTools button[aria-pressed=true] { background:var(--accent); color:white; border-color:transparent }
+#reviewMenu .scanDish {
+  display:grid; grid-template-columns:100px minmax(0,1fr) 44px;
+  align-items:center; gap:4px 10px; margin:0; padding:14px 0;
+  border:0; border-bottom:1px solid var(--edge); border-radius:0;
+}
+.scanDish .layerPreview { display:contents }
+.scanDish .artLayer { grid-column:1; grid-row:1/5; width:100px }
+.scanDish > input[name=raw] { grid-column:2/4; grid-row:1 }
+.scanDish .wordLayer { grid-column:2/4; grid-row:2 }
+.scanDish > label { grid-column:2/4; grid-row:3; display:flex; align-items:center; gap:8px; width:100%; font-size:13px; white-space:nowrap }
+.scanDish > select { grid-column:2; grid-row:4; width:100% }
+.scanDish > button { grid-column:3; grid-row:4 }
+#reviewMenu .scanDish :is(input,select,button,label) { margin:0; padding:0; background:transparent; border:0; min-height:34px; min-width:0 }
+#reviewMenu .scanDish > button { color:var(--quiet); font-size:13px; min-height:44px }
+#reviewMenu .wordLayer input { color:var(--accent); font-weight:600 }
+#reviewMenu .hide-art .scanDish { grid-template-columns:minmax(0,1fr) 44px }
+#reviewMenu .hide-art .scanDish > :is(input,label), #reviewMenu .hide-art .wordLayer { grid-column:1/3 }
+#reviewMenu .hide-art .scanDish > select { grid-column:1 }
+#reviewMenu .hide-art .scanDish > button { grid-column:2 }
+
+/* Keep the printed menu separate from the editing controls. */
+dialog:has(.menuPaper) {
+  width:min(100%,760px); max-width:100%; height:100dvh; max-height:100dvh;
+  box-sizing:border-box; margin:auto; border:0; border-radius:0;
+  padding:calc(10px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));
+}
+dialog:has(.menuPaper) .dismiss { position:static; float:right; margin:0 0 6px 8px }
+dialog:has(.menuPaper) #scanTitle { display:none }
+#reviewMenu:has(.menuPaper) { clear:none }
+#reviewMenu .layerTools { margin:0 0 10px }
+#reviewMenu .layerTools select { min-width:0; max-width:38% }
+#reviewMenu .scanDish[hidden], .hide-art .paperPhoto, .hide-art .paperCredit, .paperCredit[hidden] { display:none }
+.menuPaper {
+  clear:both; color:#321b10; background:linear-gradient(120deg,#fffaf1,#f7ecdc 55%,#fff8ed);
+  padding:12px 9px 16px; container-type:inline-size;
+  font-family:"Songti SC","STSong","Noto Serif CJK SC",Georgia,serif;
+}
+.paperHeading { position:relative; text-align:center; font-size:clamp(24px,7cqw,40px); font-weight:800; line-height:1.35; padding:6px 12% 0; overflow-wrap:anywhere; letter-spacing:.08em }
+.paperHeading::after { content:""; display:block; width:38px; height:3px; background:#ad3826; margin:8px auto 15px; border-radius:3px }
+.paperHeading::before { content:""; position:absolute; inset:3px 2px auto; height:21px; pointer-events:none; background:linear-gradient(#b78050,#b78050) left top/10% 1px,linear-gradient(#b78050,#b78050) right top/10% 1px,linear-gradient(#b78050,#b78050) left top/1px 100%,linear-gradient(#b78050,#b78050) right top/1px 100%; background-repeat:no-repeat }
+.paperGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(6px,1.5cqw,13px) }
+.menuPaper .paperDish {
+  display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0; width:100%; margin:0;
+  padding:2px 2px 9px; border:1px solid #cda47d; border-radius:7px;
+  background:#fffcf590; color:#30180c; font:inherit; text-align:center; overflow-wrap:anywhere;
+}
+.paperPhoto { display:grid; place-items:center; width:100%; aspect-ratio:1.28; background:#ede1ce; color:#745f49; font:13px system-ui; border-radius:5px; overflow:hidden }
+.paperPhoto img { display:block; width:100%; height:100%; object-fit:cover; aspect-ratio:1.28 }
+.paperDish b { font-size:clamp(16px,4.1cqw,26px); line-height:1.25; padding:0 3px }
+.paperDish strong { color:white; background:#ac3829; padding:2px 9px; border-radius:5px; font:bold clamp(15px,3.6cqw,22px)/1.15 Georgia,serif }
+.paperDish small { color:#513b2b; font:clamp(12px,2.6cqw,16px)/1.35 system-ui; padding:0 3px }
+.paperDish small:empty { display:none }
+.paperCredit { display:block; color:#755943; text-align:right; margin-top:9px; font-size:11px }
+.paperSettings { margin:14px 0 }
+.paperSettings summary { cursor:pointer; padding:10px 0 }
+#reviewMenu .scanDish .finishDish { grid-column:1/-1; color:var(--accent) }
+@container (max-width:310px) { .paperGrid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+#reviewMenu .scanDish .finishDish { grid-row:5 }
+dialog:has(.menuPaper) .dismiss { margin:10px 0 6px 10px }
+#reviewMenu:has(.menuPaper) .layerTools { padding-top:10px; margin-top:0 }
+#reviewMenu:has(.menuPaper) .layerTools button { padding-inline:12px }
+.menuPaper .paperDish strong { max-width:95%; box-sizing:border-box }
+.menuPaper .paperGrid:has(> :only-child) { grid-template-columns:1fr }
+.menuPaper .paperGrid:has(> :nth-child(2):last-child) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+dialog:has(#reviewMenu .menuPaper) .dismiss {
+  position:absolute; top:calc(10px + env(safe-area-inset-top)); right:12px;
+  margin:0; width:58px; padding:0;
+}
+#reviewMenu:has(.menuPaper) .layerTools { padding:0 68px 0 0 }
+#reviewMenu:has(.menuPaper) .layerTools button { white-space:nowrap }
+
+dialog:has(#sourceSheet:not([hidden])) {
+  position:fixed; inset:auto 0 0; margin:0 auto; width:min(100%,540px);
+  max-width:100%; box-sizing:border-box; padding:8px 12px calc(12px + env(safe-area-inset-bottom));
+  border:0; border-radius:22px 22px 0 0; background:var(--soft);
+  display:flex; flex-direction:column;
+}
+dialog:not([open]):has(#sourceSheet:not([hidden])) { display:none }
+dialog:has(#sourceSheet:not([hidden])) :is(#scanTitle,#reviewMenu,#originals,#scanSettings) { display:none }
+dialog:has(#sourceSheet:not([hidden]))::before { content:""; width:36px; height:4px; background:#9998; border-radius:4px; margin:0 auto 12px }
+#sourceSheet:not([hidden]) { display:grid; background:var(--surface); border-radius:15px; overflow:hidden }
+#sourceSheet button {
+  position:static; margin:0; padding:0; width:100%; min-height:56px; font-size:18px;
+  background:var(--surface); color:var(--ink); border:0; border-radius:0;
+}
+#sourceSheet #openAlbum { border-top:1px solid var(--edge) }
+dialog:has(#sourceSheet:not([hidden])) .dismiss { display:none }
+dialog:has(#sourceSheet:not([hidden])) #scanStatus { text-align:center }
+dialog:has(#sourceSheet:not([hidden])) #scanStatus:empty { display:none }
+.settingRows button { display:block; width:100%; text-align:left; border:0; border-radius:0; border-bottom:1px solid var(--edge); background:transparent }
+.settingRows button::after { content:"›"; float:right }
+@media (prefers-reduced-motion:no-preference) {
+  @starting-style { dialog[open]:has(#sourceSheet:not([hidden])) { translate:0 100% } }
+}
+
+/* Only the menu scrolls. Both action rows stay inside the safe area. */
+dialog:has(> #reviewMenu .previewBar) {
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  overflow:hidden;
+}
+#reviewMenu:has(.previewBar), #reviewMenu:has(.previewBar) > form {
+  height:100%; min-height:0; margin:0; padding:0;
+}
+#reviewMenu:has(.previewBar) > form { display:flex; flex-direction:column; gap:0 }
+#reviewMenu:has(.previewBar) .layerTools {
+  display:grid; grid-template-columns:48px minmax(0,1fr) 48px;
+  align-items:center; padding:3px 8px; margin:0; gap:0;
+  border-bottom:1px solid var(--edge); flex:none;
+}
+dialog:has(#reviewMenu .previewBar) .layerTools :is(.dismiss,.openMore) {
+  position:static; margin:0; padding:0; width:48px; height:44px;
+  display:grid; place-items:center; border:0; background:transparent; color:var(--ink);
+}
+.openMore { letter-spacing:2px }
+#reviewMenu:has(.previewBar) .layerTools select {
+  justify-self:center; max-width:100%; width:auto; margin:0; border:0;
+  background-color:transparent; color:var(--ink); font-weight:600;
+}
+.previewBody { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; padding:10px 10px 24px }
+.previewBar { display:flex; align-items:center; gap:8px; flex:none; padding:10px 14px; border-top:1px solid var(--edge); background:var(--surface) }
+.previewBar button { margin:0; border-radius:24px; padding:0 17px; min-height:46px }
+.previewBar button[aria-pressed=true] { color:var(--accent); border-color:var(--accent); background:color-mix(in srgb,var(--accent) 7%,var(--surface)) }
+.previewBar .blue { flex:1; width:auto; font-weight:600 }
+.previewStatus:not(:empty),.saveError:not(:empty) { padding:6px 16px; font-size:13px }
+.saveError:empty { display:none }
+dialog.previewMore {
+  position:fixed; inset:auto 0 0; margin:0 auto; width:min(100%,540px); max-width:100%;
+  height:auto; max-height:80dvh; overflow:auto; box-sizing:border-box; border:0;
+  border-radius:22px 22px 0 0; padding:0 20px calc(18px + env(safe-area-inset-bottom));
+}
+.previewMore .moreHead { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; align-items:center; background:var(--surface); padding:8px 0 }
+.moreHead button { border:0; color:var(--accent); background:transparent }
+.previewMore details { margin:0; border-bottom:1px solid var(--edge); padding:6px 0 }
+.previewMore summary { cursor:pointer; padding:12px 0 }
+.previewMore [hidden] { display:none }
+dialog:has(> #reviewMenu .previewBar) { overflow:clip; scroll-padding:0 }
+
+/* Shared navigation and reading surfaces */
+.srOnly { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+header:has(#locationPicker) { gap:4px }
+header .settingsLink { display:grid; place-items:center; flex:none; width:44px; height:44px; padding:0; margin-right:-9px; background:none; border:0 }
+body:has(.atlas) .settingsLink { margin-left:auto }
+#locationPicker { min-width:0; white-space:nowrap; overflow:hidden; padding-inline:4px }
+header .shortcuts { flex:none }
+header .shortcuts button { font-size:14px; padding:0 7px; min-height:44px }
+.searchTools { margin:14px 0 4px }
+.findBar:focus-within { outline:2px solid var(--accent); outline-offset:1px }
+.preferences { gap:4px }
+.preferences button { min-height:44px }
+#sgList .restaurantGrid .place img { margin-bottom:8px }
+.restaurantGrid b { line-height:1.35 }
+.restaurantGrid small { margin-top:2px }
+#sgList #sgMore { width:100%; min-height:46px; color:var(--accent); background:var(--surface); border-radius:14px }
+@media(max-width:370px){
+  header .shortcuts button { font-size:13px; padding-inline:3px }
+  header:has(#locationPicker) img { width:32px }
+  #locationPicker svg { display:none }
+  .preferences button { padding-inline:3px; font-size:13px }
+}
+dialog:has(> .sheetHeading) {
+  --pad:20px; padding:0 var(--pad) calc(20px + env(safe-area-inset-bottom));
+  border:0; width:min(100%,520px); max-width:100%; box-sizing:border-box;
+  overflow-wrap:anywhere; scroll-padding:76px 0 84px;
+}
+.sheetHeading {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  position:sticky; top:0; z-index:3; background:var(--surface);
+  margin:0 calc(-1 * var(--pad)) 10px; padding:9px 10px 8px var(--pad);
+  border-bottom:1px solid var(--edge); flex:none;
+}
+.sheetHeading h2 { margin:0; font-size:19px; line-height:1.35; min-width:0 }
+dialog .sheetHeading .dismiss { position:static; padding:0 10px; flex:none; min-height:44px; border:0; background:none; color:var(--accent); font-size:15px }
+@media(max-width:600px) {
+  dialog:has(> .sheetHeading) { margin:auto auto 0; border-radius:22px 22px 0 0; max-height:92dvh }
+}
+dialog:has(.sheetHeading) :is(input:not([type=checkbox],[type=radio]),textarea,select) { font-size:16px; box-sizing:border-box; max-width:100% }
+dialog:has(.sheetHeading) textarea { line-height:1.5 }
+dialog .sheetHeading + fieldset { border:0; padding:0; margin:0; min-width:0 }
+dialog .sheetHeading + fieldset legend { font-weight:600; padding:0 }
+.chips label { min-height:42px; box-sizing:border-box; cursor:pointer; position:relative; padding:8px 15px }
+.chips input[type=checkbox] { position:absolute; opacity:0; inset:0; width:100%; height:100%; cursor:pointer }
+.chips label:focus-within { outline:2px solid var(--accent); outline-offset:2px }
+.chips label:has(:checked) { background:var(--accent); color:white; border-color:var(--accent); font-weight:600 }
+.sampleTaste { margin:15px 0 }
+.tasteSave,.startGroup,#readPacket,.emptyAction button { width:100%; min-height:46px }
+.tasteSave { position:sticky; bottom:0; z-index:1; box-shadow:0 0 0 9px var(--surface) }
+.joinGroup { display:block; margin:24px 0 6px }
+.emptyAction { text-align:center; padding:8px 0 0 }
+.emptyAction p { color:var(--quiet); margin:10px 0 24px }
+#groupChoices .place { border:0; border-bottom:1px solid var(--edge); border-radius:0; padding:14px 0; margin:0; width:100%; text-align:left }
+#groupChoices small { display:block; margin-top:4px }
+#dishSearch { width:100%; box-sizing:border-box; min-height:44px; font-size:16px; margin:12px 0; background:var(--surface); border:1px solid var(--edge); border-radius:14px }
+.menuGrid .course[hidden],.row[hidden],.atlas.firstVisit > :is(h2,small,.stats) { display:none }
+.menuGrid .menuRail { overscroll-behavior:contain; scrollbar-width:thin }
+.dishEmpty { color:var(--quiet); padding:16px 0 }
+.atlas.firstVisit { padding:0; background:radial-gradient(ellipse at 50% 0%,#304383,#131a32 78%) }
+.firstVisit .orbit { height:270px; margin:0; background:none }
+.firstVisit .emptySky { justify-items:center; gap:16px }
+.firstVisit .emptySky svg { position:static; width:180px; height:84px }
+.firstVisit .emptySky b { font-size:18px; color:white }
+.firstVisit .emptySky button { background:white; color:#163ab9; border:0; padding:0 24px; border-radius:24px }
+@media(prefers-reduced-motion:no-preference) {
+  @starting-style { dialog[open]:has(> .sheetHeading) { translate:0 22px } }
+}
+#locationPicker span { min-width:0; text-overflow:ellipsis; overflow:hidden }
+.sheetHeading h2:focus { outline:none }
+.sheetHeading + p { line-height:1.55; margin-top:12px }
+.sheetHeading + .conditions textarea { margin-top:4px }
+.sampleTaste summary { cursor:pointer; min-height:44px; line-height:44px }
+.menuGrid .dishEmpty button { display:block; color:var(--accent); margin-top:12px }
+.menuGrid .items .quantity button { position:relative }
+.menuGrid .items .quantity button::after { content:""; position:absolute; inset:-4px }
+@media(max-width:390px) {
+  .menuGrid .course:has(.food img) .priceLine { margin-left:0 }
+  .menuGrid .items .food:not(:has(.noPhoto)) { min-height:var(--thumb) }
+  .menuGrid .items .food small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
+}
+.dishSheet .dishBody { padding:18px 20px }
+.dishSheet .dishBody h2 { font-size:23px }
+.dishSheet:not(:has(.detailPhoto)) .dishBody h2 { padding-right:64px }
+.dishSheet:not(:has(.detailPhoto)) > .noPhoto { display:none }
+.dishSheet .dishBody .editDish { border:0; color:var(--accent); padding-inline:0; background:transparent }
+.dishSheet .dishFoot strong { overflow-wrap:anywhere }
+.dishSheet .dishFoot button { min-height:46px }
+.menuPaper.editingDish { display:none }
+.paperGrid.textMenu,.hide-art .paperGrid { display:flex; flex-direction:column; gap:0 }
+.textMenu .paperPhoto { display:none }
+.menuPaper :is(.textMenu,.hide-art .paperGrid) .paperDish {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 8px;
+  text-align:left; background:none; border:0; border-bottom:1px solid #cda47d75;
+  border-radius:0; padding:13px 4px;
+}
+.menuPaper :is(.textMenu,.hide-art .paperGrid) .paperDish strong { grid-column:2; grid-row:1/3; max-width:none }
+.menuPaper :is(.textMenu,.hide-art .paperGrid) .paperDish small { grid-column:1 }
+.previewBody:has(.editingDish) .scanDish { margin-top:0 }
+.previewBody:has(.editingDish) .finishDish { background:var(--soft); min-height:44px }
+@media(prefers-reduced-motion:reduce) {
+  .sheetHeading *, .paperDish, .chips label { transition:none }
+}
+
+.memoryInbox:empty { display: none; }
+.memoryInbox > section { padding: 12px 0; border-bottom: 1px solid #ddd; }
+.memoryInbox .row button:first-child { flex: 1; overflow-wrap: anywhere; }
+.memoryInbox .row button:last-child { flex-shrink: 0; }
+dialog[open]:has(> .largeTicket) {
+  width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh;
+  margin: 0; border-radius: 0; padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+.largeTicket { font-size: clamp(26px, 6vw, 44px); line-height: 1.35; overflow-wrap: anywhere; }
+.largeTicket .row { padding: 18px 0; border-bottom: 1px solid #ddd; }
+.largeTicket .row b { flex-shrink: 0; }

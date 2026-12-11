@@ -1,0 +1,19 @@
+[
+  {
+    "name": "示例门店（请替换）",
+    "city": "示例城市",
+    "address": "请填写分店地址",
+    "currency": "CNY",
+    "source": "请填写菜单来源",
+    "evidence": "请填写可核对的凭证或链接",
+    "rights": "个人自用",
+    "owner": "请填写维护人",
+    "checked": "2026-12-07",
+    "ambience": "",
+    "booking": "",
+    "official": "",
+    "dishes": [
+      {"raw":"示例菜名","cn":"","group":"主菜","price":null,"period":"晚市","until":"","serves":null,"portion":"","ingredients":"","description":""}
+    ]
+  }
+]

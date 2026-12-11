@@ -1,0 +1,186 @@
+body.assistant-active { overflow: hidden }
+#assistant {
+  position: fixed;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 58% 17% at 27% 104%, #4e75fa5c, transparent),
+    radial-gradient(ellipse 62% 14% at 82% 100%, #fe845948, transparent),
+    linear-gradient(180deg, #06070a33 10%, #08090e55 38%, #0c0b12ed 100%);
+  color: #fff;
+}
+#assistant[open] { display: flex }
+#assistant [hidden] { display: none }
+#assistant::backdrop { background: #04050866; backdrop-filter: blur(2px) }
+#assistant::before, #assistant::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border-radius: clamp(26px, 12vw, 60px);
+  pointer-events: none;
+  background: conic-gradient(from 25deg,#5edcff,#9d97ff,#ff9671,#ffc48a,#9c78ff,#56cdfb,#5edcff);
+  padding: 3px;
+  mask: linear-gradient(#fff 0 0) content-box exclude, linear-gradient(#fff 0 0);
+  opacity: .8;
+}
+#assistant::after {
+  padding: 21px;
+  mask: none;
+  background: none;
+  box-shadow: inset 0 -9px 24px -6px #ff996eaa, inset 9px 0 26px -10px #8275ff, inset -5px 8px 27px -12px #68deff;
+}
+#assistant.typing::before, #assistant.typing::after { border-bottom-left-radius:0; border-bottom-right-radius:0 }
+.ai-stage {
+  outline:none;
+  position: relative;
+  max-width: 600px;
+  margin: 0 auto;
+  width: 100%;
+  padding: calc(var(--safe) + 60px) 18px calc(var(--bottom) + 16px);
+  display:flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+}
+#assistant.typing .ai-stage { padding-bottom: 12px; padding-top: 58px }
+#assistant button { display:inline-flex; align-items:center; justify-content:center; padding:0; min-height:44px; color:inherit; background:none }
+#assistant .ai-close {
+  position:absolute;
+  top:calc(var(--safe) + 9px);
+  right:18px;
+  width:44px;
+  border-radius:50%;
+  background:#27272bca;
+  border:1px solid #ffffff24;
+}
+#assistant.typing .ai-close { top:6px }
+.ai-input,.ai-log article,.ai-examples button {
+  -webkit-backdrop-filter:blur(28px) saturate(145%);
+  backdrop-filter:blur(28px) saturate(145%);
+}
+.ai-input {
+  display:flex;
+  align-items:center;
+  flex:none;
+  gap:6px;
+  padding:7px;
+  border-radius:36px;
+  background:linear-gradient(110deg,#4b4549d9,#302e38cf 55%,#40384acc);
+  border:1px solid #ffffff4d;
+  box-shadow:0 0 28px #9073ec38, 0 7px 22px #0004, inset 0 1px 6px #fff1;
+}
+#assistant .ai-photo { flex:none; gap:5px; font-size:.84rem; padding:0 9px; border-radius:24px; background:#ffffff12 }
+.ai-photo .ic { width:19px }
+#assistant #dn-question {
+  flex:1;
+  min-width:0;
+  padding:0 3px;
+  height:44px;
+  background:none;
+  outline:0;
+  border:0;
+  color:white;
+  font-size:max(16px,1rem);
+  caret-color:var(--action);
+}
+#dn-question::placeholder { color:#d7d3dc; opacity:.86 }
+.ai-input:focus-within { border-color:#dfccff }
+#assistant .ai-mic,#assistant .ai-send {
+  flex:none;
+  width:46px;
+  height:46px;
+  background:var(--action);
+  color:#311a10;
+  border-radius:50%;
+}
+.ai-bars { display:none; gap:3px; align-items:center }
+.ai-bars i { width:3px; height:7px; border-radius:4px; background:currentColor }
+.ai-bars i:nth-child(even) { height:17px; animation-delay:-.33s }
+.ai-bars i:nth-child(3) { height:25px; animation-delay:-.17s }
+#assistant.listening .ai-bars { display:flex }
+#assistant.listening .ai-mic .ic { display:none }
+#assistant.composing .ai-examples { display:none }
+.ai-examples { display:flex; flex-wrap:wrap; gap:7px; align-items:flex-start }
+#assistant .ai-examples button {
+  border-radius:22px;
+  background:#34333cba;
+  border:1px solid #ffffff20;
+  gap:6px;
+  padding:0 12px;
+  font-size:.85rem;
+  font-weight:500;
+}
+.ai-examples .ic,.ai-context .ic { width:17px; height:17px; flex:none }
+.ai-context {
+  align-self:flex-start;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  max-width:100%;
+  position:relative;
+  padding:0 6px;
+  margin-block:-8px;
+  color:#d8d4db;
+}
+#assistant .ai-context select {
+  appearance:none;
+  min-width:0;
+  background:none;
+  color:inherit;
+  font-size:.8rem;
+  padding:0;
+  margin:0;
+  height:44px;
+  border:0;
+  text-overflow:ellipsis;
+}
+.ai-context span { pointer-events:none }
+.ai-hint { font-size:.85rem; padding:0 6px; color:#fff }
+.ai-log { overflow:auto; overscroll-behavior:contain; min-height:0; border-radius:24px }
+.ai-log article { border-radius:24px; padding:18px; background:#242329ed; border:1px solid #ffffff1f }
+.ai-log article + article { margin-top:12px }
+.ai-log small { color:#c6bfc9 }
+#assistant .ai-log .ai-place {
+  display:flex;
+  width:100%;
+  justify-content:flex-start;
+  text-align:left;
+  padding:10px 0;
+  gap:12px;
+  color:var(--ink);
+}
+.ai-place .thumb { width:64px; height:64px; object-fit:cover; border-radius:14px }
+.ai-place small { display:block; margin-top:4px }
+.ai-place .ic { margin-left:auto; width:16px }
+.ai-log p { font-size:1.1rem; line-height:1.55; font-weight:520; margin:10px 0 4px }
+#assistant .ai-log button { color:var(--action) }
+@media (max-width:365px) {
+  .ai-stage { padding-inline:12px }
+  #assistant .ai-examples button { padding:0 8px; gap:4px; font-size:.8rem }
+  .ai-input { gap:3px; padding:5px }
+  #assistant .ai-photo { font-size:.79rem; padding-inline:7px }
+}
+@media (max-height:480px) {
+  .ai-stage { gap:5px }
+  #assistant.typing .ai-examples { display:none }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #assistant[open]::before { animation:ai-wake .45s ease-out }
+  #assistant[open] .ai-input { animation:ai-lift .32s var(--motion-ease) }
+  #assistant[open] .ai-examples, .ai-log article:last-child { animation:ai-lift .25s var(--motion-ease) both }
+  #assistant.listening::after { animation:ai-glow 1.7s ease-in-out infinite alternate }
+  #assistant.listening .ai-bars i { animation-name:ai-wave; animation-duration:.55s; animation-iteration-count:infinite; animation-direction:alternate }
+}
+@keyframes ai-wake { from { opacity:0; clip-path:inset(100% 0 0) } to { opacity:.8; clip-path:inset(0) } }
+@keyframes ai-lift { from { opacity:0; transform:translateY(20px) scale(.97) } }
+@keyframes ai-glow { from { opacity:.52 } to { opacity:1 } }
+@keyframes ai-wave { from { transform:scaleY(.42) } to { transform:scaleY(1.1) } }

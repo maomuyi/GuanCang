@@ -1,0 +1,81 @@
+#tabs button:nth-child(2).selected .ic { fill:none }
+.feed-head {
+  position:sticky; z-index:6; top:0; display:grid; grid-template-columns:1fr auto;
+  align-items:center; background:var(--bg); margin:calc(-10px - var(--safe)) -18px 0;
+  padding:calc(var(--safe) + 8px) 18px 0; border-bottom:1px solid var(--line)
+}
+.feed-head h1 { margin:0 }
+.compose-entry,.journal-log { color:var(--action); display:flex; align-items:center; gap:6px; font-size:.94rem }
+.compose-entry .ic { width:19px }
+.feed-switch { display:flex; gap:24px; grid-column:1/-1 }
+.feed-switch button { background:none; padding:8px 0; border-radius:0; font-size:.98rem; color:var(--muted); min-width:44px }
+.feed-switch [aria-pressed=true] { color:var(--ink); box-shadow:inset 0 -2px var(--action); font-weight:680 }
+.feed-post { border-bottom:1px solid var(--line); padding:14px 0 9px; scroll-margin-top:calc(104px + var(--safe)) }
+.feed-by { margin-bottom:12px }
+.feed-by small,.compose-body small { display:block; font-size:.8rem; margin-top:1px; color:var(--muted) }
+.face { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:#4d3328; color:#ffd4ae; font-weight:650 }
+.face-tong { background:#203e37; color:#ace1cd }
+.face-kai { background:#393454; color:#ddd1ff }
+.feed-follow { background:none; color:var(--action); font-size:.86rem; padding:0 12px; position:relative }
+.feed-follow:before { content:''; position:absolute; inset:6px 0; border-radius:18px; background:currentColor; opacity:.10 }
+.feed-follow[aria-pressed=true] { color:var(--muted) }
+.feed-media { position:relative }
+.feed-slides { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; border-radius:18px; background:var(--paper) }
+.feed-slide { flex:0 0 100%; padding:0; aspect-ratio:1.15; scroll-snap-align:start; border-radius:0; overflow:hidden; position:relative }
+.feed-image { width:100%; height:100%; object-fit:cover; display:block; position:absolute; inset:0 }
+.feed-alt { position:absolute; clip-path:inset(50%); width:1px;height:1px; overflow:hidden }
+.feed-count { position:absolute; right:12px; top:12px; background:#111b; color:white; font-size:.76rem; padding:4px 10px; border-radius:22px; pointer-events:none; font-variant-numeric:tabular-nums }
+.feed-dish { margin-top:7px }
+.feed-dish .plain { padding:2px 0; text-align:start; font-size:1.22rem; font-weight:680 }
+.verdict { font-size:.77rem; color:#a8d9bd; background:#24352e; border-radius:6px; padding:3px 8px; flex:none }
+.feed-venue { padding:0; background:none; text-align:left; display:flex; align-items:center; gap:6px; font-size:.88rem; color:var(--muted); min-height:38px; margin-top:-5px }
+.feed-venue .ic {width:17px;height:17px}
+.feed-post p,.review-line span,.comment-rows p { white-space:pre-wrap; overflow-wrap:anywhere }
+.feed-post p { margin:5px 0 8px; font-size:.97rem; line-height:1.62 }
+.feed-actions { gap:4px 16px; flex-wrap:wrap }
+.feed-actions button { display:flex; align-items:center; gap:5px; background:none; color:#c8c7c5; padding:0; font-size:.86rem; min-width:44px }
+.feed-actions .ic { width:20px; height:20px }
+.feed-actions .feed-save { margin-left:auto }
+.feed-actions [aria-pressed=true] { color:var(--action) }
+.feed-actions [aria-pressed=true] .ic { fill:currentColor }
+.feed-actions .also-tried { color:var(--muted) }
+.discussion { display:flex; flex-direction:column; max-height:calc(72dvh - var(--bottom)); min-height:0 }
+.discussion h2 { margin:0; font-size:1.15rem }
+.comment-source { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--line) }
+.comment-source .thumb {width:46px;height:46px}
+.comment-source small { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:var(--muted) }
+.comment-rows { overflow:auto; min-height:60px; overscroll-behavior:contain; margin:6px 0 14px }
+.comment-rows p { margin:12px 0 }
+.comment-rows b { display:block; font-size:.83rem; color:var(--muted); margin-bottom:4px }
+.discussion form input { flex:1; border-radius:22px; background:var(--bg) }
+.discussion form button { border-radius:22px }
+#app:has(> .compose-body) { min-height:100dvh; display:flex; flex-direction:column }
+.compose-body { padding-block:6px 24px; flex:1 }
+.compose-body h2 { margin:0 }
+.compose-body textarea { width:100%; min-height:142px; margin:20px 0 12px; line-height:1.6; padding:15px; border-radius:16px }
+.compose-body [aria-pressed=true] { color:var(--action); background:#492f20 }
+.review-photos { display:flex; gap:10px; flex-wrap:wrap; margin:0 0 22px; align-items:center }
+.review-photos>div { position:relative }
+.review-photos img { display:block; width:90px; height:90px }
+.review-photos button { position:absolute; right:0; top:0; background:#000a; border-radius:50% }
+.review-photos label,.compose-body .muted { font-size:.88rem }
+.compose-body .muted { margin:20px 0 }
+.review-dock { display:flex;gap:10px }
+.review-dock .plain { color:var(--muted) }
+#app .meal-review { display:flex; width:100%; margin:12px 0; align-items:center; justify-content:center; color:var(--action); background:var(--paper); gap:7px }
+.dish-reviews { border-top:1px solid var(--line); margin-top:16px; padding-top:10px }
+.dish-reviews .between { flex-wrap:wrap }
+.dish-reviews h3,.visit-switch h3 { margin:0 }
+.dish-reviews .plain,.visit-switch .plain { color:var(--action); font-size:.9rem; padding-inline:0 }
+.review-line { display:flex; width:100%; align-items:center; gap:10px; background:none; text-align:start; padding:10px 0; font-size:.91rem }
+.review-line span { flex:1; font-weight:400; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden }
+.review-line .ic { width:18px;color:var(--muted) }
+.other-places { margin-top:18px }
+#app .jr[data-page=S01] .jgrid { margin:20px 0 10px }
+@media(max-width:360px) { .feed-actions { gap:4px 10px } }
+body.reading-replies { position:fixed; top:var(--reply-y); width:100%; overflow:hidden }
+.comment-rows .plain { color:var(--muted) }
+.comment-rows .ic { width:18px }
+.feed-related { display:flex; align-items:center; position:absolute; left:12px; bottom:12px; max-width:90%; background:#141415dd; padding:7px 10px; border-radius:16px; font-size:.83rem; color:white }
+.feed-related .ic { width:16px;height:16px }
+.reply-error:not(:empty) { display:block; color:var(--action); margin-bottom:10px }

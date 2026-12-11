@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' file:; img-src 'self' file: data: blob:; style-src 'self' file: 'unsafe-inline'; script-src 'self' file: 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'"
+    />
+    <title>ENJOY</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="menu.css" />
+    <link rel="stylesheet" href="camera.css" />
+    <link rel="stylesheet" href="motion.css" />
+    <link rel="stylesheet" href="assistant.css" />
+    <link rel="stylesheet" href="map-sheet.css" />
+    <link rel="stylesheet" href="community.css" />
+  </head>
+  <body>
+    <aside id="storage-warning" role="alert" hidden></aside><div class="stage"><main id="app"></main></div>
+    <nav id="tabs" aria-label="ENJOY"></nav>
+    <div id="notice" role="status"></div><span id="announcement" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+    <dialog id="assistant"></dialog>
+    <dialog id="picker"></dialog>
+    <script src="motion.js"></script>
+    <script src="core.js"></script>
+    <script src="maps.js"></script>
+    <script src="map-sheet.js"></script>
+    <script src="camera.js"></script>
+    <script src="menu.js"></script>
+    <script src="dining.js"></script>
+    <script src="personal.js"></script>
+    <script src="discover.js"></script>
+    <script src="saved.js"></script>
+    <script src="compare.js"></script>
+    <script src="collections.js"></script>
+    <script src="community.js"></script>
+    <script src="assistant.js"></script>
+    <script>
+      render()
+      locateCity(false)
+    </script>
+  </body>
+</html>

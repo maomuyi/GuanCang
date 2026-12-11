@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>ENJOY · 朋友约饭</title>
+  <style>
+    body {
+      max-width: 490px;
+      margin: auto;
+      padding: 24px;
+      background: #f8f8f7;
+      font: 16px/1.6 system-ui;
+      color: #151515;
+      overflow-wrap: anywhere;
+    }
+    input,
+    textarea,
+    button,
+    select {
+      font: inherit;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 14px;
+      background: white;
+      color: inherit;
+      margin: 6px 0;
+      box-sizing: border-box;
+      width: 100%;
+    }
+    button {
+      background: #2447d0;
+      color: white;
+    }
+    label,
+    small {
+      display: block;
+    }
+    article {
+      margin: 18px 0;
+    }
+    output {
+      color: #2447d0;
+    }
+  </style>
+  <strong>ENJOY　朋友约饭</strong>
+  <main></main>
+  <output role="status"></output>
+  <script>
+    const params = new URLSearchParams(location.hash.slice(1)),
+      key = params.get("key"),
+      owner = params.get("owner") || "",
+      m = document.querySelector("main"),
+      out = document.querySelector("output");
+    function el(tag, text = "", parent = m) {
+      const x = document.createElement(tag);
+      x.textContent = text;
+      parent.append(x);
+      return x;
+    }
+    function button(t, fn) {
+      const b = el("button", t);
+      b.onclick = async () => {
+        out.value = "";
+        b.disabled = true;
+        try {
+          await fn();
+        } catch {
+          out.value = "操作失败。请检查链接、分享内容或称呼是否重复。";
+        } finally {
+          b.disabled = false;
+        }
+      };
+    }
+    function copy(t) {
+      const a = el("textarea");
+      a.readOnly = true;
+      a.value = t;
+      button("复制上方内容", async () => {
+        a.select();
+        try {
+          await navigator.clipboard.writeText(t);
+          out.value = "已复制";
+        } catch {
+          out.value = "请长按选中的文字复制";
+        }
+      });
+    }
+    async function call(op, body = {}) {
+      const r = await fetch("/room", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ op, key, owner, ...body }),
+      });
+      if (!r.ok) throw Error();
+      return r.json();
+    }
+    async function render() {
+      m.replaceChildren();
+      if (!key) {
+        el("h2", "创建两小时分享链接");
+        el(
+          "p",
+          "粘贴 ENJOY 生成的邀请或手记分享内容。持链接者都能查看，请先核对。不要转发管理页。",
+        );
+        const a = el("textarea");
+        button("创建房间", async () => {
+          const r = await call("create", {
+            admin: params.get("admin"),
+            packet: JSON.parse(a.value),
+          });
+          location.hash = new URLSearchParams(r);
+          location.reload();
+        });
+        return;
+      }
+      const r = await call("view"),
+        p = r.packet;
+      el("h2", p.shop);
+      el(
+        "small",
+        "约 " + r.minutes + " 分钟后失效。撤回无法删除他人已复制的内容。",
+      );
+      if (r.owner) {
+        el("h3", "只转发这个链接");
+        copy(location.origin + "/#key=" + key);
+        if (p.kind === "ENJOY-vote") {
+          el("h3", r.rows.length + " 人已回复");
+          button("刷新回复", render);
+          el("p", "复制到 ENJOY 的「朋友约饭」，以此处最新回复为准。");
+          copy(
+            JSON.stringify({
+              kind: "ENJOY-replies",
+              token: p.token,
+              rows: r.rows,
+            }),
+          );
+        }
+        button("关闭房间并删除回复", async () => {
+          if (!confirm("立即让链接失效？")) return;
+          await call("close");
+          m.textContent = "已关闭";
+        });
+        return;
+      }
+      if (p.kind === "ENJOY-meal") {
+        el("p", (p.flavours || []).join(" · "));
+        for (const x of p.dishes)
+          el("p", x.name + " × " + x.qty + (x.again ? " · 想再点" : ""));
+        el("small", "复制到 ENJOY 的「朋友约饭」即可复用。");
+        copy(JSON.stringify(p));
+        return;
+      }
+      el("p", "只有发起人能查看你的回复。再次提交会替换本设备的回复。");
+      const alias = el("input");
+      alias.placeholder = "本次称呼";
+      const rows = p.dishes.map((x) => {
+        const label = el(
+            "label",
+            x.name +
+              " · " +
+              (x.price == null ? "价格待核" : p.unit + " " + x.price),
+          ),
+          s = el("select", "", label);
+        for (const t of ["都可以", "想吃", "不吃"]) el("option", t, s);
+        return [x.id, s];
+      });
+      const ids = (i) =>
+        rows.filter((x) => x[1].selectedIndex === i).map((x) => x[0]);
+      button("提交选择", async () => {
+        const r = await call("vote", {
+          alias: alias.value,
+          yes: ids(1),
+          no: ids(2),
+          secret: sessionStorage[key],
+        });
+        sessionStorage[key] = r.secret;
+        out.value = "已提交。请保留此页面，以便撤回。";
+      });
+      button("撤回我的回复", async () => {
+        await call("withdraw", { secret: sessionStorage[key] });
+        sessionStorage.removeItem(key);
+        out.value = "已撤回";
+      });
+    }
+    render().catch(() => (m.textContent = "链接无效、已关闭或已过期。"));
+  </script>
+</html>

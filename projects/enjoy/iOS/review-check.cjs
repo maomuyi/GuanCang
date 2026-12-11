@@ -1,0 +1,192 @@
+const media = require('./media-fixture.cjs')
+// Run against the built iOS bundle. No hosted services, device permissions or credentials.
+const { webkit } = require('playwright'),
+  assert = require('node:assert/strict'),
+  path = require('node:path'),
+  { pathToFileURL } = require('node:url'),
+  fs = require('node:fs')
+const bundle = process.argv[2],
+  out = process.argv[3]
+if (!bundle) throw Error('Pass the built ENJOY.app directory')
+if (out) fs.mkdirSync(out, { recursive: true })
+;(async () => {
+  const b = await webkit.launch({ executablePath: process.env.WEBKIT_BIN || undefined })
+  try {
+    const p = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'zh-CN' })
+    p.setDefaultTimeout(2500)
+    const errors = []
+    p.on('pageerror', (e) => {
+      errors.push(e.message)
+      console.error(e.message)
+    })
+    p.on('dialog', (d) => d.accept(d.type() === 'prompt' ? '周末聚餐' : undefined))
+    const click = (label) => p.getByText(label, { exact: true }).first().click()
+    const button = (label) => p.getByRole('button', { name: label, exact: true }).first().click()
+    const shot = async (label) => {
+      if (out) await p.screenshot({ path: path.join(out, label + '.png') })
+    }
+    const state = () =>
+      p.evaluate(() => ({
+        id: current().id,
+        meals: s.meals.length,
+        tables: s.tables.length,
+        qty: table()?.items.length,
+      }))
+    await media.bridge(p)
+    await p.goto(pathToFileURL(path.join(bundle, 'V2/index.html')).href)
+    assert.equal(await p.locator('.venue').count(), 8)
+    assert(await p.evaluate(() => Array.from(document.images).every((i) => i.naturalWidth)))
+    await shot('01-home')
+    await click('地图')
+    await shot('02-map')
+    await click('列表')
+    await p.getByRole('searchbox').fill('叻沙')
+    await p.getByRole('searchbox').press('Enter')
+    assert((await p.locator('.venue').count()) >= 2)
+    await button('返回')
+    await click('南岸小馆')
+    await shot('03-menu')
+    assert.equal(await p.getByText('加入自建清单').count(), 0)
+    await button('查看原始菜单')
+    await click('下一页')
+    await click('看译文')
+    await button('返回')
+    await button('加入或选择规格 椰浆鸡饭')
+    await click('AI 帮我点')
+    await click('预览一套搭配')
+    await shot('04-suggestion')
+    await click('用这套搭配')
+    assert((await state()).qty >= 1)
+    await shot('05-table')
+    await click('给店员看')
+    await shot('06-staff')
+    await button('返回')
+    await click('我已点好')
+    assert.equal(await p.evaluate(() => table().status), 'dining')
+    await click('结束并记一顿')
+    assert.equal((await state()).meals, 0)
+    await p.getByRole('checkbox', { name: '椰浆鸡饭' }).check()
+    await click('确认吃过，保存记录')
+    assert.equal(await p.evaluate(() => s.meals[0].items.length), 1)
+    assert.equal((await state()).meals, 1)
+    await p.reload()
+    assert.equal((await state()).meals, 1)
+    await button('食旅星图')
+    await shot('07-journal')
+    await button('AI 助手')
+    assert(await p.locator('#assistant').isVisible())
+    assert.equal(await p.locator('#picker').isVisible(), false)
+    await p.locator('#assistant').evaluate(el => Promise.all(el.getAnimations({subtree:true}).map(animation => animation.finished)))
+    await shot('09-assistant')
+    const openPhotos = p.waitForEvent('filechooser')
+    await button('拍菜单')
+    await (await openPhotos).setFiles(media.menuFiles(1))
+    await p.locator('.capture-page img').waitFor()
+    await click('识别菜单')
+    await p.getByRole('button', { name: '核对菜单', exact: true }).click({ timeout: 5500 })
+    await shot('08-scan')
+    await p.evaluate(() => (window.scanParams = structuredClone(current().p)))
+    await p.locator('select').first().selectOption('USD')
+    await click('使用已核对菜单')
+    assert.equal((await state()).id, 'D01')
+    await p.locator('.m-add').first().click()
+    assert.equal((await state()).tables, 2)
+    assert.match(await p.locator('.m-dock').innerText(), /USD 12/)
+    await button('回首页')
+    await button('食旅星图')
+    await button('想吃')
+    await click('新建美食清单')
+    await click('添加门店')
+    await p.locator('#picker .line').first().click()
+    assert.equal(await p.evaluate(() => s.lists[0].stores.length), 1)
+    await button('回首页')
+    await button('食旅星图')
+    await click('计划')
+    await click('新建用餐计划')
+    await p.locator('input[type=datetime-local]').fill('2027-01-01T12:00')
+    await click('保存计划')
+    assert.equal(await p.evaluate(() => s.plans.length), 1)
+    await button('首页')
+    await click('筛选')
+    await click('评分')
+    await p.getByRole('button', { name: /查看结果/ }).click()
+    await p.getByRole('searchbox').fill('两个人，总预算 60 新币')
+    await p.getByRole('searchbox').press('Enter')
+    assert((await p.locator('.venue').count()) > 0)
+    assert(!(await p.locator('main').innerText()).includes('珍宝海鲜'))
+    await button('回首页')
+    await click('南岸小馆')
+    await button('加入或选择规格 鸡肉沙爹')
+    await p.locator('.m-dock button').first().click()
+    await click('更多')
+    await click('一起点菜')
+    await p.fill('#dn-member', '小林')
+    await click('添加同行人')
+    assert.equal(await p.evaluate(() => table().actor), '小林')
+    await button('增加一份')
+    await click('成员与记录')
+    assert.match(await p.innerText('main'), /小林/)
+    const fees = await p.evaluate(() =>
+      diningEstimate(
+        [
+          { price: 13, qty: 2 },
+          { price: 14, qty: 1 },
+        ],
+        2,
+        { service: 10, tax: 5 },
+      ),
+    )
+    assert.equal(fees.total, 4620)
+    let count = 0
+    for (const [width, lang] of [
+      [320, 'en'],
+      [320, 'zh'],
+      [390, 'en'],
+      [390, 'zh'],
+    ]) {
+      await p.setViewportSize({ width, height: 780 })
+      const issues = await p.evaluate((lang) => {
+        s.lang = lang
+        const problems = [],
+          a = table(),
+          params = {
+            store: 'bay',
+            dish: 'bay-rice',
+            table: a.id,
+            meal: s.meals[0].id,
+            list: s.lists[0].id,
+            kind: 'store',
+            id: 'bay',
+          }
+        for (const id of Object.keys(pages)) {
+          try {
+            root(id, id === 'X04' ? structuredClone(window.scanParams) : { ...params })
+            if (/示例|演示|模拟|参考图|mock|demo account|sample photo/i.test(app.innerText)) problems.push([id,'preview UI'])
+            if (document.body.innerText.includes('此内容已不可用')) problems.push([id, 'missing'])
+            if (!app.innerText.trim() || document.documentElement.scrollWidth > innerWidth + 1)
+              problems.push([id, document.documentElement.scrollWidth])
+          } catch (e) {
+            problems.push([id, e.message])
+          }
+        }
+        return problems
+      }, lang)
+      console.log(width, lang, issues)
+      assert.deepEqual(issues, [])
+      count += await p.evaluate(() => Object.keys(pages).length)
+    }
+    const expected =
+      'F01 F02 H01 H02 H03 H04 H05 D01 D02 D03 D04 X03 X04 X05 L01 L02 L03 T01 T02 T03 T04 T05 T06 C01 C02 S01 S02 S03 S05 M01 M03 M04 P01'.split(
+        ' ',
+      )
+    assert.deepEqual((await p.evaluate(() => Object.keys(pages))).sort(), expected.sort())
+    assert.equal(count, expected.length * 4)
+    assert.deepEqual(errors, [])
+    console.log('PASS: core journeys, persistence, costs, 33 routes + assistant × 4 language/width combinations')
+  } finally {
+    await b.close()
+  }
+})().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

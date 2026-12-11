@@ -1,0 +1,270 @@
+/* Keep the final state usable during every transition. No viewport snapshots. */
+:root {
+  --motion-tap: 96ms;
+  --motion-change: 160ms;
+  --motion-travel: 230ms;
+  --motion-ease: cubic-bezier(0.2, 0.72, 0.22, 1);
+}
+html {
+  overflow-x: clip;
+}
+button,
+input,
+summary,
+select {
+  touch-action: manipulation;
+}
+button,
+summary,
+input,
+select,
+.ic,
+.m-side button {
+  transition:
+    background-color var(--motion-change) var(--motion-ease),
+    color var(--motion-change) var(--motion-ease),
+    border-color var(--motion-change) var(--motion-ease),
+    opacity var(--motion-tap),
+    scale var(--motion-tap) var(--motion-ease);
+}
+button:active:not(:disabled),
+summary:active {
+  opacity: 0.83;
+  scale: 0.975;
+  transition-duration: 45ms;
+}
+button.line:active,
+.jrow:active,
+.venue button:active,
+.m-dish button:active {
+  scale: 0.993;
+}
+button:disabled {
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  button:enabled:hover,
+  summary:hover {
+    filter: brightness(0.95);
+  }
+  .plain:enabled:hover,
+  .line:enabled:hover,
+  .m-link:enabled:hover,
+  summary:hover {
+    background-color: color-mix(in srgb, currentColor 6%, transparent);
+  }
+}
+#tabs button {
+  position: relative;
+}
+.tab-mark {
+  position: absolute;
+  top: -6px;
+  left: calc(50% - 13px);
+  width: 26px;
+  height: 2px;
+  background: var(--blue);
+  border-radius: 2px;
+  pointer-events: none;
+}
+#notice {
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 5px;
+  transition:
+    opacity var(--motion-change),
+    translate var(--motion-change) var(--motion-ease);
+}
+#notice.show {
+  opacity: 1;
+  translate: 0 0;
+}
+#picker {
+  transition:
+    opacity var(--motion-change) var(--motion-ease),
+    translate var(--motion-travel) var(--motion-ease),
+    display var(--motion-travel) allow-discrete,
+    overlay var(--motion-travel) allow-discrete;
+  opacity: 0;
+  translate: 0 32px;
+}
+#picker:not([open]) {
+  pointer-events: none;
+}
+#picker[open] {
+  opacity: 1;
+  translate: 0 0;
+}
+#picker::backdrop {
+  opacity: 0;
+  transition:
+    opacity var(--motion-change),
+    display var(--motion-travel) allow-discrete,
+    overlay var(--motion-travel) allow-discrete;
+}
+#picker[open]::backdrop {
+  opacity: 1;
+}
+#picker:not([open])::backdrop {
+  pointer-events: none;
+}
+@starting-style {
+  #picker[open] {
+    opacity: 0;
+    translate: 0 32px;
+  }
+  #picker[open]::backdrop {
+    opacity: 0;
+  }
+}
+#picker {
+  overscroll-behavior: contain;
+}
+.m-dock b,
+.m-dock small,
+.d-total strong,
+.d-qty [data-value],
+.scan-qty b,
+.price,
+.d-hero,
+.cam-screen header strong,
+.jgrid strong {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+.d-qty [data-value] {
+  min-width: 1.8ch;
+  text-align: center;
+}
+.m-view .m-add[data-add] {
+  position: relative;
+  overflow: visible;
+}
+.add-count {
+  position: absolute;
+  top: -1px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  line-height: 18px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font:
+    600 12px/18px -apple-system,
+    sans-serif;
+  padding: 0 4px;
+  pointer-events: none;
+}
+.scan-qty .add-count,
+.add-count:empty {
+  display: none;
+}
+.map-plane {
+  position: absolute;
+  inset: 0;
+  transform-origin: center;
+  pointer-events: none;
+}
+.map-plane > svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.map-plane .pin {
+  pointer-events: auto;
+}
+.mapbox {
+  user-select: none;
+  overflow: clip;
+}
+.mapbox.dragging {
+  cursor: grabbing;
+}
+.mapbox .pin {
+  white-space: nowrap;
+}
+.scan-paper:after {
+  inset: 0 0 auto;
+  height: 2px;
+  animation: scanTravel 1100ms ease-in-out infinite alternate;
+}
+@keyframes scanTravel {
+  from {
+    transform: translateY(18px);
+  }
+  to {
+    transform: translateY(min(73vw, 282px));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cam-flash:after {
+    background: #fff;
+    animation: shutter var(--motion-change) var(--motion-ease) both;
+  }
+  @keyframes shutter {
+    from {
+      opacity: 0.18;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  details[open]::details-content {
+    animation: disclose var(--motion-change) var(--motion-ease);
+  }
+  @keyframes disclose {
+    from {
+      opacity: 0.4;
+      translate: 0 -3px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  button:active:not(:disabled),
+  summary:active {
+    scale: none;
+  }
+  .scan-paper:after {
+    top: 50%;
+  }
+}
+/* The stage clips horizontal travel without creating a nested scroller. */
+.stage {
+  overflow: clip;
+}
+.d-qty [data-value] {
+  display: inline-block;
+}
+@supports selector(details::details-content) {
+  details::details-content {
+    opacity: 0;
+    transition:
+      opacity var(--motion-tap),
+      content-visibility var(--motion-tap) allow-discrete;
+  }
+  details[open]::details-content {
+    opacity: 1;
+  }
+}
+/* WebKit drops the modal top layer immediately. Keep only its inert surface. */
+#picker.leaving:not([open]) {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  box-shadow: 0 0 0 150vmax #0006;
+  transition-duration: var(--motion-change);
+}

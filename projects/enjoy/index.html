@@ -1,0 +1,1382 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>ENJOY · 好好吃一顿</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 570px;
+      background: #f8f8f7;
+      color: #151515;
+      font: 16px/1.55 system-ui;
+      padding: 22px 21px 115px;
+    }
+    header,
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    header img {
+      width: 53px;
+      border-radius: 12px;
+    }
+    small {
+      color: #606064;
+      font-size: 13px;
+    }
+    h1 {
+      font-size: 34px;
+      letter-spacing: -1px;
+      margin: 25px 0 6px;
+    }
+    h2 {
+      margin: 10px 0 4px;
+    }
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      color: inherit;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 11px;
+      max-width: 100%;
+    }
+    button {
+      cursor: pointer;
+    }
+    input:not([type="checkbox"]),
+    textarea,
+    select {
+      width: 100%;
+      margin: 7px 0 14px;
+    }
+    .blue {
+      background: #2447d0;
+      color: white;
+      border: 0;
+      padding: 13px 21px;
+    }
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(100%, 570px);
+      background: #fff;
+      padding: 12px 22px calc(12px + env(safe-area-inset-bottom));
+      border-top: 1px solid #ddd;
+    }
+    nav button {
+      border: none;
+      font-weight: bold;
+    }
+    .card {
+      display: block;
+      text-align: left;
+      width: 100%;
+      padding: 0;
+      background: none;
+      border: none;
+      margin: 23px 0 32px;
+    }
+    .photo {
+      width: 100%;
+      height: clamp(175px, 50vw, 270px);
+      object-fit: cover;
+      border-radius: 17px;
+    }
+    section {
+      padding: 17px 0;
+      border-bottom: 1px solid #ddd;
+    }
+    section img {
+      width: 84px;
+      height: 86px;
+      object-fit: cover;
+      border-radius: 12px;
+    }
+    p {
+      margin: 10px 0 16px;
+    }
+    strong {
+      color: #2447d0;
+    }
+    dialog {
+      border: 0;
+      border-radius: 22px;
+      width: min(94%, 490px);
+      padding: 23px;
+    }
+    dialog::backdrop {
+      background: #1118;
+    }
+    .sky {
+      background: #151515;
+      color: white;
+      padding: 24px;
+      border-radius: 17px;
+      margin: 20px 0;
+    }
+    .sky button {
+      background: #2447d0;
+      color: white;
+      border: 0;
+      margin: 5px;
+    }
+    label {
+      display: block;
+      margin: 9px 0;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+
+    button {
+      min-height: 44px;
+    }
+    dialog {
+      max-height: 90dvh;
+    }
+    nav {
+      box-shadow: 0 -8px 25px #00000006;
+    }
+    .card {
+      position: relative;
+    }
+    .card .photo {
+      display: block;
+    }
+    .card h2 {
+      font-size: 23px;
+    }
+    .card p {
+      margin-top: 5px;
+    }
+    .badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: #151515cf;
+      color: white;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+    }
+    .summary {
+      padding: 18px;
+      background: white;
+      border-radius: 16px;
+      margin: 12px 0;
+    }
+    .summary b {
+      font-size: 19px;
+    }
+    .sky {
+      background: radial-gradient(ellipse at top right, #303952, #101217 75%);
+      min-height: 170px;
+    }
+    .sky button {
+      border-radius: 24px;
+    }
+    .sky button:nth-child(even) {
+      transform: translateY(18px);
+    }
+    form .row input {
+      margin: 0;
+    }
+    form .row {
+      margin-bottom: 12px;
+    }
+    section button {
+      margin-top: 6px;
+    }
+    @media (max-width: 380px) {
+      body {
+        padding-inline: 14px;
+      }
+      nav {
+        padding-inline: 9px;
+      }
+      .row {
+        flex-wrap: wrap;
+      }
+      form .row {
+        flex-wrap: nowrap;
+      }
+    }
+    header {
+      margin-bottom: 12px;
+    }
+    .summary p {
+      margin-bottom: 0;
+    }</style
+  ><link rel="stylesheet" href="experience.css" />
+  <header><img src="logo.png" alt="ENJOY" /><button id=locationPicker onclick="chooseLocation()"></button><div class=shortcuts></div><button class=settingsLink onclick="appSettings()" aria-label="设置"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h5m4 0h7M4 12h9m4 0h3M4 18h3m4 0h9"/><circle cx="11" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg><span class=srOnly>设置</span></button></header>
+  <main></main>
+  <nav>
+    <button onclick="home()">找吃的</button
+    ><button class="blue" onclick="scanMenu(true)">＋ 拍菜单</button
+    ><button onclick="stars()">☆ 星图</button>
+  </nav>
+  <dialog></dialog>
+  <link rel="stylesheet" href="motion.css" />
+  <script src="motion.js"></script>
+  <script src="dining.js"></script>
+  <script src="singapore.js"></script>
+  <script src="ideas.js"></script>
+  <script src="sg-menu-data.js"></script>
+  <script src="sg-menus.js"></script><script src="feed.js"></script>
+  <script>
+    const m = document.querySelector("main"),
+      d = document.querySelector("dialog"),
+      esc = (s) =>
+        String(s)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+    const shops = [
+      [
+        "南街小馆",
+        "牛车水 · 南桥路",
+        "安静约会",
+        "靠窗两人桌适合慢慢聊，菜品可以分着吃。",
+        9,
+        45,
+      ],
+      [
+        "溪畔炭火",
+        "克拉码头 · 河畔路",
+        "朋友聚会",
+        "炭火排骨适合多人分食，趁热一起吃。",
+        14,
+        55,
+      ],
+      [
+        "橄榄厨房",
+        "丹戎巴葛 · 市场街",
+        "一人简餐",
+        "一盘青酱意面就能吃饱，午休也来得及。",
+        6,
+        24,
+      ],
+    ];
+    shops.push([
+      "南街小馆",
+      "滨海湾 · 海湾道",
+      "朋友聚会",
+      "这家分店主打炭烤虾，长桌适合朋友分菜。",
+      22,
+      48,
+    ]);
+    const covers = [0, 1, 2, 3],
+      mains = [0, 1, 2, 6];
+    let focusMeal = "",
+      drafts = JSON.parse(sessionStorage.tables || "{}");
+    const food = [
+      ["香煎三文鱼", "Pan-seared salmon", 42, "鱼皮煎脆，配柠檬", 0],
+      ["炭烤排骨", "Charcoal ribs", 58, "猪肋排刷酱慢烤，适合分享", 1],
+      ["青酱意面", "Pesto pasta", 23, "罗勒、坚果和面条拌匀", 2],
+      ["谷物蔬菜碗", "Garden grain bowl", 16, "谷物配爽脆蔬菜", 3],
+      ["柠檬饭", "Lemon rice", 9, "米饭拌柠檬汁，酸香"],
+      ["烤时蔬", "Grilled greens", 14, "时令蔬菜炭烤"],
+      ["炭烤虾", "Charcoal prawns", 32, "带壳虾炭烤"],
+      ["番茄汤", "Tomato soup", 12, "番茄慢煮，酸甜"],
+    ];
+    let n = 2,
+      time = new Date().getHours() < 11 ? "12:00" : "19:00",
+      goal = "",
+      area = "",
+      avoid = "",
+      taste = JSON.parse(localStorage.taste || "{}"),
+      logs = JSON.parse(localStorage.meals || "[]"),
+      s = 0,
+      table = [],
+      locks = [],
+      undo = [],
+      query = "",
+      budget = 0;
+    const show = (h) => {
+        const nested = d.open;
+        if (history.state?.view === "home" && !history.state.sheet)
+          history.pushState({ ...history.state, sheet: true }, "");
+        d.inert = false;
+        d.oncancel = null;
+        d.innerHTML =
+          '<button class="dismiss" onclick="d.close()">关闭</button>' + h;
+        d.setAttribute(
+          "aria-label",
+          d.querySelector("h2")?.textContent || "ENJOY",
+        );
+        const title=d.querySelector(":scope > h2, :scope > .conditions > h2");
+        if(title && title.id!=="scanTitle"){
+          const bar=document.createElement("div");
+          bar.className="sheetHeading";
+          const close=d.querySelector(".dismiss");
+          d.prepend(bar);
+          bar.append(title,close);
+        }
+        if(d.querySelector(".sheetHeading")){
+          const heading=d.querySelector(".sheetHeading h2");
+          heading.tabIndex=-1;
+          heading.autofocus=true;
+        }
+        if (!d.open) d.showModal();
+        d.scrollTop = 0;
+        if (nested) reveal(d, 3);
+      },
+      page = (h) => {
+        d.close();
+        d.inert = true;
+        m.innerHTML = h;
+        scrollTo(0, 0);
+        for (const node of [...m.children].slice(0, 5)) {
+          if (
+            node.classList.contains("tray") ||
+            node.classList.contains("tabs")
+          )
+            continue;
+          if (node.getBoundingClientRect().top < innerHeight) reveal(node, 5);
+        }
+      },
+      people = () =>
+        '<select aria-label="人数" id=count>' +
+        [1, 2, 3, 4, 5, 6]
+          .map(
+            (x) =>
+              "<option " +
+              (x === n ? "selected" : "") +
+              " value=" +
+              x +
+              ">" +
+              x +
+              " 人</option>",
+          )
+          .join("") +
+        "</select>";
+    function remember() {
+      sessionStorage.conditions = JSON.stringify({
+        n,
+        time,
+        goal,
+        area,
+        avoid,
+        budget,
+        focusMeal,
+      });
+    }
+    function home() {
+      navigate("home");
+      const restore = !!m.querySelector(".restaurant");
+      markNav(0);
+      remember();
+      const plans=savedPlans().length;
+      document.querySelector(".shortcuts").innerHTML=`<button onclick="planList()">用餐计划${plans?" · "+plans:""}</button><button onclick="groupHub()">朋友约饭</button>`;
+      locationPicker.innerHTML=pinIcon+'<span>'+esc(nearby?(city==='新加坡'?'新加坡附近':'当前位置'):city)+'</span> ⌄';
+      page(`${memoryInbox()}<div class=searchTools><form class=findBar onsubmit="event.preventDefault();search(this.q.value)"><input type=search id=sgQuery name=q aria-label="搜餐厅" placeholder="搜店名或菜名" value="${esc(query)}"><button>查找</button></form><button class=blue onclick="ask()">帮我选</button></div><div class=preferences><button onclick="ask()">${time} · ${n} 人${goal?" · "+esc(goal):""} ⌄</button><button onclick="quiz()">我的口味</button><button onclick="savedPlaces()">♡ 想去</button></div>${homeTools()}${feedMarkup()}`);
+      bindFeed();
+      if (restore) scrollTo(0, window.discoveryY || 0);
+    }
+    function search(q) {
+      try {
+        query = decodeURIComponent(q.trim());
+      } catch {
+        query = q.trim();
+      }
+      if(/^https?:/i.test(query)){
+        try{
+          const link=new URL(query);
+          const label=link.searchParams.get("q")||link.searchParams.get("query")||link.searchParams.get("name")||link.pathname.match(/\/place\/([^/]+)/)?.[1];
+          if(label)query=decodeURIComponent(label).replaceAll("+"," ");
+        }catch{}
+      }
+      sgQuery.value=query;feedLimit=12;
+      if(city==='新加坡'&&query){
+        const restaurants=sgRestaurants.filter(x=>sgMatches(x,query)),centres=sgCentres.filter(x=>sgMatches(x,query));
+        if(restaurants.length||centres.length)feedKind=restaurants.length?'restaurant':'centre';
+      }
+      renderFeed();
+      if(city==='新加坡'&&query&&!nearby&&!sgList.querySelector('.place')&&!personalList.innerHTML)loadMapResults();
+    }
+    let pendingWish;
+    function ask() {
+      show(
+        `<div class="conditions"><h2>这顿想怎么吃？</h2><textarea rows=2 aria-label="这顿想怎么吃" id=wish placeholder="店名，或说说这顿想怎么吃" oninput="parseWish(this.value)"></textarea><div class=pair><label>用餐时间<input type=time id=when value="${time}"></label><label>人数${people()}</label></div><label for=occasion>用餐场合</label><select id=occasion><option value="">不限场合</option>${shops
+          .slice(0, 3)
+          .map(
+            (x) =>
+              "<option " +
+              (goal === x[2] ? "selected" : "") +
+              ">" +
+              x[2] +
+              "</option>",
+          )
+          .join(
+            "",
+          )}${["生日","纪念日","商务宴请"].map(t=>`<option ${goal===t?"selected":""}>${t}</option>`).join("")}</select><details class=more ${area || focusMeal || budget ? "open" : ""}><summary>饮食偏好、街区和预算</summary><label>饮食偏好<select id=priority>${["", "多些蔬菜", "鱼虾优先"].map((v) => '<option value="' + v + '" ' + (v === focusMeal ? "selected" : "") + ">" + (v || "随意") + "</option>").join("")}</select></label><label for=zone>街区</label><input id=zone placeholder="例如牛车水" value="${esc(area)}"><label for=cap>人均预算（按门店币种）</label><input type=number min=0 id=cap placeholder="人均预算" value="${budget || ""}"></details><label>不吃什么（选填）<input id=ban value="${esc(avoid)}"></label><p class=fine>按已知食材筛选。若有过敏，请向餐厅确认。</p></div><button class="blue apply" onclick="apply()">看看推荐</button>`,
+      );
+      const fields = [
+        wish,
+        when,
+        d.querySelector("#count"),
+        occasion,
+        priority,
+        zone,
+        cap,
+        ban,
+      ];
+      if (pendingWish) fields.forEach((el, i) => (el.value = pendingWish[i]));
+      d.oninput = () => {
+        if (d.querySelector("#wish"))
+          pendingWish = fields.map((el) => el.value);
+      };
+      ban.dataset.manual = ban.value;
+      ban.oninput = () => (ban.dataset.manual = ban.value);
+    }
+    function parseWish(v) {
+      let a = v.match(/([一二两三四五六1-6])个?[人位]/),
+        b = v.match(/(\d{1,2}|七|八|六)[:点时](\d\d)?/);
+      if (a)
+        d.querySelector("select").value =
+          Number(a[1]) || " 一二三四五六".indexOf(a[1].replace("两", "二"));
+      if (b) {
+        let h = Number(b[1]) || "六七八".indexOf(b[1]) + 6;
+        when.value =
+          String(h + (h < 12 && !/早|上午/.test(v) ? 12 : 0)).padStart(2, "0") +
+          ":" +
+          (b[2] || "00");
+      }
+      if (/约会|安静|聚|独|一人/.test(v))
+        occasion.selectedIndex = /约会|安静/.test(v)
+          ? 1
+          : /聚/.test(v)
+            ? 2
+            : /独|一人/.test(v)
+              ? 3
+              : 0;
+      if(/生日|纪念日|商务|宴请/.test(v))occasion.value=v.includes("生日")?"生日":v.includes("纪念日")?"纪念日":"商务宴请";
+      const exclusion = v.match(/(?:不吃|忌口|不要吃|避开)\s*([^，。；,;\s]+)/);
+      ban.value = [
+        ...new Set([ban.dataset.manual, exclusion?.[1]].filter(Boolean)),
+      ].join(" ");
+      const money = v.match(/(?:人均|预算)\s*(?:S?\$)?(\d+)/i);
+      if (money) cap.value = money[1];
+      else if (/便宜|不贵|不要太贵/.test(v)) cap.value = 40;
+      if (cap.value) d.querySelector(".more").open = true;
+    }
+    function apply() {
+      if (!cap.validity.valid) d.querySelector(".more").open = true;
+      if (!cap.reportValidity()) return;
+      n = +d.querySelector("select").value;
+      time = when.value || "19:00";
+      pendingWish = null;
+      goal = occasion.value;
+      focusMeal = priority.value;
+      area = zone.value.trim();
+      avoid = ban.value.trim();
+      budget = +cap.value;
+      query = "";
+      let v = wish.value;
+      home();
+      const named=sgRestaurants.find(x=>v.includes(x.name))||catalog.places.find(x=>v.includes(x.name));
+      if(named)search(named.name);
+      else if(city==='新加坡'&&area&&!sgList.querySelector('.place')&&!personalList.innerHTML)loadMapResults();
+    }
+    function quiz() {
+      show(
+        '<h2>我的口味</h2>'+profileFields()+'<details class="more sampleTaste"><summary>按菜品补充偏好</summary>' +
+          [0, 1, 2, 3]
+            .map(
+              (i) =>
+                "<label>" +
+                food[i][0] +
+                "<select>" +
+                ["跳过", "喜欢", "不喜欢", "没吃过", "看场合"]
+                  .map(
+                    (x) =>
+                      "<option " +
+                      (taste[i] === x ? "selected" : "") +
+                      ">" +
+                      x +
+                      "</option>",
+                  )
+                  .join("") +
+                "</select></label>",
+            )
+            .join("") +
+          '</details><button class="blue tasteSave" onclick="saveTaste()">保存口味</button>',
+      );
+    }
+    function saveTaste() {
+      if(!rememberProfile())return;
+      taste = Array.from(d.querySelectorAll("select"), (x) => x.value);
+      localStorage.taste = JSON.stringify(taste);
+      home();
+      toast("口味已保存");
+    }
+    const tags = [
+      "海鲜 鱼类 荤",
+      "猪肉 肉类 荤",
+      "坚果 面食",
+      "蔬菜 主食",
+      "主食 米饭",
+      "蔬菜",
+      "海鲜 虾类 甲壳 荤",
+      "汤",
+    ];
+    function allowed(i) {
+      const words = [avoid,prefs().avoid].filter(Boolean).join(" ")
+        .toLowerCase()
+        .replace(/不吃|不要|忌口|避开/g, "")
+        .split(/[、，,\s]+/)
+        .filter(Boolean);
+      const desc = traits(i);
+      if(drafts[dishInfo(i).store??s]?.blocked?.includes(i))return false;
+      return !words.some((w) =>
+        w === "素食" ? desc.includes("荤") : desc.includes(w),
+      );
+    }
+    const menu = () =>
+      personal(s)
+        ? catalog.dishes.flatMap((x, j) =>
+            x.store === s && allowed(j + 8) ? [j + 8] : [],
+          )
+        : [
+            [0, 5, 4, 6, 3, 7],
+            [1, 5, 4, 6, 7, 3],
+            [2, 5, 7, 3, 4],
+            [6, 3, 5, 7, 4],
+          ][s].filter((i) => allowed(i));
+    function plan() {
+      if (personal(s)) return personalPlan();
+      const choices = menu().filter((i) => !locks.includes(i)),
+        limit = n === 1 ? 1 : n + 1;
+      let best = locks.slice(),
+        high = -Infinity;
+      for (let mask = 0; mask < 2 ** choices.length; mask++) {
+        const a = locks.concat(choices.filter((_, j) => mask & (1 << j)));
+        if (!a.length || a.length > Math.max(limit, locks.length)) continue;
+        const cost = a.reduce((t, i) => t + qty(i) * food[i][2], 0);
+        let score =
+          a.length * 12 +
+          (a.includes(mains[s]) ? 18 : 0) +
+          (a.includes(5) ? 5 : 0) +
+          (a.includes(4) && s !== 2 ? 4 : 0);
+        if (a.includes(4) && a.some((i) => [2, 3].includes(i))) score -= 9;
+        for (const i of a)
+          score +=
+            Math.min(4, repeatScore(i)) + fit(i).score +
+            (taste[i] === "喜欢" ? 6 : taste[i] === "不喜欢" ? -15 : 0) +
+            (focusMeal === "多些蔬菜" && [3, 5].includes(i) ? 10 : 0) +
+            (focusMeal === "鱼虾优先" && [0, 6].includes(i) ? 10 : 0);
+        if (budget && cost > budget * n) continue;
+        if (score > high) {
+          best = a;
+          high = score;
+        }
+      }
+      return best;
+    }
+    function leaveShop() {
+      if (history.state?.fromHome) history.back();
+      else home();
+    }
+    function planConditions() {
+      return JSON.stringify([time,budget,avoid,focusMeal,goal,taste,prefs(),new Date().toDateString()]);
+    }
+    let dishQuery="";
+    function openShop(i) {
+      dishQuery="";
+      let addedMenu=false;try {addedMenu=attachMenu(i)} catch {alert("本机空间不足，未能载入分店菜单。请先备份资料。")}
+      navigate("shop", i);
+      window.discoveryY = scrollY;
+      offerPlan = !!drafts[i] && (drafts[i].offerPlan || drafts[i].n !== n);
+      mode = "table";
+      category = "全部";
+      s = i;
+      undo = [];
+      const prior = drafts[i];
+      counts = { ...prior?.counts };
+      locks = (prior?.locks || []).filter((j) => allowed(j));
+      const changed = prior && (
+        (addedMenu && !prior.table.length) ||
+        prior.conditions !== planConditions() ||
+        (personal(i) && prior.table.some(j => !locks.includes(j) && !availableForPlan(j))) ||
+        (budget && prior.table.reduce((sum,j)=>sum+qty(j)*(food[j][2]||0),0)>budget*n && prior.prices !== JSON.stringify(prior.table.map(j=>food[j][2])))
+      );
+      table = prior && !changed ? prior.table.filter(allowed) : plan();
+      if (changed) offerPlan = false;
+      meal();
+    }
+    function revert() {
+      if (!undo.length) return;
+      [table, locks, offerPlan, counts] = undo.pop();
+      meal();
+      toast("已撤销");
+    }
+    function change(next, pins) {
+      document.querySelector("#toast")?.replaceChildren();
+      undo.push([table, locks, offerPlan, { ...counts }]);
+      if (undo.length > 30) undo.shift();
+      const added = next.find((i) => !table.includes(i)),
+        removed = table.find((i) => !next.includes(i));
+      if (next !== table) offerPlan = false;
+      for (const j of table) if (!next.includes(j)) delete counts[j];
+      table = next;
+      locks = pins;
+      meal();
+      const msg =
+        added != null
+          ? "已加入" + food[added][0]
+          : removed != null
+            ? "已移除" + food[removed][0]
+            : "已更新搭配";
+      if (added != null || removed != null) toast(msg, revert);
+      else pulse(document.activeElement?.closest(".ops button"));
+    }
+    let offerPlan = false;
+    let mode = "table",
+      category = "全部";
+    const groups = [
+      "主菜",
+      "主菜",
+      "主食",
+      "主食",
+      "主食",
+      "蔬菜",
+      "主菜",
+      "汤品",
+    ];
+    const tips = [
+      "先吃鱼皮，柠檬可以单独挤。",
+      "适合分食，趁热吃外层的焦香。",
+      "趁热拌匀，让青酱裹住面条。",
+      "拌匀谷物和蔬菜，也可当主食。",
+      "配煎鱼或烤虾，柠檬香能解腻。",
+      "配炭烤主菜，口感更清爽。",
+      "带壳上桌，剥壳后配米饭。",
+      "可先喝汤，再吃主菜。",
+    ];
+    function shopIntro(){
+      const [name,address,occasion,description,walk,price]=shops[s];
+      const own=personal(s);
+      const photos=own ? catalog.dishes.flatMap((x,j)=>x.store===s && imageFor(x) && allowed(j+8)?[j+8]:[]).slice(0,3)
+        : [mains[s], ...menu().filter(j=>j!==mains[s])].filter(allowed).slice(0,3);
+      const gallery=photos.map(j=>`<button onclick="inspectDish(${j})" aria-label="查看${esc(food[j][0])}详情"><img src="${own?esc(imageFor(dishInfo(j))):j+'.jpg'}" alt=""></button>`).join("");
+      return `<div class="restaurant ${gallery?'hasCover':''}">
+        <button class=backShop onclick="leaveShop()">‹ 找吃的</button>
+        ${gallery?`<div class=plating>${gallery}</div><small class=credit>${own?(photos.some(j=>dishInfo(j)?.generatedImage&&!dishInfo(j).photo)?'含 AI 示意图':photos.some(j=>publicArt(dishInfo(j))&&!dishInfo(j).photo)?'参考图':''):'示意图'}</small>`:''}
+        <div class=shopInfo><div class="row tableHead"><h1>${esc(name)}</h1>${people()}</div>
+        ${own?'':`<div class=shopMeta>${esc(occasion)} · 人均 S$${price}–${price+20}（示例）</div>`}
+        <div class=address><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg><span>${esc(address)}${own?'':' · 步行约 '+walk+' 分钟'}</span><time>${time}</time></div>
+        ${occasionTip()}${placeActions(s)}${branchNotes(own)}${menuContext(own)}</div></div>`;
+    }
+    function dish(i) {
+      const [cn,en,c,t]=food[i], x=catalog.dishes[i-8];
+      const note=x?[x.portion,x.period,x.until&&x.until<todayLocal()?'已过期':'',x.priceNote?.startsWith('现场')?'现场价':''].filter(Boolean).join(' · '):'';
+      const ref=x&&publicArt(x)&&!x.photo;
+      return `<button class=food onclick="inspectDish(${i})">${x?picture(i):'<img src="'+i+'.jpg" alt="">'}${x?.generatedImage&&!x.photo?'<span class=photoTag>AI 示意</span>':ref?'<span class=photoTag>参考图</span>':''}<span><b>${esc(cn)}</b>${en!==cn?`<small lang=en>${esc(en)}</small>`:''}${note?`<em>${esc(note)}</em>`:''}</span></button>`;
+    }
+    function inspectDish(i) {
+      const [cn,en,c,t]=food[i],x=catalog.dishes[i-8];
+      const label=x?(imageFor(x)?imageLabel(x):''):'示意图';
+      const summary=x?[reference(x)?.row.sizes?'':x.portion,x.period,x.description,x.until?'有效至 '+x.until:''].filter(Boolean).join(' · '):t+'。'+tips[i];
+      show(`<article class=dishSheet>
+        ${x?picture(i,true):'<img class=detailPhoto src="'+i+'.jpg" alt="菜品示意">'}
+        <div class=dishBody>${label?`<small>${esc(label)}</small>`:''}
+        <h2>${esc(cn)}</h2>${cn!==en?`<div lang=en>${esc(en)}</div>`:''}
+        ${summary?`<p>${esc(summary)}</p>`:''}${dishAdvice(i)}${sourceDetail(i)}
+        <small>过敏原请向店员确认。</small>
+        ${x?`<button class=editDish onclick="correctDish(${i})">编辑菜品</button>`:''}</div>
+        <div class=dishFoot><strong>${cash(c)}</strong>${toggleDish(i)}</div></article>`);
+    }
+    function menuQuantity(i){
+      const name=esc(food[i][0]);
+      return `<div class=quantity>${table.includes(i)?`<button aria-label="减少${name}份数" onclick="${qty(i)===1?'dropDish('+i+')':'changeQty('+i+',-1)'}">−</button><b aria-live=polite>${qty(i)}</b>`:''}<button aria-label="添加${name}" onclick="${table.includes(i)?'changeQty('+i+',1)':'replaceDish(-1,'+i+')'}" ${qty(i)>=99?'disabled':''}>＋</button></div>`;
+    }
+    function resetDishSearch(){
+      dishQuery="";
+      m.querySelector("#dishSearch").value="";
+      chooseCategory("全部");
+    }
+    function filterDishes(value){
+      dishQuery=value;
+      const term=value.trim().toLowerCase();
+      let count=0;
+      for(const row of m.querySelectorAll(".menuGrid .course")){
+        const i=Number(row.dataset.key.slice(5));
+        const text=[food[i][0],food[i][1],dishInfo(i).ingredients].join(" ").toLowerCase();
+        row.hidden=!text.includes(term);
+        if(!row.hidden)count++;
+      }
+      const empty=m.querySelector(".dishEmpty");
+      if(empty)empty.hidden=!term||count>0;
+    }
+    function chooseCategory(g){
+      category=g;
+      const pinned=m.querySelector(".restaurant").getBoundingClientRect().bottom<=1;
+      meal();
+      if(pinned)scrollBy(0,m.querySelector(".restaurant").getBoundingClientRect().bottom);
+    }
+    function toggleDish(i) {
+      return table.includes(i)
+        ? `<button onclick="dropDish(${i})">从这一桌移除</button>`
+        : `<button class=blue onclick="replaceDish(-1,${i})">＋ 加入这一桌</button>`;
+    }
+    function dropDish(i) {
+      change(
+        table.filter((x) => x !== i),
+        locks.filter((x) => x !== i),
+      );
+    }
+    function pick(old) {
+      const choices = menu()
+        .filter((i) => !table.includes(i) && (!personal(s) || availableForPlan(i)))
+        .sort(
+          (a, b) =>
+            Number(groups[b] === groups[old]) -
+            Number(groups[a] === groups[old]),
+        );
+      show(
+        "<h2>换掉" +
+          esc(food[old][0]) +
+          "</h2><small>同类菜优先 · 选中后可撤销</small>" +
+          (choices
+            .map(
+              (i) =>
+                `<section><b>${esc(food[i][0])}</b> · ${cash(food[i][2])}<p>${esc(food[i][1])}</p><small>${swapSummary(old,i)}</small><button onclick="replaceDish(${old},${i})">换成这道${food[i][2] != null && food[old][2] != null ? " · 单份差价 " + cash(food[i][2] - food[old][2]) : ""}</button></section>`,
+            )
+            .join("") || "<p>没有其他可换的菜了。</p>"),
+      );
+    }
+    function replaceDish(old, i) {
+      change(old < 0 ? [...table, i] : table.map((x) => (x === old ? i : x)), [
+        ...locks.filter((x) => x !== old),
+        i,
+      ]);
+    }
+    function switchMode(next) {
+      if (next === mode) return;
+      dishQuery="";
+      mode = next;
+      category = "全部";
+      meal();
+      const end=m.querySelector(".restaurant").getBoundingClientRect().bottom;
+      if(end<0) scrollBy(0,end);
+    }
+    const returnObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries)
+        if (entry.target.isConnected)
+          m.classList.toggle("showReturn", !entry.isIntersecting);
+    });
+    function meal() {
+      const entering = !m.querySelector(".restaurant");
+      const y = m.querySelector(".restaurant") ? scrollY : 0;
+      remember();
+      drafts[s] = {
+        blocked:drafts[s]?.blocked||[],fees:drafts[s]?.fees,
+        conditions: planConditions(),
+        prices: JSON.stringify(table.map(j=>food[j][2])),
+        table: [...table],
+        locks: [...locks],
+        n,
+        offerPlan,
+        counts,
+      };
+      sessionStorage.tables = JSON.stringify(drafts);
+      const total = subtotal(),
+        unknown = table.some((i) => food[i][2] == null),
+        suggest = offerPlan ? plan() : [],
+        selected = mode === "table";
+      const visible = selected
+        ? table
+        : menu().filter((i) => category === "全部" || groups[i] === category);
+      const filters = ["全部", ...new Set(menu().map((i) => groups[i]))];
+      updateMeal(`${shopIntro()}${visitSummary(s)}${drafts[s]?.blocked?.length?'<button onclick="drafts[s].blocked=[];meal()">解除本次同伴排除</button>':""}
+ <div class=tabs><button class="${selected ? "active" : ""}" aria-pressed="${selected}" onclick="switchMode('table')">这一桌 · ${table.length}</button><button class="${selected ? "" : "active"}" aria-pressed="${!selected}" onclick="switchMode('menu')">完整菜单</button><button class="exitMenu" onclick="leaveShop()">返回选店</button></div>
+ ${selected && offerPlan && suggest.length && suggest.join() != table.join() ? `<div class=notice>按 ${n} 人建议搭配 ${suggest.map((i) => esc(food[i][0])).join("、")}<br><button onclick="change(plan(),locks)">采用建议，保留锁定菜</button> <button onclick="offerPlan=false;meal()">先不调整</button></div>` : ""}
+ ${personal(s) && table.some(i=>!availableForPlan(i)) ? "<p>这一桌有已过期或不在用餐时段的菜，请向店员确认。</p>" : ""}
+ ${budget && !table.length && menu().length ? "<p>当前预算或时段下没有合适搭配，可调整条件或手动选菜。</p>" : ""}
+ ${budget && total / n > budget ? "<p>已超出人均预算 " + cash(budget) + "。</p>" : ""}
+ ${menu().some(i=>dishInfo(i)?.translations)?'<button onclick="savedPaper()">图文菜单</button>':""}
+ ${selected&&menu().length?planTools():""}
+ ${undo.length?'<div class=menuHint><button onclick="revert()">撤销调整</button></div>':''}
+ ${!selected&&menu().length>5?`<input id=dishSearch type=search aria-label="搜索本店菜品" placeholder="搜索菜名或食材" value="${esc(dishQuery)}" oninput="filterDishes(this.value)">`:""}
+ <div class="${selected?'ordered':'menuGrid'}">
+ ${selected ? "" : `<div class="filters menuRail">${filters.map((g) => `<button aria-pressed="${g===category}" class="${g === category ? "chosen" : ""}" onclick="chooseCategory('${g}')">${g}</button>`).join("")}</div>`}
+ <div class=items>
+ ${selected?"":'<div class=dishEmpty hidden>没有匹配的菜品<button onclick="resetDishSearch()">查看全部</button></div>'}
+ ${visible.map(i=>selected?orderRow(i):`<section class=course data-key="dish-${i}">${dish(i)}<div class=priceLine><strong class=price>${cash(food[i][2])}</strong>${menuQuantity(i)}</div></section>`).join("") || (personal(s) && !menu().length ? '<p>拍下菜单或粘贴菜名，核对后就能按人数配菜。已有菜单时也请检查忌口。</p><button class=blue onclick="scanMenu()">拍菜单</button>' : "<p>暂时没有菜，看看完整菜单或调整忌口条件。</p>")}
+ </div></div>${selected?mealReason()+nutrition():""}<p><small>估价未含税费，过敏原请向店员确认。</small></p>
+ <div class=tray><div aria-live=polite><b>${table.length} 道 · ${totalText(table)}</b><small>${unknown ? "有未标价菜品" : "人均约 " + cash(Math.round(total / n))}</small></div>${selected ? `<div class=tableActions><button onclick="record()" ${table.length ? "" : "disabled"}>记下这顿饭</button><button class=blue onclick="waiter()" ${table.length ? "" : "disabled"}>给店员看</button></div>` : '<button class=blue onclick="switchMode(&quot;table&quot;)">查看这一桌</button>'}</div>`);
+      if(!selected){if(!m.querySelector("#dishSearch"))dishQuery="";filterDishes(dishQuery)}
+      if (entering) {
+        returnObserver.disconnect();
+        m.classList.remove("showReturn");
+        returnObserver.observe(m.querySelector(".restaurant button"));
+      }
+      m.querySelector("select").onchange = (e) => {
+        n = +e.target.value;
+        offerPlan = true;
+        mode = "table";
+        meal();
+      };
+      scrollTo(0, y);
+    }
+    // Re-read inside the lock so another tab cannot be overwritten by an old snapshot.
+    function writeMeals(change) {
+      const write = () => {
+        const latest = JSON.parse(localStorage.meals || "[]");
+        change(latest);
+        localStorage.meals = JSON.stringify(latest);
+        logs = latest;
+      };
+      return navigator.locks
+        ? navigator.locks.request("enjoy-meals", write)
+        : write();
+    }
+    function locate(latest, original) {
+      const same = (x) => JSON.stringify(x) === JSON.stringify(original);
+      const matches = latest.filter((x) =>
+        original.id ? x.id === original.id : same(x),
+      );
+      if (matches.length !== 1 || !same(matches[0]))
+        throw new Error("conflict");
+      return latest.indexOf(matches[0]);
+    }
+    function record(index = -1, pending = index < 0 ? matchingOrder() : null) {
+      const x = pending || logs[index],
+        today = new Date().toLocaleDateString("sv-SE"),
+        store = x?.s ?? s;
+      show(
+        `<h2>${pending ? "补记这顿饭" : x ? "编辑用餐手记" : "记下这顿饭"}</h2><p>${esc(shops[store][0])} · ${esc(shops[store][1])}</p>${orderSummary(pending)}<form class=journal><label>用餐日期<input type=date required max="${today}" value="${x?.date || today}" id=day></label><label><input type=checkbox id=monthOnly ${x?.date?.length===7?'checked':''}>只记得月份</label><label>这顿饭，你想记住什么？<textarea rows=3 id=note placeholder="哪道菜还想再点？">${esc(x?.note || "")}</textarea></label>${journalExtras(x)}${feedbackFields(x)}${receiptFields(x)}${milestoneFields(x)}<input hidden multiple type=file accept="image/*" id=pic><button type=button id=choosePhoto>＋ 添加照片</button><img hidden id=thumb class=detailPhoto alt="照片预览"><button hidden type=button id=clearPhoto>移除照片</button><div id=extras></div><label class=returnVisit><input type=checkbox id=again ${x?.again ? "checked" : ""}> 想再来</label><small>仅保存在本机浏览器，默认私密。</small><output role=status></output><button type=submit class=blue>${x && !pending ? "保存修改" : "确认吃过，点亮星图"}</button></form>`,
+      );
+      const setPrecision=()=>{
+        const value=day.value||today;
+        day.type=monthOnly.checked?'month':'date';
+        day.max=monthOnly.checked?today.slice(0,7):today;
+        day.value=monthOnly.checked?value.slice(0,7):value.length===7?value+'-01':value;
+      };
+      monthOnly.onchange=setPrecision;
+      if(monthOnly.checked){day.type='month';day.max=today.slice(0,7);day.value=x.date}
+      d.querySelectorAll('[name=liked]').forEach(box=>box.onchange=()=>{box.form.elements['rating'+box.value].value=box.checked?'还想吃':''});
+      const f = d.querySelector("form"),
+        submit = f.querySelector("[type=submit]"),
+        out = f.querySelector("output"),
+        photo = f.querySelector("#thumb");
+      f.originalMeal = x;
+      const billImage = f.querySelector(".billImage");
+      f.querySelector(".removeBill").onclick = e => {
+        billImage.removeAttribute("src");
+        billImage.hidden = e.currentTarget.hidden = true;
+        dirty = true;
+      };
+      let extra = [...(x?.extra || [])],
+        image = x?.image || "",
+        dirty = false,
+        busy = false;
+      const renderPhoto = () => {
+        photo.hidden = clearPhoto.hidden = !image;
+        if (image) photo.src = image;
+        else photo.removeAttribute("src");
+        choosePhoto.textContent = image ? "继续添加照片" : "＋ 添加照片";
+        extras.replaceChildren();
+        extra.forEach((url, j) => {
+          const img = new Image();
+          img.src = url;
+          img.className = "detailPhoto";
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = "移除这张";
+          b.onclick = () => {
+            extra.splice(j, 1);
+            dirty = true;
+            renderPhoto();
+          };
+          extras.append(img, b);
+        });
+      };
+      renderPhoto();
+      choosePhoto.onclick = () => pic.click();
+      clearPhoto.onclick = () => {
+        dirty = true;
+        image = extra.shift() || "";
+        renderPhoto();
+      };
+      f.oninput = () => (dirty = true);
+      pic.onchange = async (e) => {
+        const files = [...e.target.files];
+        if (!files.length) return;
+        e.target.value = "";
+        busy =
+          submit.disabled =
+          choosePhoto.disabled =
+          clearPhoto.disabled =
+            true;
+        out.value = "正在处理照片…";
+        try {
+          for (const file of files) {
+            const b = await createImageBitmap(file),
+              c = document.createElement("canvas"),
+              scale = Math.min(1, 1200 / Math.max(b.width, b.height));
+            c.width = Math.max(1, Math.round(b.width * scale));
+            c.height = Math.max(1, Math.round(b.height * scale));
+            c.getContext("2d").drawImage(b, 0, 0, c.width, c.height);
+            b.close();
+            const url = c.toDataURL("image/jpeg", 0.75);
+            if (image) extra.push(url);
+            else image = url;
+            renderPhoto();
+          }
+          renderPhoto();
+          reveal(photo);
+          out.value = "";
+        } catch {
+          out.value = "无法读取这张照片，请换一张。";
+        } finally {
+          busy =
+            submit.disabled =
+            choosePhoto.disabled =
+            clearPhoto.disabled =
+              false;
+        }
+      };
+      const leave = () => {
+        if (busy || (dirty && !confirm("放弃这次未保存的修改？"))) return;
+        if (x && !pending) detail(index);
+        else d.close();
+      };
+      d.querySelector("button").onclick = leave;
+      d.oncancel = (e) => {
+        e.preventDefault();
+        leave();
+      };
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        const guardSave = (e) => {
+          e.preventDefault();
+          e.returnValue = "";
+        };
+        const item = {
+          ...(x || { s, table: [...table], n }),
+          snapshot: x?.snapshot || snapshotOf(x?.table || table),
+          portions:x?.portions||Object.fromEntries(table.map(j=>[j,dishInfo(j).portion||""])),
+          date: day.value,
+          note: note.value.trim(),
+          again: again.checked,
+          image,
+          extra,
+          counts: x?.counts || { ...counts },
+          paid: f.elements.paid.value,
+          company: f.elements.company.value,
+          occasion: f.elements.occasion.value,
+          liked: new FormData(f).getAll("liked").map(Number),
+        };
+        item.receipt = billImage.getAttribute("src") || "";
+        item.milestone=f.elements.milestone.value.trim();
+        item.trip=f.elements.trip.value.trim();
+        item.ratings=Object.fromEntries(item.table.map(j=>[j,item.liked.includes(j)?"还想吃":f.elements["rating"+j].value==="还想吃"?"":f.elements["rating"+j].value]));
+        item.id = x?.id || crypto.randomUUID();
+        busy = true;
+        submit.disabled = true;
+        submit.textContent = "保存中…";
+        try {
+          window.addEventListener("beforeunload", guardSave);
+          await writeMeals((latest) => {
+            if (pending) {
+              if (!pendingOrders().some(row => row.id === pending.id) || latest.some(row => row.id === item.id))
+                throw Error("conflict");
+              latest.unshift(item);
+            } else if (x) latest[locate(latest, x)] = item;
+            else latest.unshift(item);
+          });
+        } catch (err) {
+          window.removeEventListener("beforeunload", guardSave);
+          busy = false;
+          submit.disabled = false;
+          submit.textContent = x && !pending ? "保存修改" : "确认吃过，点亮星图";
+          out.value =
+            err.message === "conflict"
+              ? "这条手记已在别处修改或删除。你的输入还在，请先复制内容，再重新打开。"
+              : "未能保存，内容还在。请检查存储空间后重试。";
+          return;
+        }
+        window.removeEventListener("beforeunload", guardSave);
+        if (pending) finishOrder(pending.id);
+        if (x && (x.date !== item.date || x.milestone !== item.milestone)) cancelReminder("year-"+item.id);
+        dirty = false;
+        againOnly = false;
+        cityFilter = monthFilter = "";
+        if (!x || (pending && sameTable(pending,drafts[store]))) {
+          delete drafts[store];
+          sessionStorage.tables = JSON.stringify(drafts);
+        }
+        stars(pending ? store : x ? activeStore : -1);
+        if (x) detail(logs.findIndex((v) => v.id === item.id));
+        else {
+          const star =
+            m.querySelectorAll(".point i")[
+              [...new Set(logs.map((v) => v.s))].sort().indexOf(s)
+            ];
+          pulse(star);
+          toast("已记下这顿饭");
+        }
+      };
+    }
+    function toast(message, undoAction) {
+      let el = document.querySelector("#toast");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "toast";
+        el.setAttribute("role", "status");
+        document.body.append(el);
+      }
+      el.textContent = message;
+      if (undoAction) {
+        const b = document.createElement("button");
+        b.textContent = "撤销";
+        b.onclick = () => {
+          el.textContent = "";
+          undoAction();
+        };
+        el.append(b);
+      }
+      reveal(el, 4);
+      clearTimeout(el.timer);
+      el.timer = setTimeout(
+        () => {
+          if (reduced.matches) {
+            el.textContent = "";
+            return;
+          }
+          move(el, [{ opacity: 1 }, { opacity: 0 }], 120);
+          el.timer = setTimeout(() => (el.textContent = ""), 120);
+        },
+        undoAction ? 4600 : 1800,
+      );
+    }
+    let activeStore = -1,
+      againOnly = false;
+    function constellation(ids) {
+      if (ids.some((i) => personal(i))) return placeStars(ids);
+      const coords = [
+        [25, 57],
+        [72, 21],
+        [72, 68],
+        [25, 17],
+      ];
+      const line = [3, 0, 2, 1]
+        .filter((i) => ids.includes(i))
+        .map((i) => [coords[i][0] * 3.2, coords[i][1] * 2.45].join(","))
+        .join(" ");
+      return `<div class=orbit><svg aria-hidden=true viewBox="0 0 320 245" preserveAspectRatio="none"><polyline points="${line}" stroke="#91949b" stroke-width="1.5" fill="none"/></svg>${ids.map((i) => `<button class=point style="left:${coords[i][0]}%;top:${coords[i][1]}%" aria-pressed="${i === activeStore}" onclick="stars(${i === activeStore ? -1 : i})"><i aria-hidden=true></i>${shops[i][0]}<small>${shops[i][1].split(" · ")[0]} · ${logs.filter((x) => x.s === i).length} 次</small></button>`).join("") || "<div class=emptySky><svg viewBox='0 0 180 84' aria-hidden='true'><path d='M18 55L57 24L99 59L152 16' fill='none' stroke='#839ada'/><g fill='#fff'><circle cx='18' cy='55' r='3'/><circle cx='57' cy='24' r='4'/><circle cx='99' cy='59' r='3'/><path d='M152 3l3 10 10 3-10 3-3 10-3-10-10-3 10-3z'/></g></svg><b>记下一顿饭，点亮第一颗星</b><button onclick='home()'>选一家店</button></div>"}</div>`;
+    }
+    let journalObserver;
+    function stars(filter = -1) {
+      journalObserver?.disconnect();
+      const previousY = m.querySelector(".atlas") ? scrollY : 0;
+      navigate("stars", filter);
+      activeStore = filter;
+      const scoped = logs.filter(
+        (x) =>
+          (!cityFilter || cityOf(x.s) === cityFilter) &&
+          (!monthFilter || x.date.startsWith(monthFilter)),
+      );
+      const ids = [...new Set(scoped.map((x) => x.s))].sort(),
+        rows = logs
+          .map((x, i) => ({ x, i }))
+          .filter(
+            ({ x }) =>
+              scoped.includes(x) &&
+              (filter < 0 || x.s === filter) &&
+              (!againOnly || x.again),
+          )
+          .sort((a, b) => b.x.date.localeCompare(a.x.date));
+      const markup = `<div class=row><h1>食旅星图</h1><small>仅自己可见</small></div>
+ <div class=actions><button onclick="milestoneList()">纪念日</button><button onclick="returnIdeas()">下次去哪吃</button><button onclick="receiveBranch()">导入门店菜单</button></div>
+ ${memoryInbox(filter)}<div class="atlas ${logs.length?"":"firstVisit"}"><h2>${esc(cityFilter || ([...new Set(ids.map(cityOf))].length === 1 ? cityOf(ids[0]) : "我的足迹"))}</h2><small>${ids.length ? (ids.some((i) => personal(i)) ? "有坐标的门店按相对位置排列" : "轻点星星，回看这家店 · 星位为示意") : "我的用餐足迹"}</small>${constellation(ids)}<div class=stats><span><b>${ids.length}</b>家店</span><span><b>${scoped.length}</b>顿饭</span><span><b>${new Set(scoped.filter((x) => x.again).map((x) => x.s)).size}</b>家想再去</span></div></div>
+ <div class=row ${logs.length?"":"hidden"}><h2>${filter < 0 ? "用餐手记" : esc(shops[filter][0])}</h2><button class=blue onclick="home()">＋ 选店补录</button></div>
+ ${logs.length ? `<div class=filters><button class="${!againOnly && filter < 0 ? "chosen" : ""}" onclick="againOnly=false;cityFilter=monthFilter=String();stars()">全部记录</button><button aria-pressed="${againOnly}" class="${againOnly ? "chosen" : ""}" onclick="againOnly=!againOnly;stars(activeStore)">想再来</button></div>` : ""}
+ ${logs.length?'<button onclick="memories()">我的榜单与食旅回忆</button>':""}${journalFilters()}<div class=journalList></div>
+ ${logs.length ? '<button onclick="downloadMeals()">导出记录</button>' : ""}`;
+      const existing = m.querySelector(".atlas");
+      if (existing) {
+        d.close();
+        const t = document.createElement("template");
+        t.innerHTML = markup;
+        const oldList = m.querySelector(".journalList");
+        oldList.replaceChildren();
+        reconcile(m, t.content);
+      } else page(markup);
+      const host = m.querySelector(".journalList");
+      if (!rows.length)
+        host.innerHTML = logs.length ? "<p>没有符合条件的手记。</p>" : "";
+      let cursor = 0;
+      function more() {
+        const end = Math.min(rows.length, cursor + 16);
+        host.insertAdjacentHTML(
+          "beforeend",
+          rows
+            .slice(cursor, end)
+            .map(
+              ({ x, i }) =>
+                `<button class=memory onclick="detail(${i})">${memoryPhoto(x)}<div><small>${x.date}　·　${x.n} 人　·　${x.image ? "我的照片" : x.table[0] < 8 ? "菜品示意" : "我的菜单"}</small><h2>${esc(shops[x.s][0])}</h2><small>${esc(shops[x.s][1])}${x.again ? "　♡ 想再来" : ""}</small><p>${esc(x.note || x.table.map((j) => pastDish(x,j)[0]).join("、"))}</p><strong>回看这一桌</strong>　↗</div></button>`,
+            )
+            .join(""),
+        );
+        cursor = end;
+      }
+      more();
+      while (
+        cursor < rows.length &&
+        host.getBoundingClientRect().bottom + scrollY < previousY + innerHeight
+      )
+        more();
+      if (cursor < rows.length) {
+        const sentinel = document.createElement("button");
+        sentinel.textContent = "查看更多手记";
+        host.after(sentinel);
+        const load = () => {
+          if (!sentinel.isConnected) return;
+          more();
+          if (cursor >= rows.length) {
+            journalObserver?.disconnect();
+            sentinel.remove();
+          }
+        };
+        sentinel.onclick = load;
+        if ("IntersectionObserver" in window) {
+          journalObserver = new IntersectionObserver(
+            (entries) => {
+              if (entries.some((e) => e.isIntersecting)) load();
+            },
+            { rootMargin: "900px" },
+          );
+          journalObserver.observe(sentinel);
+        }
+      }
+      reveal(host.firstElementChild, 3);
+      markNav(2);
+      if (previousY) scrollTo(0, previousY);
+      pulse(m.querySelector(".point[aria-pressed=true] i"));
+    }
+    function detail(i) {
+      const x = logs[i];
+      show(
+        `${memoryPhoto(x, true)}${anniversaryButton(x,i)}${x.receipt ? `<details><summary>查看私人账单</summary><img class=detailPhoto src="${esc(x.receipt)}" alt="账单"></details>` : ""}${x.milestone ? "<p>纪念日 · "+esc(x.milestone)+"</p>" : ""}<small>${x.image ? "我的照片" : x.table[0] < 8 ? "菜品示意" : "我的菜单"} · ${x.date} · ${x.n} 人</small><h2>${esc(shops[x.s][0])}</h2>${esc(shops[x.s][1])}${x.again ? " · 想再来" : ""}<p>${[x.company, x.occasion, x.paid ? "实付 " + cash(+x.paid, x.s) : ""].filter(Boolean).map(esc).join(" · ")}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.note)}</p>${(x.extra || []).map((url) => '<img class=detailPhoto alt="我的照片" src="' + esc(url) + '">').join("")}${x.table.map((j) => `<section>${esc(pastDish(x,j)[0])} × ${x.counts?.[j] || 1} ${x.liked?.includes(j) ? "♥ 想再点" : ""}<br><small>${esc(pastDish(x,j)[1])} ${esc(x.portions?.[j]||"")}</small></section>`).join("")}<div class=actions><button onclick="similarMeal(${i})">像那次一样吃</button><button onclick="sharePast(${i})">分享给朋友复用</button><button onclick="record(${i})">编辑手记</button><button class=blue onclick="shareMeal(${i})">选择分享内容</button><button onclick="makeCard(${i})">生成分享卡</button><button onclick="removeMeal(${i})">删除</button></div>`,
+      );
+    }
+    function markNav(index) {
+      document.querySelectorAll("nav button").forEach((b, i) => {
+        if (i === index) b.setAttribute("aria-current", "page");
+        else b.removeAttribute("aria-current");
+      });
+    }
+    async function removeMeal(i) {
+      const removed = logs[i];
+      if (!confirm("删除这顿饭和附带照片？")) return;
+      try {
+        await writeMeals((latest) => latest.splice(locate(latest, removed), 1));
+      } catch (err) {
+        alert(
+          err.message === "conflict"
+            ? "这条手记已变化，请刷新后再试。"
+            : "删除失败，请重试",
+        );
+        return;
+      }
+      stars();
+      cancelReminder("year-" + removed.id);
+      toast("手记已删除", async () => {
+        try {
+          await writeMeals((latest) => {
+            if (!removed.id || !latest.some((x) => x.id === removed.id))
+              latest.splice(i, 0, removed);
+          });
+          stars();
+          toast("已恢复手记");
+        } catch {
+          toast("无法恢复，请检查存储空间");
+        }
+      });
+    }
+    function shareMeal(i) {
+      let x = logs[i];
+      show(
+        '<h2>分享前预览</h2><label><input type=checkbox id=withNote>附上心得</label><label><input type=checkbox id=withDishes checked>附上菜名和份数</label><textarea aria-label="分享内容" readonly rows=5 id=preview></textarea><small>只复制上面的文字，不附照片或位置。</small><button class=blue id=copyMeal>复制分享文字</button><output role=status></output>',
+      );
+      d.querySelector(".dismiss").textContent = "返回手记";
+      d.querySelector(".dismiss").onclick = () => detail(i);
+      copyMeal.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(preview.value);
+          copyMeal.textContent = "已复制";
+        } catch {
+          preview.select();
+          d.querySelector("output").value = "请长按选中的文字复制";
+        }
+      };
+      withDishes.onchange = withNote.onchange = () => {
+        copyMeal.textContent = "复制分享文字";
+        return (preview.value =
+          shops[x.s][0] +
+          (withDishes.checked ? " · " +
+          x.table
+            .map((j) => pastDish(x,j)[0] + " × " + (x.counts?.[j] || 1))
+            .join("、") : "") +
+          (withNote.checked ? " " + x.note : ""));
+      };
+      withNote.onchange();
+    }
+    function downloadMeals() {
+      const latest = JSON.parse(localStorage.meals || "[]");
+      let a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob(
+          [
+            JSON.stringify(
+              latest.map(({receipt, ...x}) => ({
+                ...x,
+                restaurant: shops[x.s][0],
+                dishes: x.table.map((i) => pastDish(x,i)[0]),
+              })),
+            ),
+          ],
+          { type: "application/json" },
+        ),
+      );
+      a.download = "ENJOY.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    }
+    hydrate();
+    let catalogChanged = false;
+    function refreshCatalog() {
+      if (!catalogChanged || d.open) return;
+      catalogChanged = false;
+      const list = document.getElementById("personalList");
+      if (list) renderFeed(false);
+      if (m.querySelector(".restaurant") && personal(s)) {
+        table = table.filter(allowed);
+        locks = locks.filter(allowed);
+        undo = [];
+        if(table.some(i=>!locks.includes(i)&&!availableForPlan(i)) || (budget && subtotal()>budget*n)) table=plan();
+        meal();
+      }
+    }
+    addEventListener("storage", (e) => {
+      if (e.key === "catalog") {
+        if (!e.newValue) { sessionStorage.removeItem("tables"); sessionStorage.removeItem("conditions"); sessionStorage.removeItem("enjoyCity"); location.reload(); return; }
+        catalog = JSON.parse(e.newValue);
+        hydrate();
+        catalogChanged = true;
+        refreshCatalog();
+      }
+    });
+    if (sessionStorage.conditions) {
+      ({ n, time, goal, area, avoid, budget, focusMeal } = JSON.parse(
+        sessionStorage.conditions,
+      ));
+    }
+    function navigate(view, id) {
+      if (view !== "stars") journalObserver?.disconnect();
+      const old = history.state;
+      if (old?.view !== view)
+        document.querySelector("#toast")?.replaceChildren();
+
+      if (old?.sheet && view !== old.view) {
+        history.replaceState(
+          { view, id, fromHome: old.view === "home" && view === "shop" },
+          "",
+        );
+        return;
+      }
+      if (old?.view === view) {
+        history.replaceState({ ...old, view, id }, "");
+        return;
+      }
+      if (old?.view) history.replaceState({ ...old, y: scrollY }, "");
+      history.pushState(
+        { view, id, fromHome: old?.view === "home" && view === "shop" },
+        "",
+      );
+    }
+    let needsRefresh = false;
+    function refreshMeals() {
+      if (!needsRefresh || d.open) return;
+      needsRefresh = false;
+      logs = JSON.parse(localStorage.meals || "[]");
+      refreshInbox();
+      if (m.querySelector(".atlas"))
+        stars(logs.some((x) => x.s === activeStore) ? activeStore : -1);
+    }
+    addEventListener("storage", (e) => {
+      if (e.key === "pendingMeals") refreshInbox();
+      if (e.key === "meals" || e.key === null) {
+        needsRefresh = true;
+        refreshMeals();
+      }
+    });
+    d.addEventListener("click", (event) => {
+      if (event.target !== d || !d.querySelector("#sourceSheet:not([hidden])")) return;
+      const rect = d.getBoundingClientRect();
+      if (event.clientY < rect.top || event.clientX < rect.left || event.clientX > rect.right) d.close();
+    });
+    d.addEventListener("close", () => {
+      if (!d.open && history.state?.sheet) history.back();
+      refreshCatalog();
+      refreshMeals();
+    });
+    history.scrollRestoration = "manual";
+    function restorePage() {
+      const state = history.state || {};
+      if (state.view === "shop" && shops[state.id]) openShop(state.id);
+      else if (state.view === "stars")
+        stars(logs.some((x) => x.s === state.id) ? state.id : -1);
+      else home();
+      scrollTo(0, state.y || 0);
+    }
+    if (!history.state?.view) history.replaceState({ view: "home" }, "");
+    window.onpopstate = () => {
+      const more = d.querySelector(".previewMore[open]");
+      if (more) {
+        more.close();
+        history.pushState({ ...history.state, sheet: true }, "");
+        return;
+      }
+      if (
+        d.open &&
+        history.state?.view === "home" &&
+        m.querySelector("#list")
+      ) {
+        d.querySelector(".dismiss").click();
+        return;
+      }
+      if (d.open) {
+        const current = m.querySelector(".restaurant")
+          ? { view: "shop", id: s }
+          : m.querySelector(".atlas")
+            ? { view: "stars", id: activeStore }
+            : { view: "home" };
+        history.pushState(current, "");
+        d.querySelector(".dismiss").click();
+        return;
+      }
+      restorePage();
+    };
+    restorePage();
+
+  </script>
+</html>

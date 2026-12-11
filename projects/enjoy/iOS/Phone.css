@@ -1,0 +1,3059 @@
+/* The native host already insets its web view to the safe area. */
+:root {
+  --paper: #fff;
+  --muted: #656975;
+  --line: #eaeaf0;
+  --wash: #f5f6fa;
+  --accent: #1749da;
+}
+body {
+  background: var(--paper);
+  color: #171921;
+  padding: 10px 18px 108px;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+a,
+summary {
+  -webkit-tap-highlight-color: transparent;
+}
+button:active,
+a:active {
+  opacity: 0.76;
+}
+header:has(#locationPicker) {
+  gap: 6px;
+}
+header:has(#locationPicker) img {
+  width: 34px;
+  border-radius: 10px;
+}
+#locationPicker {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  font-weight: 700;
+  gap: 5px;
+}
+#locationPicker svg {
+  display: none;
+}
+header .shortcuts button {
+  color: #363945;
+  font-size: 13px;
+  padding-inline: 6px;
+}
+header .settingsLink {
+  color: #363945;
+}
+.searchTools {
+  margin: 15px 0 3px;
+  gap: 9px;
+}
+.searchTools .findBar {
+  border: 0;
+  border-radius: 15px;
+  background: var(--wash);
+  gap: 0;
+  padding-left: 4px;
+}
+.findBar input[type="search"] {
+  height: 48px;
+  font-size: 16px;
+  padding-left: 6px;
+}
+.findBar button {
+  order: -1;
+  font-size: 0;
+  color: #545965;
+  padding: 0;
+  width: 37px;
+  flex: none;
+}
+.searchTools > .blue {
+  height: 48px;
+  border-radius: 15px;
+  padding: 0 19px;
+  font-weight: 600;
+  background: var(--accent);
+}
+.preferences {
+  margin: 0 0 9px;
+  justify-content: flex-start;
+  gap: 0;
+}
+.preferences button {
+  padding: 0 6px;
+  color: #505563;
+  font-size: 13px;
+}
+.preferences button:first-child {
+  margin-right: auto;
+  padding-left: 1px;
+}
+.preferences button:last-child {
+  padding-right: 1px;
+}
+.feedTabs {
+  border: 0;
+  margin: 0 0 12px;
+  gap: 22px;
+}
+.feedTabs button {
+  font-size: 17px;
+  color: var(--muted);
+  padding: 0;
+  position: relative;
+}
+.feedTabs button[aria-pressed="true"] {
+  font-size: 22px;
+  letter-spacing: -0.6px;
+  box-shadow: none;
+  color: var(--ink);
+}
+.feedTabs button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 23px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+nav {
+  padding: 9px 22px 6px;
+  border-top: 1px solid var(--line);
+  background: #fffffffa;
+  box-shadow: 0 -6px 26px #12214707;
+}
+nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 64px;
+  margin: 0;
+  padding: 2px 0;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+}
+nav button[aria-current="page"] {
+  color: var(--accent);
+  text-decoration: none;
+}
+nav .blue {
+  flex-direction: row;
+  gap: 8px;
+  padding: 0 23px;
+  height: 47px;
+  font-size: 16px;
+  font-weight: 650;
+  background: var(--accent);
+  box-shadow: 0 5px 14px #1749da26;
+}
+nav button::before,
+.findBar button::before,
+.restaurant .backShop::before,
+.shopInfo .actions :is(button, a)::before,
+.preferences button:first-child::before {
+  content: "";
+  display: block;
+  width: 23px;
+  height: 23px;
+  background: currentColor;
+  -webkit-mask: var(--symbol) center/contain no-repeat;
+  margin: auto;
+}
+nav button::before {
+  margin: 0;
+}
+nav button:first-child {
+  --symbol: var(--icon-compass);
+}
+nav .blue {
+  --symbol: var(--icon-camera);
+}
+nav button:last-child {
+  --symbol: var(--icon-star);
+}
+.findBar button {
+  --symbol: var(--icon-search);
+}
+.preferences button:first-child::before {
+  --symbol: var(--icon-clock);
+  width: 15px;
+  height: 15px;
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 5px;
+}
+
+/* Restaurant cover is a horizontally paged gallery. All photos remain tappable. */
+main:has(.restaurant) {
+  --gutter: 18px;
+  margin: -10px 0 0;
+  background: var(--wash);
+}
+main .restaurant {
+  background: var(--paper);
+}
+.restaurant .plating {
+  display: flex;
+  gap: 3px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  height: clamp(205px, 61vw, 320px);
+  background: #242529;
+  overscroll-behavior-x: contain;
+}
+.plating button {
+  flex: 0 0 89%;
+  scroll-snap-align: start;
+  height: 100%;
+  padding: 0;
+  border: 0;
+}
+.plating button:only-child {
+  flex-basis: 100%;
+}
+.plating button:last-child {
+  scroll-snap-align: end;
+}
+.restaurant .backShop {
+  --symbol: var(--icon-back);
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 0;
+  margin-left: 16px;
+  color: var(--ink);
+  background: var(--wash);
+}
+.hasCover .backShop {
+  background: #ffffffed;
+  color: #171921;
+  box-shadow: 0 2px 8px #0002;
+}
+.restaurant .credit {
+  top: calc(clamp(205px, 61vw, 320px) - 64px);
+  right: 15px;
+  border-radius: 7px;
+  background: #0009;
+  padding: 3px 8px;
+}
+.hasCover .shopInfo {
+  margin-top: -25px;
+  border-radius: 25px 25px 0 0;
+}
+.shopInfo {
+  padding: 20px var(--gutter) 8px;
+  background: white;
+}
+.shopInfo .tableHead {
+  align-items: flex-start;
+  gap: 12px;
+}
+.shopInfo .tableHead h1 {
+  margin: 0;
+  font-size: 27px;
+  letter-spacing: -0.8px;
+  line-height: 1.16;
+}
+.shopInfo .tableHead select {
+  border: 0;
+  background: var(--wash);
+  border-radius: 12px;
+  height: 40px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+.shopInfo .address {
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.shopInfo .actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 14px 0 0;
+}
+.shopInfo .actions :is(button, a) {
+  flex: 1 0 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 2px;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  font-size: 12px;
+  text-decoration: none;
+  line-height: 1.35;
+  --symbol: var(--icon-arrow);
+}
+.shopInfo .actions :is(button, a)::before {
+  margin: 0;
+  width: 21px;
+  height: 21px;
+}
+.shopInfo .actions button[aria-pressed] {
+  --symbol: var(--icon-heart);
+  font-size: 0;
+  gap: 0;
+}
+.shopInfo .actions button[aria-pressed]::after {
+  content: "想去";
+  font-size: 12px;
+  margin-top: 5px;
+}
+.shopInfo .actions button[aria-pressed="true"]::after {
+  content: "已想去";
+}
+.shopInfo .actions a[title="Google Maps"] {
+  --symbol: var(--icon-route);
+}
+.shopInfo .actions button[onclick="scanMenu()"] {
+  --symbol: var(--icon-book);
+}
+.shopInfo .actions button[onclick="together()"] {
+  --symbol: var(--icon-people);
+}
+.shopInfo .sourceTools {
+  margin-top: 5px;
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+main:has(.restaurant) > .tabs {
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  font-size: 16px;
+  font-weight: 500;
+}
+.tabs .active {
+  font-size: 18px;
+  font-weight: 700;
+}
+main:has(.restaurant) > .decision {
+  gap: 5px;
+  margin: 12px 0;
+}
+.decision button,
+.decision .blue {
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  font-size: 14px;
+  padding: 9px 4px;
+  font-weight: 550;
+}
+.decision .blue {
+  color: var(--accent);
+  background: #e5ebff;
+}
+.ordered .items {
+  background: white;
+  border-radius: 18px;
+  padding: 0 14px;
+}
+.ordered .items .orderRow {
+  --thumb: 68px;
+  padding: 10px 0;
+  border-color: var(--line);
+}
+.ordered .orderRow .food b {
+  font-size: 17px;
+  letter-spacing: -0.3px;
+}
+.ordered .orderRow .food small {
+  color: var(--muted);
+}
+.ordered .orderRow .price {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+main:has(.restaurant) .tray {
+  background: #fff;
+  box-shadow: 0 -6px 24px #0a16300a;
+  border-color: var(--line);
+  padding-block: 12px 8px;
+}
+.tray .blue {
+  background: var(--accent);
+  font-weight: 600;
+}
+.menuGrid {
+  border-radius: 16px;
+  overflow: clip;
+}
+@media (max-width: 365px) {
+  header:has(#locationPicker) {
+    gap: 2px;
+  }
+  header .shortcuts button {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  #locationPicker {
+    font-size: 15px;
+  }
+  .shopInfo .tableHead h1 {
+    font-size: 23px;
+  }
+  .ordered .items .orderRow {
+    --thumb: 55px;
+  }
+  nav {
+    padding-inline: 14px;
+  }
+}
+.phoneBranch {
+  display: block;
+  margin-top: 5px;
+  color: #464b57;
+  font-size: 16px;
+  line-height: 1.25;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+.shopInfo .address {
+  margin-top: 7px;
+}
+.shopInfo .actions {
+  margin-top: 10px;
+}
+.shopInfo .sourceTools {
+  min-height: 40px;
+  margin-top: 3px;
+  padding-top: 0;
+}
+.shopInfo .sourceTools > button,
+.shopInfo .menuSource summary {
+  font-size: 13px;
+}
+.restaurant .plating button {
+  touch-action: pan-x pan-y pinch-zoom;
+}
+.restaurant .plating button:active {
+  opacity: 0.94;
+}
+main:has(.restaurant) .tabs .exitMenu {
+  margin-left: auto;
+  font-size: 13px;
+}
+@media (max-width: 365px) {
+  main:has(.restaurant) {
+    --gutter: 14px;
+  }
+  main:has(.restaurant) > .tabs {
+    gap: 14px;
+  }
+  .decision button,
+  .decision .blue {
+    font-size: 13px;
+  }
+}
+.shopInfo .actions .phoneMore::before {
+  -webkit-mask: none;
+  background: radial-gradient(circle, currentColor 1.6px, transparent 1.9px)
+    left center/7px 100% repeat-x;
+}
+.phoneExtras .sourceTools,
+.phoneExtras .menuSource {
+  display: block;
+  margin: 0;
+  text-align: left;
+}
+.phoneExtras :is(a, button) {
+  display: block;
+  text-decoration: none;
+  text-align: left;
+  width: 100%;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  min-height: 48px;
+  margin: 0;
+  padding: 13px 2px;
+  font-size: 16px;
+}
+.phoneExtras .menuSource summary {
+  padding: 15px 0 8px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.phoneExtras .menuSource small {
+  display: block;
+  margin-bottom: 8px;
+  line-height: 1.6;
+}
+@media (max-width: 365px) {
+  .shopInfo .actions :is(button, a) {
+    flex-basis: 49px;
+  }
+}
+
+.phoneBranch {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 5px;
+}
+.storeDish em {
+  font-size: 12px;
+  color: var(--muted);
+  font-style: normal;
+}
+.phoneTotal {
+  cursor: pointer;
+  min-height: 44px;
+}
+.phoneTotal b::after {
+  content: "⌃";
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.shopCuisine {
+  font-size: 13px;
+  color: #575c67;
+  margin-top: 2px;
+}
+.shopInfo .address {
+  padding: 8px 0;
+  border-block: 1px solid var(--line);
+  margin-top: 9px;
+}
+.shopInfo .actions {
+  margin-top: 3px;
+}
+.shopInfo .actions :is(button, a) {
+  flex-basis: 48px;
+}
+.dishStrip {
+  background: var(--paper);
+  margin: 0 -6px 10px;
+  border: 0;
+  border-radius: 18px;
+  padding: 6px 0 14px;
+  overflow: hidden;
+}
+.dishStrip > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 15px;
+}
+.dishStrip h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.dishStrip button {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.dishStrip > div:first-child button {
+  color: var(--muted);
+  font-size: 13px;
+}
+.stripRail {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 15px;
+  scroll-snap-type: x proximity;
+  scroll-padding: 15px;
+}
+.stripRail button {
+  flex: 0 0 30%;
+  min-width: 0;
+  text-align: left;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.stripPhoto {
+  width: 100%;
+  position: relative;
+}
+.stripPhoto img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.12;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.stripPhoto small {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  color: white;
+  background: #1119;
+  border-radius: 4px;
+  font-size: 9px;
+  padding: 1px 4px;
+}
+.stripRail b {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.stripRail strong {
+  font-size: 15px;
+  line-height: 1.15;
+}
+@media (max-width: 365px) {
+  .feedTabs {
+    gap: 10px;
+  }
+  .shopInfo .actions :is(button, a) {
+    flex-basis: 42px;
+  }
+}
+
+/* iPhone discovery and visit planning */
+body:has(.searchTools) {
+  background: white;
+  color: #192331;
+}
+header:has(#locationPicker) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+header .hello {
+  flex: 1 1 calc(100% - 58px);
+  font-size: 29px;
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -0.8px;
+}
+header .settingsLink {
+  order: 1;
+}
+header .visitButton {
+  order: 2;
+}
+header #locationPicker {
+  order: 3;
+  max-width: 47%;
+  font-size: 14px;
+  font-weight: 550;
+}
+header:has(#locationPicker) #locationPicker svg {
+  display: block;
+  width: 16px;
+}
+body:has(.searchTools) header :is(img, .shortcuts),
+body:has(.atlas) header :is(.hello, .visitButton) {
+  display: none;
+}
+.visitButton,
+header #locationPicker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 13px;
+  border: 1px solid #e7e9ee;
+  background: white;
+  color: #222e40;
+  border-radius: 24px;
+  box-shadow: 0 3px 10px #1729440b;
+  font-weight: 550;
+  font-size: 14px;
+  margin: 0;
+}
+.visitButton::before,
+.saveBranch::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: var(--icon-people) center/contain no-repeat;
+}
+.searchTools {
+  margin: 17px 0 11px;
+}
+.searchTools .findBar {
+  background: #f2f4f7;
+  border-radius: 24px;
+}
+.searchTools .findBar input {
+  height: 45px;
+}
+.searchTools > .blue {
+  height: 45px;
+  border-radius: 24px;
+  padding-inline: 17px;
+}
+.feedTabs {
+  margin: 0 0 13px;
+  border-bottom: 1px solid var(--line);
+  gap: 23px;
+}
+.feedTabs button,
+.feedTabs button[aria-pressed="true"] {
+  font-size: 16px;
+}
+.feedTabs button[aria-pressed="true"]::after {
+  width: 100%;
+  height: 2px;
+}
+#sgList .restaurantGrid {
+  display: block;
+  margin: 0;
+}
+.railTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 7px;
+}
+.railTitle h2,
+.branchList h2 {
+  font-size: 21px;
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.4px;
+}
+.railTitle button {
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 14px;
+  padding: 0 2px;
+}
+.discoverRail {
+  display: flex;
+  gap: 14px;
+  margin: 0 -18px;
+  padding: 0 18px 16px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding: 18px;
+  scrollbar-width: none;
+}
+.branchTile {
+  position: relative;
+  min-width: 0;
+}
+.discoverRail .branchTile {
+  flex: 0 0 min(76vw, 322px);
+  scroll-snap-align: start;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  box-shadow: 0 3px 9px #1929430e;
+  overflow: hidden;
+  background: white;
+}
+#sgList .branchTile .card.place {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+  padding: 0 0 14px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#sgList .discoverRail .place img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.82;
+  object-fit: cover;
+  margin: 0 0 12px;
+  border-radius: 0;
+}
+#sgList .branchTile .place img + small {
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  background: #111a;
+  color: white;
+  font-size: 10px;
+  border-radius: 5px;
+  padding: 2px 6px;
+  margin: 0;
+}
+.branchTile .card > b {
+  font-size: 18px;
+  letter-spacing: -0.35px;
+  line-height: 1.24;
+  margin: 0 44px 0 13px;
+}
+.branchTile .card > b + small {
+  margin: 4px 13px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.branchTile .card > b + small + small {
+  display: none;
+}
+.storeFacts {
+  display: flex;
+  flex-direction: column;
+  order: 5;
+  margin: 2px 13px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.storeDish {
+  margin-top: 10px;
+  font-size: 14px;
+  color: #222d40;
+}
+.storeDish strong {
+  color: var(--accent);
+  margin-left: 4px;
+}
+.storeDish em {
+  font-size: 12px;
+  font-style: normal;
+  color: var(--muted);
+}
+.saveBranch {
+  position: absolute;
+  right: 3px;
+  top: calc(min(76vw, 322px) / 1.82 - 1px);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+.saveBranch::before {
+  width: 22px;
+  height: 22px;
+  -webkit-mask-image: var(--icon-heart);
+}
+.saveBranch[aria-pressed="true"] {
+  color: var(--accent);
+}
+.saveBranch[aria-pressed="true"]::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21 3 12C-2 5 7-1 12 6c5-7 14-1 9 6Z'/%3E%3C/svg%3E");
+}
+.branchList {
+  scroll-margin-top: 14px;
+}
+.branchList h2 {
+  margin: 13px 0 3px;
+}
+.branchList .branchTile {
+  border-bottom: 1px solid var(--line);
+}
+#sgList .branchList .card.place {
+  min-height: 122px;
+  padding: 15px 45px 15px 104px;
+  justify-content: center;
+}
+#sgList .branchList .place img {
+  position: absolute;
+  left: 0;
+  top: 15px;
+  width: 90px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 11px;
+  margin: 0;
+}
+#sgList .branchList .place img + small {
+  left: 5px;
+  top: 20px;
+}
+.branchList .card > b,
+.branchList .card > b + small,
+.branchList .storeFacts {
+  margin-inline: 0;
+}
+.branchList .saveBranch {
+  top: 9px;
+  right: -6px;
+}
+.branchList .storeDish {
+  margin-top: 4px;
+}
+nav {
+  width: min(calc(100% - 24px), 546px);
+  bottom: 6px;
+  border: 1px solid #e7e9ed;
+  border-radius: 34px;
+  background: #ffffffef;
+  -webkit-backdrop-filter: blur(18px);
+  padding: 6px 8px;
+  box-shadow: 0 4px 22px #1620381c;
+  gap: 0;
+}
+nav button,
+nav .blue {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  padding: 4px 0;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 600;
+  height: 49px;
+  border-radius: 24px;
+}
+nav .planNav {
+  order: 1;
+  --symbol: var(--icon-book);
+}
+nav .blue {
+  order: 2;
+  box-shadow: none;
+}
+nav .savedNav {
+  order: 3;
+  --symbol: var(--icon-heart);
+}
+nav button:nth-child(3) {
+  order: 4;
+  --symbol: var(--icon-star);
+}
+nav button[aria-current="page"] {
+  background: #eff3ff;
+}
+.visitTimes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 14px 0 22px;
+}
+.visitTimes button {
+  min-width: 0;
+  padding: 0 3px;
+  font-size: 14px;
+  border-radius: 8px;
+}
+.visitTimes button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+#visitForm .blue,
+.friendsLink {
+  width: 100%;
+}
+
+/* Restaurant profile */
+main:has(.restaurant) {
+  background: white;
+}
+main .restaurant {
+  background: white;
+  padding-bottom: 0;
+}
+.restaurant .plating {
+  height: clamp(218px, 62vw, 330px);
+}
+.restaurant .plating button {
+  flex-basis: 100%;
+  scroll-snap-align: center;
+}
+.restaurant .credit {
+  top: calc(clamp(218px, 62vw, 330px) - 38px);
+}
+.restaurant .shopInfo {
+  margin: 0;
+  padding: 19px 18px 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.shopInfo .tableHead h1 {
+  font-size: 27px;
+  line-height: 1.2;
+  letter-spacing: -0.7px;
+}
+.shopInfo .tableHead select,
+.shopInfo .address time {
+  display: none;
+}
+.shopInfo .phoneBranch {
+  display: block;
+  margin-top: 9px;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #414957;
+}
+.shopInfo .address {
+  margin: 4px 0 14px;
+  padding: 0;
+  border: none;
+  font-size: 14px;
+}
+.visitRow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 15px 0;
+  border-block: 1px solid var(--line);
+}
+.visitRow .visitButton {
+  flex: 1;
+  font-size: 14px;
+  padding: 0 6px;
+}
+.restaurant .fullMenuLink {
+  flex: 1;
+  border: 0;
+  background: var(--accent);
+  color: white;
+  font-weight: 600;
+  font-size: 15px;
+  border-radius: 10px;
+  padding: 0 6px;
+}
+.shopInfo .actions {
+  margin: 4px 0;
+  gap: 8px;
+}
+.shopInfo .actions :is(button, a) {
+  flex-direction: row;
+  font-size: 14px;
+  gap: 6px;
+}
+.scrollName {
+  display: none;
+}
+.restaurant .backShop,
+.shopInfo .actions :is(.phoneMore, button[aria-pressed]) {
+  position: absolute;
+  top: 13px;
+  z-index: 5;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: #fffffff2;
+  color: #18202d;
+  box-shadow: 0 1px 6px #0001;
+  font-size: 0;
+  gap: 0;
+}
+.restaurant .backShop {
+  left: 16px;
+}
+.shopInfo {
+  position: static;
+}
+.shopInfo .actions button[aria-pressed] {
+  right: 64px;
+}
+.shopInfo .actions button[aria-pressed="true"] {
+  color: var(--accent);
+}
+.shopInfo .actions button[aria-pressed]::after {
+  display: none;
+}
+.shopInfo .actions .phoneMore {
+  right: 16px;
+}
+.restaurant:not(.hasCover) {
+  padding-top: 58px;
+}
+.pinTitle .scrollName {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  height: 52px;
+  padding: 13px 110px 0 62px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.pinTitle .restaurant .backShop,
+.pinTitle .shopInfo .actions :is(.phoneMore, button[aria-pressed]) {
+  position: fixed;
+  top: 6px;
+  box-shadow: none;
+}
+.pinTitle main:has(.restaurant) > .tabs {
+  top: 52px;
+}
+.pinTitle .menuGrid .menuRail {
+  top: 104px;
+  max-height: calc(100dvh - 190px);
+}
+.pinTitle .tabs .exitMenu {
+  display: none;
+}
+.dishStrip {
+  margin: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+}
+.dishStrip > div:first-child {
+  padding: 0 0 13px;
+}
+.dishStrip h2 {
+  font-size: 21px;
+}
+.stripRail {
+  padding: 0;
+  gap: 13px;
+}
+.stripRail button {
+  flex-basis: 37%;
+}
+.stripRail strong {
+  color: var(--accent);
+}
+.ordered .items {
+  padding-inline: 0;
+}
+main:has(.restaurant) .tray {
+  box-shadow: 0 -5px 18px #1a233609;
+}
+@media (max-width: 365px) {
+  .visitButton,
+  header #locationPicker {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .visitRow .visitButton {
+    font-size: 12px;
+  }
+  .fullMenuLink {
+    font-size: 14px;
+  }
+}
+body:has(main .restaurant) > header:has(#locationPicker) {
+  display: none;
+}
+body:has(.searchTools) header {
+  justify-content: flex-start;
+}
+body:has(.searchTools) header .settingsLink {
+  margin-left: auto;
+}
+.restaurant .photoCount {
+  position: absolute;
+  top: calc(clamp(218px, 62vw, 330px) - 54px);
+  right: 16px;
+  background: #111b;
+  color: white;
+  border: 1px solid #ffffff75;
+  border-radius: 22px;
+  min-height: 38px;
+  padding: 0 13px;
+  font-size: 13px;
+}
+.restaurant:has(.photoCount) .credit {
+  right: auto;
+  left: 17px;
+  top: calc(clamp(218px, 62vw, 330px) - 42px);
+}
+.allPhotos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+}
+.allPhotos button {
+  border: 0;
+  text-align: left;
+  padding: 0;
+  background: transparent;
+}
+.allPhotos img {
+  width: 100%;
+  aspect-ratio: 1.15;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.allPhotos small {
+  display: block;
+  margin-top: 3px;
+}
+.restaurant .visitButton {
+  background: white;
+  border: 1px solid var(--line);
+  color: #202b3b;
+}
+.shopInfo .actions button[aria-pressed="true"]::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21 3 12C-2 5 7-1 12 6c5-7 14-1 9 6Z'/%3E%3C/svg%3E");
+}
+#visitForm :is(input, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+#visitForm input:is([type="date"], [type="time"]) {
+  -webkit-appearance: none;
+  min-height: 48px;
+  padding: 10px 12px;
+  text-align: left;
+}
+#visitForm input::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+  min-height: 22px;
+}
+
+/* Keep the discovery rail above personal history, without moving the live
+   result nodes that the shared search renderer replaces on each query. */
+#list:has(.discoverRail):has(#personalList:not(:empty)) {
+  display: flex;
+  flex-direction: column;
+}
+#list:has(.discoverRail):has(#personalList:not(:empty))
+  :is(#sgList, .restaurantGrid) {
+  display: contents;
+}
+#list:has(.discoverRail) #personalList {
+  order: 1;
+  margin: 10px 0 14px;
+}
+#list:has(.discoverRail) #personalList h2 {
+  font-size: 21px;
+  letter-spacing: -0.4px;
+}
+#list:has(.discoverRail) .branchList {
+  order: 2;
+}
+#list:has(.discoverRail) :is(#sgList > button, .addBranch) {
+  order: 3;
+}
+#list:has(.discoverRail) .discoverRail {
+  min-width: 0;
+}
+
+/* Compact discovery. Keep visit controls available without a greeting row. */
+body:has(.searchTools) header #locationPicker {
+  order: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  font-size: 20px;
+  font-weight: 700;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+body:has(.searchTools) header .visitButton {
+  order: 1;
+  border: 0;
+  box-shadow: none;
+  padding: 0 4px;
+  font-size: 14px;
+}
+body:has(.searchTools) header .settingsLink {
+  order: 2;
+  flex: none;
+}
+body:has(.searchTools) header {
+  flex-wrap: nowrap;
+}
+.searchTools {
+  margin: 8px 0 5px;
+}
+.searchTools .findBar {
+  border: 1.5px solid var(--accent);
+  background: white;
+  border-radius: 24px;
+}
+.searchTools .findBar input {
+  height: 42px;
+}
+.feedTabs {
+  margin-bottom: 8px;
+}
+.feedTabs button[aria-pressed="true"] {
+  font-size: 19px;
+}
+.branchFilters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 3px;
+}
+.branchFilters :is(button, select) {
+  width: auto;
+  margin: 0;
+  padding: 0 14px;
+  min-height: 40px;
+  font-size: 14px;
+  border: 0;
+  background: var(--wash);
+  border-radius: 20px;
+}
+.branchFilters select:has(option:checked:not([value=""])),
+.branchFilters button[aria-pressed="true"] {
+  color: var(--accent);
+  background: #eaf0ff;
+  font-weight: 600;
+}
+.branchFilters .layoutChoice {
+  margin-left: auto;
+  background: none;
+  padding-right: 3px;
+  color: var(--muted);
+}
+.noBranch {
+  grid-column: 1/-1;
+  padding: 30px 0;
+  text-align: center;
+}
+.noBranch button {
+  display: block;
+  margin: 14px auto;
+  color: var(--accent);
+}
+#list:has(.branchFilters) {
+  display: flex;
+  flex-direction: column;
+}
+#list:has(.branchFilters) #personalList {
+  order: 4;
+}
+#list:has(.branchFilters) .addBranch {
+  order: 5;
+}
+#sgList .branchList .card.place {
+  min-height: 116px;
+  padding: 13px 39px 9px 112px;
+  justify-content: flex-start;
+}
+#sgList .branchList .place img {
+  width: 100px;
+  height: 100px;
+  top: 13px;
+}
+.branchList .card > b {
+  font-size: 18px;
+  line-height: 1.28;
+}
+.branchList .storeDish {
+  display: none;
+}
+.branchList .storeFacts {
+  margin-top: 7px;
+}
+.branchList .saveBranch {
+  top: 5px;
+}
+.dishLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 5px 0 15px 112px;
+}
+.dishLinks button {
+  border: 0;
+  padding: 6px 9px;
+  margin: 0;
+  border-radius: 7px;
+  background: #f7f7f8;
+  font-size: 13px;
+  min-height: 35px;
+  text-align: left;
+}
+.dishLinks strong,
+.stripPrice strong {
+  color: #c44821;
+}
+.branchList .branchTile {
+  position: relative;
+}
+@media (max-width: 365px) {
+  body:has(.searchTools) header #locationPicker {
+    font-size: 17px;
+  }
+  body:has(.searchTools) header .visitButton {
+    font-size: 12px;
+  }
+  #sgList .branchList .card.place {
+    padding-left: 93px;
+    min-height: 102px;
+  }
+  #sgList .branchList .place img {
+    width: 82px;
+    height: 88px;
+  }
+  .dishLinks {
+    margin-left: 0;
+  }
+}
+/* Keep dish selection and quantities in the same horizontal rail. */
+.stripRail .stripItem {
+  flex: 0 0 clamp(146px, 42vw, 192px);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.stripItem > button {
+  width: 100%;
+  scroll-snap-align: none;
+}
+.stripItem .stripPhoto img {
+  aspect-ratio: 1.37;
+}
+.stripItem b {
+  margin-top: 3px;
+  font-size: 15px;
+}
+.stripPrice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  min-height: 42px;
+}
+.stripPrice strong {
+  font-size: 15px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.stripPrice .quantity {
+  display: flex;
+  gap: 1px;
+  align-items: center;
+  margin: 0;
+}
+.stripPrice .quantity b {
+  width: auto;
+  min-width: 18px;
+  text-align: center;
+  margin: 0;
+}
+.stripPrice .quantity button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  font-size: 19px;
+  line-height: 1;
+}
+.stripPrice .quantity button:last-child {
+  background: var(--accent);
+  color: white;
+  border: none;
+}
+.stripPrice .sizeChoice {
+  flex: none;
+  padding: 0 9px;
+  border-radius: 16px;
+  min-height: 34px;
+  font-size: 13px;
+  background: var(--accent);
+  color: white;
+}
+#sgList .branchList .card.place {
+  min-height: 0;
+  padding-bottom: 0;
+}
+.branchList .branchTile {
+  min-height: 129px;
+}
+.branchList .storeFacts {
+  margin-top: 3px;
+}
+.dishLinks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 6px;
+  margin-bottom: 12px;
+  gap: 7px;
+}
+.dishLinks button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 9px;
+  text-align: left;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.dishLinks strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 365px) {
+  #sgList .branchList .card.place {
+    min-height: 100px;
+  }
+  .dishLinks {
+    margin-left: 0;
+  }
+}
+.restaurant .plating {
+  height: clamp(190px, 53vw, 280px);
+}
+.restaurant .photoCount {
+  top: calc(clamp(190px, 53vw, 280px) - 50px);
+}
+.restaurant .credit,
+.restaurant:has(.photoCount) .credit {
+  top: calc(clamp(190px, 53vw, 280px) - 39px);
+}
+.restaurant .shopInfo {
+  padding-top: 15px;
+}
+.shopInfo .tableHead h1 {
+  font-size: 24px;
+}
+.visitRow {
+  padding: 11px 0;
+}
+.stripPrice .quantity button {
+  position: relative;
+}
+.stripPrice .quantity button::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+.stripRail {
+  padding-bottom: 5px;
+}
+
+/* Phone sheets. Keep the camera chooser, city picker and menu canvas independent. */
+body > dialog:has(> .sheetHeading),
+body > dialog:has(> .dishSheet),
+dialog.previewMore {
+  position: fixed;
+  inset: auto 0 var(--keyboard, 0px);
+  margin: 0 auto;
+  max-height: min(92dvh, calc(var(--visible-height, 100dvh) - 10px));
+  border-radius: 24px 24px 0 0;
+  scroll-padding-block: 76px 84px;
+  box-shadow: 0 -12px 46px #11192c16;
+}
+body > dialog:has(> .sheetHeading) {
+  --pad: 20px;
+  padding-bottom: 16px;
+}
+dialog::backdrop {
+  background: rgba(14, 21, 34, 0.42);
+}
+dialog .sheetHeading {
+  padding: 16px 12px 6px 20px;
+  margin-bottom: 12px;
+  min-height: 66px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  z-index: 6;
+  touch-action: pan-x;
+}
+.sheetHeading::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: calc(50% - 17px);
+  width: 34px;
+  height: 4px;
+  border-radius: 4px;
+  background: #cfd1d8;
+}
+.sheetHeading h2 {
+  font-size: 19px;
+  line-height: 1.3;
+  font-weight: 680;
+}
+dialog .sheetHeading .dismiss {
+  min-width: 48px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 550;
+}
+dialog:has(> .sheetHeading)
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="file"]),
+    select,
+    textarea
+  ) {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 6px 0 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: #f4f5f8;
+  color: #171b24;
+  min-height: 45px;
+  padding: 10px 12px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+dialog:has(> .sheetHeading)
+  input:is([type="date"], [type="time"], [type="month"]) {
+  -webkit-appearance: none;
+  text-align: left;
+}
+dialog:has(> .sheetHeading) input::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 21px;
+  margin: 0;
+}
+dialog:has(> .sheetHeading) :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+dialog:has(> .sheetHeading) label {
+  min-width: 0;
+  margin: 13px 0;
+  font-size: 14px;
+  font-weight: 550;
+}
+dialog:has(> .sheetHeading) .pair {
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+dialog:has(> .sheetHeading) :is(.chips label, .pair label) {
+  margin: 0;
+}
+dialog:has(> .sheetHeading) .pair {
+  margin-block: 14px;
+}
+dialog:has(> .sheetHeading) .blue {
+  border-radius: 14px;
+  min-height: 46px;
+  font-weight: 600;
+}
+dialog:has(> .sheetHeading)
+  :is(
+    .journal [type="submit"],
+    .tasteSave,
+    #futureMeal > .blue,
+    #correction > .blue,
+    #mergeVotes,
+    #visitForm > .blue
+  ) {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: block;
+  width: 100%;
+  margin: 16px 0 0;
+  box-shadow:
+    0 12px 0 14px var(--surface),
+    0 0 0 10px var(--surface),
+    0 -10px 18px 3px #fff;
+}
+dialog .phoneFields,
+dialog #correction details.more {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.phoneFields summary,
+#correction details.more summary {
+  padding: 14px 0;
+  cursor: pointer;
+  font-weight: 550;
+  font-size: 15px;
+}
+#correction input[type="file"] {
+  width: 100%;
+  font-size: 14px;
+}
+#correction output:empty,
+dialog output:empty {
+  margin: 0;
+}
+#futureMeal {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+#futureMeal > * {
+  grid-column: 1/-1;
+}
+#futureMeal > label:nth-child(-n + 2) {
+  grid-column: auto;
+}
+dialog #futureMeal label {
+  margin: 6px 0;
+}
+#futureMeal small {
+  margin-top: 9px;
+}
+#feesForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+#feesForm :is(output, .compound, .phoneFields) {
+  grid-column: 1/-1;
+}
+#feesForm output {
+  display: block;
+  margin: 0;
+  padding: 14px;
+  background: #edf2ff;
+  color: #1745bd;
+  border-radius: 14px;
+  font-size: 17px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+dialog #feesForm .compound {
+  margin: 0 0 6px;
+}
+dialog:has(#feesForm) > h3 {
+  font-size: 17px;
+  margin: 20px 0 10px;
+}
+dialog:has(#feesForm) > p {
+  margin: 8px 0;
+  font-size: 15px;
+}
+dialog:has(#feesForm) > small {
+  display: block;
+  margin-top: 12px;
+}
+dialog .phoneSwap {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.phoneSwap img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 11px;
+}
+.phoneSwap > div {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.38;
+}
+.phoneSwap > div > small {
+  display: block;
+  margin-top: 3px;
+}
+.swapPrice {
+  font-size: 15px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+.swapPrice small {
+  font-weight: 400;
+  margin-left: 4px;
+}
+.phoneSwap button {
+  flex: none;
+  color: var(--accent);
+  background: #edf2ff;
+  border: 0;
+  border-radius: 20px;
+  font-size: 14px;
+  padding: 0 14px;
+  margin: 0;
+}
+dialog:has(#adjustHint) form .row button {
+  flex: none;
+  white-space: nowrap;
+  margin-top: 6px;
+}
+dialog:has(#adjustHint) .proposal {
+  border: 1px solid var(--line);
+  padding: 14px;
+  margin: 14px 0;
+  border-radius: 17px;
+}
+dialog:has(#adjustHint) .proposal p {
+  margin: 6px 0;
+  font-size: 15px;
+}
+dialog:has(#adjustHint) .proposal button {
+  width: 100%;
+  margin: 12px 0 0;
+}
+dialog:has(#adjustHint) .proposal h3 {
+  font-size: 18px;
+  margin: 9px 0 3px;
+}
+#ballot .filters {
+  position: sticky;
+  top: 65px;
+  z-index: 2;
+  margin: 0;
+  padding: 8px 0;
+  background: white;
+  overflow: auto;
+  flex-wrap: nowrap;
+}
+#ballot .filters button {
+  flex: none;
+}
+dialog #ballot > label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  align-items: center;
+  column-gap: 8px;
+  margin: 0;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+dialog #ballot > label small {
+  grid-column: 1;
+  font-weight: 400;
+  text-indent: -1em;
+}
+dialog:has(> .sheetHeading) #ballot select {
+  grid-column: 2;
+  grid-row: 1/3;
+  margin: 0;
+  padding-inline: 8px;
+  font-size: 14px;
+}
+dialog:has(> .ticket) .ticket {
+  padding: 0;
+  border: 0;
+  background: white;
+  color: var(--ink);
+}
+.ticket > section.row {
+  padding: 16px 0;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+  align-items: baseline;
+}
+.ticket > section.row b {
+  font-size: 21px;
+  line-height: 1.35;
+}
+.ticket > section.row > b {
+  white-space: nowrap;
+  color: var(--accent);
+}
+.ticket > button {
+  width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    body > dialog[open]:has(> .sheetHeading) {
+      translate: 0 35px;
+    }
+  }
+}
+dialog:has(#ballot) > button:not(.dismiss) {
+  width: 100%;
+  border: 0;
+  background: #edf2ff;
+  color: var(--accent);
+  font-weight: 600;
+}
+dialog:has(#ballot) > p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 10px 0 0;
+}
+dialog #ballot > label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 0 0;
+  border: 0;
+  font-size: 15px;
+}
+dialog #ballot select[hidden] {
+  display: none;
+}
+dialog #ballot > label small {
+  text-indent: 0;
+  white-space: nowrap;
+}
+.voteButtons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px;
+  gap: 4px;
+  background: #f3f4f7;
+  border-radius: 12px;
+  margin: 7px 0 9px;
+}
+.voteButtons button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #555e6e;
+  font-size: 14px;
+}
+.voteButtons button[aria-pressed="true"] {
+  background: white;
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 5px #1b2e4817;
+}
+.voteButtons [data-vote="yes"][aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+.voteButtons [data-vote="no"][aria-pressed="true"] {
+  background: #ffe6e1;
+  color: #a32d19;
+}
+.phoneExtras .menuSource summary {
+  min-height: 48px;
+  padding-block: 14px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.phoneExtras .sourceTools > button {
+  position: relative;
+}
+.phoneExtras .sourceTools > button::after {
+  content: "›";
+  float: right;
+  color: var(--muted);
+}
+dialog:has(> .sheetHeading) .journal details {
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+  padding-block: 8px;
+}
+dialog:has(> .sheetHeading) .journal summary {
+  padding: 8px 0;
+}
+dialog .dishBar {
+  position: sticky;
+  top: 0;
+  height: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+dialog:has(.dishSheet) .dishBar .dismiss {
+  position: static;
+  pointer-events: auto;
+  margin: 12px 14px 0 0;
+  min-height: 40px;
+  height: 40px;
+  background: #152033dc;
+  color: white;
+  padding: 0 15px;
+}
+.dishSheet .dishFoot button {
+  min-height: 46px;
+  font-weight: 600;
+}
+.dishSheet .dishBody {
+  padding: 18px 20px;
+}
+.dishSheet .dishBody h2 {
+  font-size: 23px;
+  line-height: 1.3;
+}
+.dishSheet .dishBody .editDish {
+  padding: 0;
+  border: 0;
+  color: var(--accent);
+  background: none;
+}
+.dishSheet .dishBody > small {
+  line-height: 1.5;
+}
+.dishSheet:not(:has(.detailPhoto)) .dishBody {
+  padding-top: 52px;
+}
+.dishSheet .dishFoot {
+  z-index: 2;
+  padding: 12px 20px;
+  box-shadow: 0 -5px 18px #12203c09;
+}
+.dishSheet .dishFoot strong {
+  color: var(--ink);
+  font-size: 22px;
+}
+dialog:has(.conditions) .apply {
+  margin-bottom: 0;
+}
+dialog:has(#feesForm) .phoneFields {
+  margin-bottom: 6px;
+}
+@media (max-height: 550px) {
+  dialog .sheetHeading {
+    min-height: 52px;
+    padding-top: 10px;
+    padding-bottom: 0;
+  }
+  #ballot .filters {
+    top: 52px;
+  }
+}
+
+/* Follow the finger without easing. On release, settle at the open or closed position. */
+body > dialog:has(> .sheetHeading, > .dishSheet, > #sourceSheet:not([hidden])),
+dialog.previewMore {
+  scale: 1;
+  transition:
+    translate 230ms cubic-bezier(0.22, 0.8, 0.2, 1),
+    opacity 180ms ease,
+    display 230ms allow-discrete,
+    overlay 230ms allow-discrete;
+}
+body
+  > dialog:not([open]):has(
+    > .sheetHeading,
+    > .dishSheet,
+    > #sourceSheet:not([hidden])
+  ),
+dialog.previewMore:not([open]) {
+  translate: 0 100%;
+  opacity: 0;
+}
+body dialog[open].pulling {
+  translate: 0 var(--pull, 0px) !important;
+  transition: none !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body dialog[open].pulling::backdrop {
+  opacity: var(--shade, 1);
+  transition: none;
+}
+dialog .sheetHeading,
+dialog .moreHead {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+dialog .sheetHeading::before {
+  width: 38px;
+  height: 5px;
+  top: 8px;
+}
+dialog.pulling .sheetHeading::before {
+  background: #9399a4;
+}
+@starting-style {
+  body
+    > dialog[open]:has(
+      > .sheetHeading,
+      > .dishSheet,
+      > #sourceSheet:not([hidden])
+    ),
+  dialog.previewMore[open] {
+    translate: 0 100%;
+    opacity: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body
+    > dialog:has(> .sheetHeading, > .dishSheet, > #sourceSheet:not([hidden])),
+  dialog.previewMore {
+    transition: none;
+  }
+}
+#visitForm .partyChoices,
+#visitForm .dateChoices {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+#visitForm .dateChoices {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 8px 0 18px;
+}
+#visitForm .partyChoices button,
+#visitForm .dateChoices button,
+#visitForm .visitTimes button {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--ink);
+}
+#visitForm
+  button[aria-pressed="true"]:is(
+    .partyChoices button,
+    .dateChoices button,
+    .visitTimes button
+  ) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+  font-weight: 650;
+}
+#visitForm .partyChoices {
+  margin: 8px 0 20px;
+}
+#visitForm .partyChoices::before {
+  content: "人数";
+  grid-column: 1/-1;
+  font-weight: 550;
+  font-size: 14px;
+}
+#visitForm label[hidden],
+dialog .phoneSwap[hidden] {
+  display: none;
+}
+dialog:has(> .sheetHeading) input.swapSearch {
+  position: sticky;
+  top: 66px;
+  z-index: 2;
+  margin: 12px 0 4px;
+  box-shadow: 0 0 0 6px white;
+}
+.phoneSwap {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.phoneSwap:active {
+  background: var(--wash);
+}
+#ballot .filters button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+#ballot .filters {
+  scrollbar-width: none;
+}
+.voteButtons button,
+#visitForm button {
+  transition:
+    background-color 120ms,
+    color 120ms,
+    scale 120ms;
+}
+.voteButtons button:active,
+#visitForm button:active {
+  scale: 0.96;
+}
+@media (max-height: 550px) {
+  dialog:has(> .sheetHeading) input.swapSearch {
+    top: 52px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voteButtons button,
+  #visitForm button {
+    transition: none;
+  }
+}
+.sheetHeading:has(.levelBack) {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) 60px;
+  padding-inline: 8px;
+  gap: 4px;
+}
+.sheetHeading:has(.levelBack) h2 {
+  grid-column: 2;
+  text-align: center;
+}
+dialog .sheetHeading .levelBack {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+}
+.levelBack::before {
+  content: "";
+  width: 19px;
+  height: 19px;
+  background: currentColor;
+  -webkit-mask: var(--icon-back) center/contain no-repeat;
+}
+
+/* Secondary sheets use the system's inset grouped list proportions. */
+dialog:has(> .sheetHeading[data-secondary]) {
+  --grouped: #f2f2f7;
+  --iosBlue: #0066ce;
+  --iosLine: #dedee4;
+  --pad: 18px;
+  background: var(--grouped);
+  color: #171719;
+  padding-bottom: 22px;
+}
+dialog .sheetHeading {
+  background: var(--grouped, var(--surface));
+  border: 0;
+  padding: 18px 10px 5px;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  margin-bottom: 7px;
+  gap: 0;
+}
+.sheetHeading h2 {
+  grid-area: 1/2;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 650;
+}
+dialog .sheetHeading .dismiss {
+  grid-area: 1/3;
+  min-width: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  font-size: 0;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 5px #1010200c;
+}
+dialog .sheetHeading .dismiss::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: #202125;
+  -webkit-mask: var(--sf-xmark) center/contain no-repeat;
+}
+dialog .sheetHeading .levelBack {
+  grid-area: 1/1;
+}
+dialog .sheetHeading .levelBack::before {
+  -webkit-mask-image: var(--sf-chevron-right);
+  transform: rotate(180deg);
+}
+.insetGroup,
+.packetCard,
+dialog:has(.sheetHeading[data-secondary]) .proposal {
+  background: white;
+  border-radius: 16px;
+  margin: 0 0 16px;
+  padding: 0 15px;
+  border: 0;
+}
+.insetGroup:last-child {
+  margin-bottom: 0;
+}
+dialog:has(.sheetHeading[data-secondary])
+  .insetGroup
+  > :is(button, label, details) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  background: none;
+}
+dialog:has(.sheetHeading[data-secondary]) .insetGroup > details {
+  display: block;
+  padding: 0;
+}
+dialog:has(.sheetHeading[data-secondary]) .insetGroup > :not(:last-child) {
+  border-bottom: 0.5px solid var(--iosLine);
+}
+dialog:has(.sheetHeading[data-secondary]) .insetGroup > [hidden] {
+  display: none;
+}
+.insetGroup .phoneFields summary,
+.insetGroup details summary {
+  min-height: 52px;
+  padding: 14px 0;
+  font-size: 16px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.symbolRow::before {
+  content: "";
+  flex: none;
+  width: 21px;
+  height: 21px;
+  background: var(--iosBlue);
+  -webkit-mask: var(--glyph) center/contain no-repeat;
+}
+.symbolRow:has(> .settingsIcon)::before {
+  display: none;
+}
+.settingsIcon {
+  flex: none;
+  width: 29px;
+  height: 29px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+}
+.settingsIcon::before {
+  content: "";
+  width: 17px;
+  height: 17px;
+  background: white;
+  -webkit-mask: var(--glyph) center/contain no-repeat;
+}
+.discloseRow::after {
+  content: "";
+  flex: none;
+  margin-left: auto;
+  width: 9px;
+  height: 15px;
+  background: #aaaab1;
+  -webkit-mask: var(--sf-chevron-right) center/contain no-repeat;
+}
+dialog:has(.sheetHeading[data-secondary]) .destructive {
+  color: #c52621 !important;
+}
+.destructive.symbolRow::before {
+  background: currentColor;
+}
+dialog:has(.sheetHeading[data-secondary])
+  :is(
+    .insetGroup input:not([type="file"], [type="checkbox"]),
+    .insetGroup select
+  ) {
+  min-width: 0;
+  width: 0;
+  flex: 1;
+  margin: 0;
+  padding: 4px 0;
+  min-height: 36px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: right;
+}
+dialog:has(.sheetHeading[data-secondary]) .insetGroup select {
+  color: #55565d;
+  text-align-last: right;
+}
+dialog:has(.sheetHeading[data-secondary]) .insetGroup label[role="button"] {
+  position: relative;
+  cursor: pointer;
+}
+dialog:has(.sheetHeading[data-secondary]) :is(.insetGroup input[type="file"]) {
+  max-width: 100%;
+}
+dialog:has(.sheetHeading[data-secondary]) .insetGroup input.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  min-height: 0;
+  margin: 0;
+}
+.sheetHeading[data-secondary] ~ :is(p, small),
+.sheetHeading[data-secondary] ~ form > small {
+  display: block;
+  margin: 0 6px 14px;
+  font-size: 13px;
+  color: #62636b;
+  line-height: 1.5;
+}
+.sheetHeading[data-secondary] ~ .insetGroup + p {
+  margin-top: -8px;
+}
+.sheetHeading[data-secondary] ~ output:empty {
+  display: none;
+}
+.sheetHeading[data-secondary] ~ form > .blue,
+.sheetHeading[data-secondary] ~ .systemShare {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  width: 100%;
+  min-height: 48px;
+  margin: 10px 0 0;
+}
+.sheetHeading[data-secondary] ~ .systemShare {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 0 0 14px;
+  position: static;
+}
+.systemShare::before {
+  background: white;
+}
+.packetCard {
+  padding: 17px;
+  font-size: 18px;
+}
+.packetCard .phoneFields {
+  border: 0;
+  margin-top: 6px;
+}
+.packetCard .phoneFields summary {
+  padding: 8px 0 0;
+  color: var(--iosBlue);
+  font-size: 15px;
+}
+.packetDishes > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 0.5px solid var(--iosLine);
+  padding: 11px 0;
+  font-size: 15px;
+}
+.packetDishes > div span:last-child {
+  white-space: nowrap;
+}
+.sheetHeading[data-secondary="packet"] ~ .phoneFields {
+  color: #63646d;
+  border: 0;
+  margin: 0 5px;
+}
+.sheetHeading[data-secondary="friends"] ~ label textarea#incoming {
+  background: white;
+  padding: 13px;
+}
+#readPacket:disabled {
+  opacity: 0.45;
+}
+.sheetHeading[data-secondary="friends"] ~ h3 {
+  margin: 4px 0 10px;
+  font-size: 17px;
+}
+dialog:has(.sheetHeading[data-secondary="saved"]) .savedRows button.place {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) 10px;
+  gap: 2px 12px;
+  padding-block: 12px;
+}
+.savedRows .place :is(img),
+.savedRows .place::before {
+  grid-column: 1;
+  grid-row: 1/3;
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.savedRows .place.symbolRow::before {
+  width: 24px;
+  height: 24px;
+  justify-self: center;
+}
+.savedRows .place b {
+  grid-column: 2;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.savedRows .place small {
+  grid-column: 2;
+  margin: 0;
+  line-height: 1.35;
+}
+.savedRows .place::after {
+  grid-column: 3;
+  grid-row: 1/3;
+}
+dialog:has(.sheetHeading[data-secondary="plans"]) .proposal {
+  padding: 16px;
+}
+.sheetHeading[data-secondary="plans"] ~ .proposal button {
+  margin-right: 6px;
+}
+
+.phoneRecent {
+  margin: 16px 0;
+}
+.phoneRecent .railTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.phoneRecent h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.phoneRecent .railTitle button {
+  border: 0;
+  color: var(--accent);
+}
+.recentRail {
+  display: flex;
+  overflow-x: auto;
+  gap: 10px;
+  scroll-snap-type: x proximity;
+}
+.recentRail button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 0 76%;
+  min-width: 0;
+  text-align: left;
+  padding: 10px 12px;
+  scroll-snap-align: start;
+}
+.recentRail img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+.recentRail span {
+  min-width: 0;
+}
+.recentRail :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recentRail small,
+.phoneDishHistory small {
+  color: var(--muted);
+  margin-top: 4px;
+}
+.food .phonePast {
+  color: var(--accent);
+}
+.phoneDishHistory {
+  margin: 12px 0;
+  background: var(--wash);
+  border-radius: 12px;
+  padding: 12px;
+}
+.phoneDishHistory button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-top: 8px;
+}
+.phoneDishHistory small {
+  display: block;
+}
+.journal [hidden] {
+  display: none !important;
+}
+.phoneFeedback {
+  margin: 16px 0;
+}
+.phoneFeedback [role="group"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 14px 0;
+}
+.phoneFeedback b {
+  grid-column: 1/-1;
+  overflow-wrap: anywhere;
+}
+dialog .phoneFeedback button {
+  min-height: 44px;
+  padding: 6px 2px;
+  margin: 0;
+  font-size: 15px;
+}
+dialog .phoneFeedback button[aria-pressed="true"] {
+  color: white;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+dialog[open]:has(> .largeTicket) {
+  padding: 16px 20px 0;
+}
+.largeTicket {
+  min-height: calc(100% - 50px);
+  display: flex;
+  flex-direction: column;
+}
+.phoneTicketActions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+  padding: 16px 0;
+  background: white;
+}
+.phoneTicketActions button {
+  flex: 1;
+  min-height: 48px;
+  padding: 8px;
+  font-size: 17px;
+}
+dialog:has(.sheetHeading[data-secondary])
+  .insetGroup
+  details
+  label
+  input:not([type="checkbox"], [type="file"]) {
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Keep the sheet and navigation bar anchored during an edge return. */
+body dialog.edgeBack > :not(.sheetHeading, .dishBar) {
+  translate: var(--edge, 0px) 0 !important;
+  transition: none !important;
+}
+dialog.edgeBack {
+  overflow-x: clip;
+  -webkit-user-select: none;
+}
+dialog .dishBar {
+  touch-action: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  body dialog.edgeBack > :not(.sheetHeading, .dishBar) {
+    translate: none !important;
+  }
+}
+
+dialog:has(.sheetHeading[data-secondary="participation"]) form > button.blue {
+  position: sticky;
+  bottom: 0;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  box-shadow:
+    0 14px 0 16px var(--grouped),
+    0 0 0 10px var(--grouped);
+}
+dialog:has(.sheetHeading[data-secondary]) #friendVote .insetGroup select {
+  flex: 0 0 98px;
+  margin-left: auto;
+  color: var(--iosBlue);
+}
+dialog:has(.sheetHeading[data-secondary]) #friendFields input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  accent-color: var(--iosBlue);
+}
+dialog:has(.sheetHeading[data-secondary]) #groupChoices button.place {
+  display: block;
+  padding-block: 12px;
+}
+#groupChoices .place :is(b, small) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+#groupChoices .place small {
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+/* Compact action sheet. The handle and backdrop remain dismissal targets. */
+body dialog:has(> #sourceSheet:not([hidden])) {
+  background: #f2f2f7;
+  padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
+}
+#sourceSheet :is(#openCamera, #openAlbum) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 18px;
+  font-size: 17px;
+  font-weight: 500;
+  min-height: 56px;
+}
+#sourceSheet button::before {
+  content: "";
+  width: 23px;
+  height: 23px;
+  background: #0066ce;
+  -webkit-mask: var(--sf-camera) center/contain no-repeat;
+}
+#sourceSheet #openAlbum::before {
+  -webkit-mask-image: var(--sf-photo-on-rectangle);
+}
+#sourceSheet button:active,
+.insetGroup button:active {
+  background: #e5e5ea;
+}
+#sourceSheet button:disabled {
+  opacity: 0.5;
+}
+
+/* Manual entry shares the sheet header until the full-screen preview opens. */
+dialog:has(> .manualBar) :is(#scanTitle, #scanSettings > summary) {
+  display: none;
+}
+dialog:has(> .manualBar) #scanSettings {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+dialog:has(> .manualBar) #rawMenu {
+  background: white;
+  min-height: 152px;
+  padding: 14px;
+}
+dialog:has(> .manualBar) #scanSettings label {
+  display: flex;
+  align-items: center;
+  background: white;
+  padding: 4px 14px;
+  border-radius: 14px;
+  font-size: 16px;
+  margin: 12px 0;
+}
+dialog:has(> .manualBar) #language {
+  flex: 1;
+  width: 0;
+  text-align-last: right;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  color: #0066ce;
+}
+dialog:has(> .manualBar) #parseMenu {
+  width: 100%;
+  margin: 0;
+}
+dialog.previewMore {
+  background: #f2f2f7;
+  padding: 0 18px 20px;
+}
+.previewMore .moreHead {
+  display: grid;
+  grid-template-columns: 52px 1fr 52px;
+  align-items: center;
+  padding: 14px 0 4px;
+  background: #f2f2f7;
+}
+.previewMore .moreHead::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 38px;
+  height: 5px;
+  border-radius: 4px;
+  background: #c7c7cc;
+}
+.previewMore .moreHead b {
+  grid-column: 2;
+  text-align: center;
+  font-size: 17px;
+}
+.previewMore .moreHead button {
+  min-height: 44px;
+  padding: 0;
+  font-size: 16px;
+}
+.previewMore details {
+  padding: 2px 15px;
+  margin: 10px 0;
+  background: white;
+  border: 0;
+  border-radius: 14px;
+}
+
+dialog:has(.sheetHeading[data-secondary]) .insetGroup > details > summary,
+.previewMore details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 50px;
+  list-style: none;
+  font-size: 16px;
+  font-weight: 400;
+}
+.insetGroup summary::-webkit-details-marker,
+.previewMore summary::-webkit-details-marker {
+  display: none;
+}
+.insetGroup > details > summary::after,
+.previewMore details > summary::after {
+  content: "";
+  width: 10px;
+  height: 16px;
+  flex: none;
+  background: #97979e;
+  -webkit-mask: var(--sf-chevron-right) center/contain no-repeat;
+}
+:is(.insetGroup, .previewMore) details[open] > summary::after {
+  transform: rotate(90deg);
+}
+dialog:has(.sheetHeading[data-secondary])
+  :is(#correction, .conditions)
+  .insetGroup
+  > details {
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+  background: white;
+}
+dialog:has(.sheetHeading[data-secondary])
+  :is(#correction, .conditions)
+  .insetGroup
+  details
+  :is(input:not([type="checkbox"]), select) {
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  text-align-last: left;
+  background: #f2f2f7;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  margin: 5px 0 12px;
+}
+dialog:has(.sheetHeading[data-secondary])
+  #correction
+  .insetGroup
+  > label
+  > input {
+  color: #25252a;
+}
+dialog:has(.sheetHeading[data-secondary]) .conditions #wish {
+  background: white;
+  margin: 0 0 14px;
+}
+dialog:has(.sheetHeading[data-secondary]) .conditions .fine {
+  margin: 0 4px 14px;
+  font-size: 13px;
+}
+dialog:has(.sheetHeading[data-secondary])
+  :is(#correction > .blue, .conditions + .apply, .tasteSave) {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  width: 100%;
+  margin: 12px 0 0;
+  box-shadow:
+    0 14px 0 16px var(--grouped),
+    0 0 0 12px var(--grouped);
+}
+dialog:has(.sheetHeading[data-secondary="taste"])
+  :is(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+  background: white;
+}
+dialog:has(.sheetHeading[data-secondary="selection"]) form > .blue {
+  position: sticky;
+  bottom: 0;
+  box-shadow:
+    0 14px 0 16px var(--grouped),
+    0 0 0 10px var(--grouped);
+}
+dialog:has(.sheetHeading[data-secondary="selection"])
+  .insetGroup
+  input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  accent-color: var(--iosBlue);
+}
+dialog:has(.sheetHeading[data-secondary])
+  .conditions
+  #when::-webkit-date-and-time-value {
+  text-align: right;
+}
+dialog:has(.sheetHeading[data-secondary="taste"]) .chips label {
+  background: white;
+}
+dialog:has(.sheetHeading[data-secondary="taste"]) .chips label:has(:checked) {
+  background: var(--accent);
+  color: white;
+}
+.previewMore .moreHead button {
+  justify-self: end;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  font-size: 0;
+  display: grid;
+  place-items: center;
+}
+.previewMore .moreHead button::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: var(--sf-checkmark) center/contain no-repeat;
+}
+dialog.previewMore {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+dialog:has(.sheetHeading[data-secondary="conditions"])
+  .conditions
+  .insetGroup
+  details
+  label {
+  display: flex;
+  align-items: center;
+  min-height: 49px;
+  gap: 12px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 400;
+  border-top: 0.5px solid var(--iosLine);
+}
+dialog:has(.sheetHeading[data-secondary="conditions"])
+  .conditions
+  .insetGroup
+  details
+  label
+  :is(input:not([type="checkbox"], [type="file"]), select) {
+  flex: 1;
+  width: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  text-align: right;
+  text-align-last: right;
+}
+dialog:has(.sheetHeading[data-secondary="memories"])
+  :is(#memoryQuery, #dimension, #memoryValue),
+dialog:has(.sheetHeading[data-secondary="selection"]) #preview {
+  background: white;
+  margin-bottom: 12px;
+}
+dialog:has(.sheetHeading[data-secondary="selection"]) #copyMeal {
+  width: 100%;
+}
+
+/* UIKit supplies the backdrop, grabber, navigation bar and sheet motion. */
+html.nativePending body > dialog:not(:has(.previewMore[open])),
+html.nativePending dialog.previewMore {
+  opacity: 0 !important;
+  transition: none !important;
+}
+html.nativePending dialog::backdrop,
+html.nativeMounted dialog::backdrop {
+  background: transparent !important;
+  transition: none !important;
+}
+html.nativeMounted body > dialog[open]:not(:has(.previewMore[open])),
+html.nativeMounted dialog.previewMore[open] {
+  position: fixed !important;
+  inset: 0 0 auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: var(--visible-height, 100dvh) !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  translate: none !important;
+  transition: none !important;
+  scroll-padding-top: 12px;
+}
+html.nativeMounted body > dialog > :is(.sheetHeading, .dishBar),
+html.nativeMounted dialog.previewMore .moreHead,
+html.nativeMounted body > dialog:has(> #sourceSheet:not([hidden]))::before {
+  display: none !important;
+}
+html.nativeMounted body > :not(dialog) {
+  visibility: hidden;
+}
+html.nativeMounted,
+html.nativeMounted body {
+  background: #f2f2f7 !important;
+}
+html.nativeMounted body > dialog:has(> #sourceSheet:not([hidden])) {
+  padding-top: 25px;
+}
+html.nativeMounted body > dialog:has(.previewMore[open]) > * {
+  visibility: hidden;
+}
+html.nativeMounted dialog.previewMore[open] {
+  visibility: visible;
+  padding-top: 8px;
+}
+/* One scrolling region lets the system size a short sheet to its content. */
+html.nativeMounted body > dialog[open]:has(> .conditions) {
+  display: block;
+  overflow-y: auto;
+}
+html.nativeMounted .conditions {
+  overflow: visible;
+}
+html.nativeMounted body > dialog[open]:has(> .sheetHeading) {
+  padding-top: 8px;
+}
+
+/* UIKit has already animated dismissal before WebKit returns to the page. */
+body > dialog:not([open]), dialog.previewMore:not([open]) {
+  display: none !important;
+  transition: none !important;
+}
+
+.localRead, .photoLookup {
+  margin: 12px 0;
+  padding: 12px;
+  background: var(--wash);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.localRead button, .photoLookup button { width: 100%; min-height: 44px; }
+.localRead small, .photoLookup small, .localPlans output, .localRead output, .photoLookup output {
+  display: block; line-height: 1.55; margin: 6px 0;
+}
+.photoLookup input { width:100%; min-height:44px; }
+.photoLookup section { margin: 16px 0; }
+dialog:has(#adjustHint) form .row { flex-wrap:wrap; }
+dialog:has(#adjustHint) form .row input { width:100%; flex:1 0 100%; }
+dialog:has(#adjustHint) form .row button { flex:1; min-height:44px; }
+.localRequest textarea { flex: 1 0 100%; min-width: 0; width: 100%; }
+.reviewActions { display:none; }
+#reviewMenu .checkingMenu :is(.previewBar,.layerStatus,.localRead > button),
+#reviewMenu .checkingMenu .previewBody > :not(.localRead) { display:none; }
+#reviewMenu .checkingMenu .reviewActions {
+  display:flex; gap:10px; padding:12px 16px; border-top:1px solid var(--line);
+}
+.reviewActions button { min-height:46px; margin:0; }
+.reviewActions .blue { flex:1; }
+.checkingMenu .localRead { background:white; padding:4px 10px; }
+.localRead details img { display:block; width:100%; margin:12px 0; }
+.reviewChoices label {
+  display:grid; grid-template-columns:24px minmax(0,1fr) auto; align-items:center;
+  gap:10px; padding:12px 0; margin:0; border-bottom:1px solid var(--line);
+}
+.reviewChoices input[type=checkbox] { margin:0; width:22px; height:22px; accent-color:var(--accent); }
+.reviewChoices small { margin:3px 0 0; }
+.reviewChoices label:has(:not(:checked)[type=checkbox]) span { opacity:.55; }
