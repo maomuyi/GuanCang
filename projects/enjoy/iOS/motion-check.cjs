@@ -63,10 +63,10 @@ const { webkit } = require('playwright'),
     await p.evaluate(() => {
       document.querySelector('#picker').close()
       root('H01')
-      s.map = true
-      render()
     })
     await p.waitForTimeout(350)
+    await p.evaluate(()=>mapSheet.snap(0))
+    await p.waitForFunction(()=>current().sheetStop===0)
     await p.locator('.map-deck').evaluate(el => el.scrollTo({left:el.scrollWidth,behavior:'smooth'}))
     await p.waitForFunction(() => document.querySelector('.map-deck .venue:last-child').dataset.motionKey === 'venue-' + s.selected)
     await p.evaluate(() => go('D01', { store: 'bay' }))

@@ -585,13 +585,21 @@
       .map((x) => ({ ...x, label: labels[kinds.indexOf(x.kind)] }))
   }
   window.menuPhoto = (d) => publicPhotos(d)[0] || null
+  // Use category illustrations where there is no dish photo.
+  const categoryArt = {
+    market:'M6 16Q17 2 30 16Q17 30 6 16ZM28 16l7-6v12l-7-6ZM17 10q5 6 0 12M12 15h.1',
+    set:'M5 8h30v19H5zM20 8v19M20 17h15M9 16h7q0 5-3.5 5T9 16ZM10 13h5M24 13h7M24 22h7',
+    buffet:'M4 23h32M7 20a13 11 0 0 1 26 0ZM18 6h4M20 6v3M10 27h20',
+  }
   const art = (d) => {
     const image = menuPhoto(d)
     return (
       '<span class="m-pic">' +
       (image
         ? '<img alt="' + text(d) + '" src="' + E(image.src) + '">'
-        : '<span class="m-nophoto">' + tr('暂无图', 'No photo') + '</span>') +
+        : '<span class="m-nophoto">' + (categoryArt[d.kind]
+          ? '<svg aria-hidden="true" viewBox="0 0 40 34"><path d="'+categoryArt[d.kind]+'"/></svg>' + E(cat(d))
+          : tr('暂无图','No photo')) + '</span>') +
       '</span>'
     )
   }
@@ -696,23 +704,26 @@
         .map((item) => ({ meal, item })),
     )
   // A saved item, a past visit and an explicit preference are different signals.
-  function pickReason(d, includeSaved = true) {
-    if (d.soldOut || s.hiddenLikes?.includes('dish:' + d.id)) return ''
-    const last = visitsFor(d).find(({ item }) => item.again || item.like)?.item
-    if (last && s.hiddenLikes?.includes('dish:' + last.dish)) return ''
-    if (last?.again === 'no' || last?.like === 'no') return ''
-    if (last?.again === 'yes') return tr('你标记过「想再点」', 'You’d order this again')
-    if (last?.like === 'yes') return tr('你之前喜欢这道菜', 'You liked this dish')
-    if (includeSaved && s.favDishes.includes(d.id)) return tr('已收藏到「想吃」', 'Saved to Want to try')
-    return ''
-  }
-  window.menuPickReason = pickReason
-  function recall(d) {
+  function dishSignal(d, includeSaved = true) {
+    const key = dishKey(d)
+    if (d.soldOut || [key,d.id].some(k=>s.hiddenLikes?.includes('dish:'+k))) return
     const visits = visitsFor(d)
-    if (!visits.length) return ''
-    const latest = feedback(visits[0].item, true)
-    return '<small class="m-recall">' + tr('吃过', 'Tried') + (latest ? ' · ' + latest : '') + '</small>'
+    const last = visits.find(({item})=>item.again || item.like)?.item
+    if (last && s.hiddenLikes?.includes('dish:'+last.dish)) return
+    if (last?.again === 'no' || last?.like === 'no')
+      return {skip:true,label:last.again==='no' ? tr('上次选了不再点','Skip next time') : tr('上次不喜欢','Disliked')}
+    if (last?.again === 'yes')
+      return {label:tr('想再点','Order again'), reason:tr('你标记过「想再点」','You’d order this again')}
+    if (last?.like === 'yes')
+      return {label:tr('上次喜欢','Liked'), reason:tr('你之前喜欢这道菜','You liked this dish')}
+    if (includeSaved && (s.favDishes.includes(d.id) || s.favDishes.includes(key)))
+      return {label:tr('已收藏','Saved'),reason:tr('已收藏到「想吃」','Saved to Want to try')}
+    const count = new Set(visits.map(x=>x.meal.id)).size
+    if (count) return {label:tr('吃过 '+count+' 次','Tried '+count+'×')}
   }
+  const pickReason = (d, includeSaved=true) => dishSignal(d,includeSaved)?.reason || ''
+  window.menuPickReason = pickReason
+  window.dishSignal = dishSignal
   const listButton = (kind, id) =>
     B(
       tr('加入自建清单', 'Add to custom list'),
@@ -746,6 +757,7 @@
       delete p().chooseTable
       delete p().forTable
     }
+    if (k === 'period') delete p().categoryTarget
     p()[k] = v
     render()
   }
@@ -785,7 +797,7 @@
       )
     const same = a.items.find(
       (i) =>
-        i.dish === item.dish && i.spec === item.spec && i.price === item.price && i.note === item.note,
+        i.dish === item.dish && i.spec === item.spec && i.price === item.price && (i.note || '') === (item.note || ''),
     )
     if (same && !a.shared && a.status !== 'dining') {
       if (window.beforeAdd(a, item) === false) return
@@ -817,25 +829,25 @@
   }
   m.openTable = (id, screen) => {
     if (p().chooseTable) return m.switchTable(id)
+    const open = target => {
+      if (screen === 'T02' && !s.offline) return openMealAssistant(id, target)
+      go(screen, {table:(target || newTable(id)).id})
+    }
     const linked = targetFor(store(id))
-    if (linked) return go(screen, { table: linked.id })
+    if (linked) return open(linked)
     const pinned = menuTableId(id)
     if (pinned || p().targetTable) {
       const chosen = active(store(id))
       if (!chosen) return m.switchTable(id)
-      return go(screen, { table: chosen.id })
+      return open(chosen)
     }
     const matches = activeTables().filter((a) => a.store === id)
-    const open = (target) => {
-      s.active = target.id
-      go(screen, { table: target.id })
-    }
     if (matches.length > 1)
       return choose(tr('选择一桌', 'Choose a table'), [
         ...matches.map((a) => [tableLabel(a), () => open(a)]),
-        [tr('另开一桌', 'New table'), () => open(newTable(id))],
+        [tr('另开一桌', 'New table'), () => open()],
       ])
-    open(matches[0] || newTable(id))
+    open(matches[0])
   }
   m.quick = (id) => {
     const d = dish(id)
@@ -844,9 +856,9 @@
   }
   const add = (d) =>
     B(
-      '<span>+</span>',
+      d.kind ? tr('选规格','Options') : '<span>+</span>',
       'mn.quick(' + JSON.stringify(d.id) + ')',
-      'm-add',
+      d.kind ? 'm-add option-add' : 'm-add',
       'data-add="' +
         E(d.id) +
         '" data-motion-key="add-' +
@@ -941,11 +953,12 @@
   }
   function dishTags(d, a) {
     if (d.soldOut || hasLimits(a) || dishConflict(a, d)) return ''
-    const reason = pickReason(d)
-    const signature = d.signature && journal.affinity(d) >= 0
-    if (!reason && !signature) return ''
+    const signal = dishSignal(d)
+    const signature = d.signature && !signal?.skip && journal.affinity(d) >= 0
+    if (!signal && !signature) return ''
+    const cls = signal?.reason ? 'taste-tag' : signal?.skip ? 'skip-tag' : 'visit-tag'
     return '<span class="dish-tags">' +
-      (reason ? '<span class="taste-tag" aria-label="' + E(reason) + '">' + tr('按你喜好', 'For you') + '</span>' : '') +
+      (signal ? '<span class="'+cls+'" aria-label="'+E(signal.reason || signal.label)+'">'+E(signal.label)+'</span>' : '') +
       (signature ? '<span class="signature-tag">' + tr('本店招牌', 'Signature') + '</span>' : '') +
       '</span>'
   }
@@ -957,7 +970,7 @@
       '">' +
       dishLink(d, art(d), 'm-dish-photo') +
       '<div class="m-dish-copy">' +
-      dishLink(d, '<b>' + text(d) + '</b>' + subtitle + tags + (tags ? '' : recall(d))) +
+      dishLink(d, '<b>' + text(d) + '</b>' + subtitle + tags) +
       warningFor(d) + '</div>' +
       row(priceLine(d), scanQuantity(d)) +
       '</article>'
@@ -1381,10 +1394,27 @@
       [tr('另开一桌', 'New table'), () => select(newTable(id))],
     ])
   }
+  function tableReceipt(v,a,compact=false) {
+    const items = a?.items || []
+    const qty = items.reduce((n,i)=>n+i.qty,0)
+    const open = 'mn.openTable('+JSON.stringify(v.id)+',"T01")'
+    if (!qty) return B('<b>'+(a ? tr('查看这一桌','View table') + icon('next') : tr('还没选菜','No dishes yet'))+'</b>',open,'table-receipt',a?'':'disabled')
+    const summary = diningSummary(a)
+    const parts = []
+    if (summary.missing) parts.push(summary.missing + tr(' 道待询价',' unpriced'))
+    if (a.budget>0) {
+      const delta = Math.round((a.budget-summary.total)*100)/100
+      if (delta<0) parts.push('<span class="over-budget">'+tr('超预算 ','Over by ')+money(-delta,v.currency,true)+'</span>')
+      else if(!summary.uncertain) parts.push(tr('预算余 ','Left ')+money(delta,v.currency,true))
+    }
+    const count = items.length + tr(' 道',items.length===1?' dish':' dishes') +
+      (qty===items.length?'':' · '+qty+tr(' 份',' servings'))
+    return B('<b>'+tr('查看这一桌','View table')+icon('next')+'</b>'+
+      (!compact?'<span class="receipt-count">'+count+'</span>':'')+
+      '<small>'+(summary.state==='unknown'?'':summary.label+' ')+'<strong>'+summary.value+'</strong>'+
+      (parts.length?' · '+parts.join(' · '):'')+'</small>',open,'table-receipt')
+  }
   function menuDock(v, tableNow) {
-    const items = tableNow?.items || [],
-      qty = items.reduce((n, i) => n + i.qty, 0),
-      summary = tableNow ? diningSummary(tableNow) : null
     const needsChoice =
       !tableNow &&
       (p().chooseTable || p().targetTable || menuTableId(v.id) || activeTables().filter((a) => a.store === v.id).length > 1)
@@ -1396,23 +1426,7 @@
       )
     const dock =
       '<div class="m-dock">' +
-      B(
-        !qty
-          ? '<b>' + tr('还没选菜', 'No dishes yet') + '</b>'
-          : '<b>' +
-              tr('这一桌', 'Table') + ' · ' +
-              items.length + tr(' 道', items.length === 1 ? ' dish' : ' dishes') +
-              (qty === items.length ? '' : ' · ' + qty + tr(' 份', ' servings')) +
-              '</b><br><small>' +
-              (summary.state === 'unknown'
-                ? summary.value
-                : summary.label + ' ' + summary.value +
-                  (summary.missing ? ' · ' + summary.missing + tr(' 道待询价',' unpriced') : '')) +
-              '</small>',
-        "mn.openTable('" + v.id + "','T01')",
-        '',
-        !qty && !tableNow ? 'disabled' : '',
-      ) +
+      tableReceipt(v,tableNow) +
       (!targetFor(v) && activeTables().filter((a) => a.store === v.id).length > 1
         ? B(tr('换桌', 'Switch'), 'mn.switchTable(' + JSON.stringify(v.id) + ')', 'm-link')
         : '') +
@@ -1440,7 +1454,7 @@
           group.querySelector('[data-add]')?.focus({ preventScroll: true })
       }
 
-      motion.pulse(plus.querySelector('span'))
+      motion.pulse(plus.querySelector('span') || plus)
     }
     const tmp = document.createElement('template')
     tmp.innerHTML = menuDock(v, a)
@@ -1604,20 +1618,25 @@
     if (empty) empty.hidden = visible > 0
     highlight()
   }
-  m.jump = (i) =>
-    document
-      .getElementById('m-g' + i)
-      ?.scrollIntoView({ block: 'start', behavior: motion.reduce.matches ? 'instant' : 'smooth' })
+  m.jump = (i) => {
+    const section = document.getElementById('m-g' + i)
+    if (!section || section.hidden) return
+    // Short final sections share the same bottom scroll position.
+    p().categoryTarget = section.id
+    section.scrollIntoView({block:'start',behavior:motion.reduce.matches ? 'instant' : 'smooth'})
+    highlight()
+  }
   function highlight() {
     if (current().id !== 'D01') return
     const groups = Array.from(document.querySelectorAll('.m-group:not([hidden])'))
     if (!groups.length) return
     const nav = document.querySelector('.menu-nav')
     const top = (nav?.getBoundingClientRect().bottom || 60) + 12
-    const cur =
-      window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
-        ? groups.at(-1)
-        : groups.filter((el) => el.getBoundingClientRect().top <= top).pop() || groups[0]
+    const bottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 2
+    const target = groups.find(el=>el.id===p().categoryTarget)
+    const cur = bottom && target && target.getBoundingClientRect().top >= top-16
+      ? target : bottom && scrollY>0 ? groups.at(-1)
+      : groups.filter(el=>el.getBoundingClientRect().top<=top).pop() || groups[0]
     const rail = nav.querySelector('.m-side')
     for (const button of rail.children) {
       const selected = cur.id === 'm-g' + button.dataset.group
@@ -1634,6 +1653,14 @@
       }
     }
   }
+  function followMenuScroll() {
+    if (current().id === 'D01') delete p().categoryTarget
+  }
+  for (const event of ['touchmove','wheel'])
+    document.addEventListener(event,e=>{
+      if (!e.target.closest?.('.m-side') && (event==='touchmove' || Math.abs(e.deltaY)>Math.abs(e.deltaX)))
+        followMenuScroll()
+    },{passive:true})
   let highlightFrame = 0
   document.addEventListener(
     'scroll',
@@ -1671,22 +1698,31 @@
         (review ? '<small>' + E(review) + '</small>' : '') + icon('next'),
         'S03', { meal: meal.id }, 'visit-link')
     }).join('') || note(tr('还没有在这里记过一顿饭。', 'No meals recorded here yet.'))
-    const details =
-      peers
-        .map((x) => G(tr('切换分店 · ', 'Switch branch · ') + text(x), 'D01', { store: x.id }))
-        .join('') +
-      note(E(v.address)) +
-      (v.private
-        ? ''
-        : note(E(v.hours)) + B(tr('Google 地图 · 导航', 'Google Maps · Directions'), 'venueMapLinks(' + JSON.stringify(v.id) + ')', 'm-link')) +
-      (v.private
-        ? note(tr('仅自己可见', 'Private') + ' · ' + E(v.scannedAt || ''))
-        : '<div class="place-tools">' + listButton('store', v.id) + '</div>') +
-      G(tr('安排用餐', 'Plan a visit'), 'L03', { store: v.id }, 'm-outline m-full') +
+    const origin = historyV2.at(-2)
+    const fromPlan = origin?.id === 'L03' && origin.p.draft?.store === v.id
+    const upcoming = tab==='details' && nextSavedPlan(v.id)
+    const details = tab !== 'details' ? '' :
+      '<section class="place-details"><div class="place-info">' +
+        (v.address ? '<div>' + icon('map') + '<span>' + E(v.address) + '</span></div>' : '') +
+        (v.private ? note(tr('仅自己可见', 'Private') + ' · ' + E(v.scannedAt || '')) :
+          '<div>' + icon('clock') + '<span>' + E(v.hours) + '</span></div>' +
+          B(icon('directions')+tr('Google 地图 · 导航','Google Maps · Directions'),
+            'venueMapLinks('+JSON.stringify(v.id)+')','place-route')) +
+      '</div><div class="place-links">' +
+        (fromPlan ? B(icon('calendar')+'<span>'+tr('返回用餐计划','Back to meal plan')+'</span>'+icon('next'),
+          'back()', 'place-action') : G(icon('calendar') + '<span>' + (upcoming
+            ? tr('查看计划','View plan') + '<small>' + E(upcoming.date.replace('T',' ')) + '</small>'
+            : tr('安排用餐','Plan a visit')) + '</span>' + icon('next'), 'L03',
+            upcoming ? {plan:upcoming.id} : {store:v.id}, 'place-action')) +
+        (v.private ? '' : B(icon('list')+'<span>'+tr('加入自建清单','Add to custom list')+'</span>'+icon('next'),
+            'saveToList("store",'+JSON.stringify(v.id)+')','place-action')) +
+        peers.map(x=>G(icon('map')+'<span>'+tr('切换分店 · ','Switch branch · ')+text(x)+
+          '<small>'+E(x.address)+'</small></span>'+icon('next'),'D01',{store:x.id},'place-action')).join('') +
+      '</div>' +
       (!v.private && menu(v).length
         ? note(tr('菜单更新于 ', 'Menu updated ') +
             (v.coverage === 'old' ? '2025-06-01' : '2026-12-01') + ' · ' + E(v.currency))
-        : '')
+        : '') + '</section>'
     if (tab === 'menu')
       requestAnimationFrame(() => {
         if (current().id === 'D01' && p() === params) m.filter(params.q || '')
@@ -1809,11 +1845,21 @@
         ),
     )
   }
+  m.returnToMenu = () => {
+    const {store, targetTable, chooseTable} = p()
+    const prior = historyV2.at(-2)
+    if (prior?.id==='D01' && prior.p.store===store && !prior.p.illustrated &&
+        (!prior.p.tab || prior.p.tab==='menu')) return back()
+    go('D01',{store,targetTable,chooseTable,forTable:menuTableId(store)})
+  }
   pages.D03 = (q) => {
     const d = dish(q.dish),
       v = store(d?.store)
     if (!v || !d) return missing()
 
+    q.store = v.id
+    const currentTable = active(v)
+    const selected = currentTable?.items.some(i=>i.dish===d.id)
     const visits = visitsFor(d)
     const history = visits
       .map(({ meal, item }) =>
@@ -1836,7 +1882,6 @@
       )
       .join('')
     const risk = dishConflict(active(v), d)
-    const reason = pickReason(d)
     return wrap(
       tr('菜品详情', 'Dish details'),
       targetNote(v) +
@@ -1846,20 +1891,20 @@
         note((raw(d) !== text(d) ? raw(d) + ' · ' : '') + text(v)) +
         dishTags(d, targetFor(v) || active(v)) +
         (risk ? '<b class="m-warning">' + tr('可能与你的忌口冲突', 'Check dietary restrictions') + '</b>'
-          : reason ? note(E(reason)) : recall(d)) +
+          : '') +
         (desc(d) ? '<p class="dish-description">' + desc(d) + '</p>' : '') +
         (v.private ? '' : '<div class="dish-actions">' + listButton('dish', d.id) +
           (sampleDishes.some(x => x.name === d.name && x.store !== d.store)
             ? B(tr('同菜比一比','Compare across places'), 'compareByDish(' + JSON.stringify(d.id) + ')', 'm-link') : '') +
           '</div>') +
-        '<div class="m-block">' +
+        '<div class="dish-check">' +
         note(
           tr(
             '配料、份量和交叉接触情况请向店员确认。',
             'Confirm ingredients, portions and cross-contact with staff.',
           ),
         ) +
-        G(tr('帮我问店员', 'Ask the staff'), 'X05', { table: (targetFor(v) || active(v))?.id }) +
+        G(icon('comment')+tr('帮我问店员', 'Ask the staff'), 'X05', { table: currentTable?.id, dish:d.id }) +
         '</div>' +
         (d.kcal ? '<details class="dish-nutrition"><summary>' + tr('营养参考', 'Nutrition') + '</summary>' + note(
               (d.kind === 'weight' ? tr('每 100 克', 'Per 100 g') : tr('每份', 'Per serving')) +
@@ -1867,25 +1912,20 @@
                 d.kcal +
                 ' kcal',
             ) +
-            tr('蛋白质 ', 'Protein ') +
-            d.protein +
-            ' g · ' +
-            tr('碳水 ', 'Carbs ') +
-            d.carbs +
-            ' g · ' +
-            tr('脂肪 ', 'Fat ') +
-            d.fat +
-            ' g'
-          + '</details>' : '') +
+            '<div class="dish-macros">'+[[tr('蛋白质','Protein'),d.protein],[tr('碳水','Carbs'),d.carbs],
+              [tr('脂肪','Fat'),d.fat]].map(([label,value])=>
+              '<div><small>'+label+'</small><b>'+(value==null?'—':E(value)+' g')+'</b></div>').join('')+
+            '</div></details>' : '') +
         community.dishContext(d) +
         (history ? '<h3>' + tr('我吃过的', 'My visits') + '</h3>' + history : '') +
-        '<div class="m-dock">' +
-        G(tr('看菜单', 'Menu'), 'D01', { store: v.id, targetTable: q.targetTable }) +
-        B(
+        '<div class="m-dock dish-dock">' +
+        B(tr('看菜单', 'Menu'), 'mn.returnToMenu()', 'dish-menu') +
+        (currentTable?.items.length ? tableReceipt(v,currentTable,true) : '') +
+        (selected ? scanQuantity(d) : B(
           d.kind ? tr('选择规格', 'Choose options') : tr('加入这一桌', 'Add to table'),
           'mn.quick(' + JSON.stringify(d.id) + ')',
           'm-main',
-        ) +
+        )) +
         '</div>',
       fav('dish', d.id) + (v.private ? '' : share('dish', d.id)),
     )
@@ -1910,7 +1950,7 @@
           '−',
           action(key, Math.max(min, n - 1)),
           'm-outline',
-          'aria-label="' + E(tr('减少', 'Decrease') + label) + '"',
+          'aria-label="' + E(tr('减少', 'Decrease') + label) + '"' + (n<=min?' disabled':''),
         ) +
         '<strong>' +
         n +
@@ -1919,7 +1959,7 @@
           '+',
           action(key, Math.min(99, n + 1)),
           'm-outline',
-          'aria-label="' + E(tr('增加', 'Increase') + label) + '"',
+          'aria-label="' + E(tr('增加', 'Increase') + label) + '"' + (n>=99?' disabled':''),
         ) +
         '</div>',
     )
@@ -1930,12 +1970,11 @@
       cost = d.price,
       error = '',
       factor = 1
+    const optionsChosen = {}, bilingual = []
     function group(key, heading, options, optional = false) {
-      form +=
-        '<div class="m-block"><b>' +
-        heading +
-        (optional ? tr(' · 可选', ' · Optional') : tr(' · 必选', ' · Required')) +
-        '</b>'
+      form += '<fieldset class="option-group"><legend>' + heading +
+        '<small>' + (optional ? tr('可多选', 'Optional') : tr('必选', 'Required')) +
+        '</small></legend><div>'
       if (!optional && q[key] == null) error ||= tr('请选择', 'Choose ') + heading
       options.forEach(([zh, en, fee], i) => {
         const yes = optional ? !!q[key + i] : q[key] === i
@@ -1949,15 +1988,17 @@
           ' onchange="' +
           E(action(optional ? key + i : key, optional ? !yes : i)) +
           '">' +
-          tr(zh, en) +
-          (fee ? ' +' + money(fee, currency) : '') +
+          '<span>' + tr(zh, en) +
+          (fee ? ' +' + money(fee, currency) : '') + '</span>' +
           '</label>'
         if (yes) {
+          optionsChosen[optional ? key+i : key] = optional ? true : i
+          bilingual.push([zh,en])
           spec.push(en + ' / ' + zh)
           if (cost != null) cost += fee
         }
       })
-      form += '</div>'
+      form += '</div></fieldset>'
     }
     if (d.kind === 'size')
       group('size', tr('份量', 'Size'), [
@@ -1995,6 +2036,7 @@
     }
     if (d.kind === 'weight') {
       const g = q.grams ?? 500
+      optionsChosen.grams = g
       form += field(tr('预计重量（克）', 'Estimated grams'), 'grams', g, 'number', 'min="1" step="1"')
       if (!Number.isInteger(+g) || +g <= 0 || +g > 100000)
         error = tr(
@@ -2014,6 +2056,7 @@
           'number',
           'min="0" step="0.01"',
         ) + note(tr('留空则不计入已知小计。', 'Leave blank to exclude from the known subtotal.'))
+      optionsChosen.market = q.market ?? ''
       cost = q.market ? Number(q.market) : null
       if (cost != null && (!Number.isFinite(cost) || cost < 0 || Math.round(cost * 100) / 100 !== cost))
         error = tr(
@@ -2028,19 +2071,24 @@
         qty(tr('成人', 'Adults') + ' ' + money(d.price, currency), 'adults', a) +
         qty(tr('儿童', 'Children') + ' ' + money(19, currency), 'children', c)
       if (!a && !c) error = tr('至少选择一位用餐人', 'Select at least one diner')
+      Object.assign(optionsChosen,{adults:a,children:c})
+      bilingual.push(['成人 ' + a, a + (a===1?' adult':' adults')],['儿童 ' + c, c + (c===1?' child':' children')])
       cost = a * d.price + c * 19
       spec.push(a + ' adults / 成人 · ' + c + ' children / 儿童')
     }
     if (d.spec) spec.push(d.spec)
     if (d.kind !== 'buffet')
       form += '<div class="m-block">' + qty(tr('数量', 'Quantity'), 'qty', q.qty ?? 1, 1) + '</div>'
-    form += field(tr('备注', 'Requests'), 'note', q.note)
-    if (q.note?.trim()) spec.push(q.note.trim())
+    form += field(tr('备注', 'Requests'), 'note', q.note, 'text',
+      'placeholder="' + tr('选填，如酱汁单放', 'Optional, e.g. sauce on the side') + '"')
+
     const item = {
       ...menuItem(d),
       price: cost,
       qty: q.qty ?? 1,
       spec: spec.join(' · '),
+      optionsChosen, bilingual,
+      ...(q.note?.trim() ? {note:q.note.trim()} : {}),
       estimated: d.kind === 'weight',
     }
     for (const k of ['kcal', 'protein', 'carbs', 'fat'])
@@ -2065,9 +2113,9 @@
     return wrap(
       tr('规格与数量', 'Options'),
       targetNote(store(d.store)) +
-        '<div class="option-dish">' + (menuPhoto(d) ? art(d) : '') +
+        '<div class="option-dish">' + (menuPhoto(d) || categoryArt[d.kind] ? art(d) : '') +
         '<div><h2>' + text(d) + '</h2>' + menuPrice(d, true) + '</div></div>' +
-        form +
+        '<div class="option-fields">' + form + '</div>' +
         '<p id="m-error" class="m-warning" role="status">' +
         error +
         '</p>' +
@@ -2080,7 +2128,7 @@
             )) +
         '</strong>' +
         B(
-          q.replace != null ? tr('确认替换', 'Replace') : tr('加入这一桌', 'Add to table'),
+          q.editLine ? tr('保存修改','Save changes') : q.replace != null ? tr('确认替换', 'Replace') : tr('加入这一桌', 'Add to table'),
           'mn.apply()',
           'm-main',
           'id="m-submit" aria-describedby="m-error" ' + (error ? 'disabled' : ''),
@@ -2097,10 +2145,15 @@
       const a = table(q.table)
       if (!a || a.left || a.status === 'ended' || a.store !== d.store || !a.items[q.replace])
         return toast(tr('清单已变化', 'Table changed'))
-      window.beforeAdd?.(a, item)
-      a.items.splice(q.replace, 1, item)
+      const prior = a.items[q.replace]
+      if (q.editLine && q.editLine !== prior) return toast(tr('清单已变化，请重新选择','Table changed. Please choose again.'))
+      if (window.beforeAdd?.(a,item) === false) return
+      if (q.editLine) {
+        Object.assign(prior,item,{locked:prior.locked,note:item.note || ''})
+      } else a.items.splice(q.replace, 1, item)
+      a.editing = a.swapping = null
       back()
-      toast(tr('已替换', 'Replaced'))
+      toast(q.editLine ? tr('已更新规格','Options updated') : tr('已替换', 'Replaced'))
       return
     }
     addSelection(d, item, back)

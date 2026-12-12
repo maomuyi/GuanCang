@@ -62,7 +62,7 @@ const scanFlow = (() => {
     return `<section class="scan-progress">
       <div class="scan-scene">${drawing('bowl')}</div>
       <h2 role="status">${t('正在读菜单','Reading your menu')}</h2>
-      <div class="scan-meter"><progress value="0" max="100"></progress><strong>0%</strong></div>
+      <div class="scan-meter"><progress aria-label="${t('识别进度','Reading progress')}" value="0" max="100"></progress><strong>0%</strong></div>
       <small>${t('第 ','Page ')}${q.step+1} / ${q.shots.length}</small>
       ${btn(t('取消识别','Cancel scan'),'mn.cancelScan()','m-outline')}</section>`
   }
@@ -88,7 +88,10 @@ const scanFlow = (() => {
         !count || fraction < .35 ? t('正在读菜单','Reading your menu') :
         fraction < .7 ? t('正在匹配双语菜名','Matching dish names') : t('正在整理菜品','Organizing dishes')
       const heading = page.querySelector('h2')
-      if (heading.textContent !== status) heading.textContent = status
+      if (heading.textContent !== status) {
+        heading.textContent = status
+        motion.reveal(heading)
+      }
       page.querySelector('progress').value = pct
       page.querySelector('strong').textContent = pct + '%'
       page.querySelector('small').textContent = t('第 ','Page ') + (q.step+1) + ' / ' + q.shots.length +
@@ -151,5 +154,5 @@ const scanFlow = (() => {
     failed.delete(id+dish(id)?.img)
     render()
   }
-  return {loader, present, thumbnail, sync, retry, retryButton}
+  return {drawing, loader, present, thumbnail, sync, retry, retryButton}
 })()

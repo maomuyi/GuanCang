@@ -1,7 +1,9 @@
-const cityName = () =>
+const cityName = (city = s.city) =>
   ({ sg: t('新加坡', 'Singapore'), kl: t('吉隆坡', 'Kuala Lumpur'), tokyo: t('东京', 'Tokyo') })[
-    s.city
-  ] || s.city
+    city
+  ] || city
+const distanceNote = () => locatedCity === s.city || s.city !== 'sg' ? '' :
+  t('距离从新加坡市中心算起','Distances are from central Singapore.')
 const cityStores = () => (s.city === 'sg' ? sampleStores : [])
 const controls = (opts, value, code) =>
   `<div class="chips">${opts.map(([k, l]) => btn(esc(l), '(' + code + ')(' + arg(k) + ')', 'chip ' + (k === value ? 'on' : ''))).join('')}</div>`
@@ -68,9 +70,9 @@ function conversion(value, from = 'SGD', unit = '') {
 }
 function venue(a) {
   const reason = discoveryReason(a)
-  const d = reason.dish ||
-    sampleDishes.find((x) => x.store === a.id && x.img === a.img) ||
-    sampleDishes.find((x) => x.store === a.id)
+  const eligible = sampleDishes.filter(x=>x.store===a.id && !x.soldOut &&
+    journal.affinity(x)>=0 && !dishConflict(null,x))
+  const d = reason.dish || eligible.find(x=>x.img===a.img) || eligible[0]
   const saved = s.favStores.includes(a.id),
     open = jump('D01', { store: a.id })
   const status = {
@@ -103,7 +105,7 @@ function venue(a) {
     '<article class="venue" data-motion-key="venue-' +
     a.id +
     '">' +
-    '<button class="photoBtn" aria-label="' + esc(name(a)) + '" onclick="' + esc(open) + '">' + pic(reason.dish ? menuPhoto(d)?.src || a.img : a.img, 'foodshot') + '</button>' +
+    '<button class="photoBtn" aria-label="' + esc(name(a)) + '" onclick="' + esc(open) + '">' + pic(d ? menuPhoto(d)?.src || a.img : a.img, 'foodshot') + '</button>' +
     '<div>' +
     btn(info, open, 'detailBtn') +
     ib(
@@ -152,12 +154,12 @@ function filterChips() {
     `<button class="chip${f[k] ? ' on' : ''}" aria-pressed="${!!f[k]}" onclick="filterSet('${k}',${f[k] ? 'false' : value})">${esc(text)}</button>`
   const category = sampleStores.find(v => v.category === f.cat)
   return btn(icon('filter') + ' ' + t('筛选', 'Filters'), "go('H02')", 'chip') +
-    (s.map ? btn(esc(cityName()) + ' ⌄', "go('H02')", 'chip') : '') +
+    btn(esc(cityName()) + ' ⌄', "go('H02')", 'chip') +
     (category ? chip('cat', catName(category) + ' ×') : '') +
     (f.guests ? chip('guests', partyText(f.guests) + ' ×') : '') +
     (f.scene ? chip('scene', sceneNames()[f.scene] + ' ×') : '') +
     (f.match ? chip('match', t('符合偏好 ×', 'Preferences ×')) : '') +
-    (s.map || f.saved ? chip('saved', t('只看收藏和清单', 'Saved places only')) : '') +
+    chip('saved', t('只看收藏和清单', 'Saved places only')) +
     chip('local', t('当地特色', 'Local picks')) +
     chip('open', t('营业中', 'Open now')) +
     (f.km ? chip('km', t('附近 ', 'Within ') + f.km + ' km ×') : '') +
@@ -206,7 +208,8 @@ function filtered(guests = s.filter.guests) {
       ? b.rating - a.rating
       : f.sort
         ? a[f.sort] - b[f.sort]
-        : discoveryReason(b).rank - discoveryReason(a).rank,
+        : Number(!!b.open) - Number(!!a.open) ||
+          discoveryReason(b).rank - discoveryReason(a).rank,
   )
 }
 const cityCenters = {
@@ -221,44 +224,107 @@ function kmBetween(a,b) {
   return 12742 * Math.asin(Math.sqrt(Math.min(1,h)))
 }
 // Keep location out of persisted state, including the map viewport.
-let locating = false, locatedCity = '', locationVersion = 0
+let locating = false, locatedCity = '', locationVersion = 0, locationIssue = ''
+let resumeLocation = false, outsideCity = ''
+async function showOutsideArea(point) {
+  refreshDistances('')
+  locationIssue = 'outside'
+  const known = cityForLocation(point)
+  outsideCity = known ? cityName(known) : ''
+  const bridge = window.webkit?.messageHandlers?.enjoyMedia
+  if (!bridge || known) return
+  const version = locationVersion
+  const query = {action:'discoveryCity',lat:+point.lat.toFixed(2),lng:+point.lng.toFixed(2)}
+  try {
+    const name = await bridge.postMessage(query)
+    if (version !== locationVersion || locationIssue!=='outside' || typeof name!=='string' || !name) return
+    outsideCity = name
+    if (discoveryMap() || current().id==='H02') render()
+  } catch { /* City lookup is optional. Keep the coverage notice. */ }
+}
+function outsideMessage() {
+  const region = outsideCity || t('附近','your area')
+  return esc(t(region+'暂无收录，正在浏览'+cityName(),'No listings in '+region+'. Showing '+cityName()+'.'))
+}
+function startDiscoveryLocation() {
+  // Prompt once on the first visible discovery screen. Foreground refreshes are silent.
+  const start = () => {
+    if (document.hidden) return
+    document.removeEventListener('visibilitychange',start)
+    if (discoveryMap()) locateCity(true,true)
+    document.addEventListener('visibilitychange',()=>{
+      if (document.hidden || locating) return
+      if (resumeLocation || discoveryMap() || current().id==='H02') {
+        const retry = resumeLocation
+        resumeLocation = false
+        locateCity(false,!retry)
+      }
+    })
+  }
+  if (document.hidden) document.addEventListener('visibilitychange',start)
+  else start()
+}
+async function locationSettings() {
+  const bridge = window.webkit?.messageHandlers?.enjoyMedia
+  resumeLocation = true
+  try {
+    if (await bridge?.postMessage({action:'locationSettings'})) return
+  } catch {}
+  resumeLocation = false
+  toast(t('请在系统设置中允许 ENJOY 使用位置','Allow location access for ENJOY in Settings.'))
+}
 function cityForLocation(point) {
   return Object.keys(cityCenters).find(key => kmBetween(point,cityCenters[key]) <= 35)
 }
 function refreshDistances(city, point) {
   locatedCity = city
-  if (city === 'sg') {
-    for (const place of sampleStores) place.distance = +kmBetween(point, place).toFixed(1)
-  }
+  // All current catalog entries are in Singapore. Never retain a previous fix
+  // when location switches to a city outside the catalog.
+  const origin = city === 'sg' ? point : cityCenters.sg
+  for (const place of sampleStores) place.distance = +kmBetween(origin, place).toFixed(1)
 }
-async function locateCity(prompt = true) {
-  if (locating || (!prompt && (s.manualCity || s.bounds))) return
-  const bridge = window.webkit?.messageHandlers?.enjoyMedia
-  if (!bridge && !prompt) return
+refreshDistances('')
+const venueDistance = v => locatedCity === 'sg' ? v.distance + ' km' : ''
+async function locateCity(prompt = true, automatic = false) {
+  if (locating || (automatic && (s.manualCity || s.bounds || current().mapMoved))) return
+  const bridge = window.webkit?.messageHandlers?.enjoyMedia || rehearsal
+  if (!bridge && automatic) return
   const version = ++locationVersion
   locating = true
   if (current().id === 'H02') render()
   try {
     const point = await bridge?.postMessage({action:'discoveryLocation', prompt})
-    if (version !== locationVersion) return
-    if (!Number.isFinite(point?.lat) || !Number.isFinite(point?.lng)) throw Error()
+    if (version !== locationVersion || (automatic && (s.manualCity || s.bounds || current().mapMoved))) return
+    if (!Number.isFinite(point?.lat) || !Number.isFinite(point?.lng) ||
+        Math.abs(point.lat)>90 || Math.abs(point.lng)>180) throw Error()
     const city = cityForLocation(point)
-    if (!city) {
-      if (prompt) toast(t('附近暂无收录城市，请手动选择','No cities nearby. Choose a city below.'))
+    if (city !== 'sg') {
+      showOutsideArea(point)
+      if (!automatic) toast(t('附近暂无收录城市，请手动选择','No cities nearby. Choose a city below.'))
       return
     }
+    locationIssue = ''
     refreshDistances(city, point)
-    if (prompt || city !== s.city) changeCity(city, false)
-    else if (discoveryMap()) render()
-  } catch {
-    if (prompt && version === locationVersion) toast(t('无法定位，请手动选择地区','Location unavailable. Choose a city below.'))
+    if (!automatic || city !== s.city) changeCity(city, false, false)
+  } catch (error) {
+    if (version !== locationVersion) return
+    refreshDistances('')
+    locationIssue = /denied/i.test(String(error)) ? 'denied' : 'unavailable'
+    if (!automatic && prompt) toast(locationIssue === 'denied'
+      ? t('定位未开启，可手动选择地区','Location off. Choose a city manually.')
+      : t('无法定位，请手动选择地区','Location unavailable. Choose a city below.'))
   } finally {
     locating = false
-    if (current().id === 'H02') render()
+    if (current().id==='H02' || discoveryMap() || current().id==='H04') render()
   }
 }
-function changeCity(c, manual = true) {
-  if (manual) locationVersion++
+function changeCity(c, manual = true, redraw = true) {
+  if (manual) {
+    locationVersion++
+    resumeLocation = false
+    refreshDistances('')
+    if (locationIssue !== 'denied') locationIssue = ''
+  }
   s.manualCity = manual
   s.city = c
   s.bounds = null
@@ -270,7 +336,7 @@ function changeCity(c, manual = true) {
     delete page.mapMoved
     delete page.areaApplied
   }
-  if (discoveryMap() || current().id === 'H02') render()
+  if (redraw && (discoveryMap() || current().id === 'H02')) render()
   else save()
 }
 
@@ -344,12 +410,20 @@ pages.H02 = (p = {}) => {
     }).join('')
     sections.push({key,label,html:`<section data-section="${key}"><h2>${label}${input}${lead}<div class="chips">${choices}</div></section>`})
   }
+  const denied = locationIssue==='denied'
+  const locateLabel = locating ? t('定位中…','Locating…')
+    : denied ? t('去设置开启定位','Enable location in Settings')
+    : locatedCity === s.city && !s.manualCity ? t('当前定位 · ','Located · ')+cityName()
+    : t('使用当前位置','Use my location')
   group('city',t('地区','Area'),[['sg',t('新加坡','Singapore')],['kl',t('吉隆坡','Kuala Lumpur')],['tokyo',t('东京','Tokyo')]],
-    `<button class="plain filter-locate" onclick="locateCity()" ${locating ? 'disabled' : ''}>${icon('center')}${locating ? t('定位中…','Locating…') : locatedCity === s.city && !s.manualCity ? t('当前定位 · ','Located · ')+cityName() : t('使用当前位置','Use my location')}</button>`)
+    `<button class="plain filter-locate" onclick="${denied?'locationSettings()':'locateCity()'}" ${locating?'disabled':''}>
+      ${icon('center')}${esc(locateLabel)}</button>` +
+    (locationIssue==='outside' ? '<small>'+outsideMessage()+'</small>' : ''))
   group('cat',t('菜系','Cuisine'),[all,...new Map(sampleStores.map(a => [a.category,catName(a)]))])
   for (const [key,label] of [['guests',t('人数','Guests')],['km',t('距离','Distance')],['max',t('人均上限','Per person')]]) {
     const range = filterRanges[key]
-    group(key,label,[all,...range.picks.map(n => [n,range.text(n)])])
+    group(key,label,[all,...range.picks.map(n => [n,range.text(n)])],
+      key === 'km' && distanceNote() ? '<small>'+distanceNote()+'</small>' : '')
   }
   group('open',t('营业状态','Hours'),[all,[true,t('营业中','Open now')]])
   group('scene',t('场合','Occasion'),[all,...Object.entries(sceneNames())])
@@ -389,6 +463,7 @@ function resetMap() {
   render()
 }
 function mapPanel(list, select = 'selectPin', pinText = a => money(a.avg, a.currency, true)) {
+  if (rehearsal) return rehearsal.map(list,select,pinText)
   if (nativeMaps && !s.offline && !mapFallback) return nativePanel(list, select, pinText)
   return '<div class="map-unavailable">' + icon('map') +
     '<p>' + t('地图暂时无法加载，仍可浏览门店。', 'Map unavailable. You can still browse places.') + '</p>' +
@@ -396,30 +471,41 @@ function mapPanel(list, select = 'selectPin', pinText = a => money(a.avg, a.curr
 }
 // Preview the closest card without sorting the list during a swipe.
 function previewPin(deck) {
-  if (!deck?.firstElementChild) return
+  if (!deck?.firstElementChild || !deck.classList.contains('map-deck')) return
   const first = deck.firstElementChild
   const step = first.nextElementSibling?.offsetLeft - first.offsetLeft
   const index = step ? Math.round(deck.scrollLeft / step) : 0
   const nearest = deck.children[Math.max(0, Math.min(index, deck.children.length - 1))]
   const id = nearest.dataset.motionKey.slice('venue-'.length)
   if (!deck.isConnected) return
+  focusVenue(id)
+}
+function focusVenue(id) {
   if (mapSession && s.selected !== id) nativeMaps.postMessage({ action: 'focus', session: mapSession.session, id })
   if (s.selected !== id) {
     s.selected = id
-    for (const row of document.querySelectorAll('[data-map-place]')) row.hidden = row.dataset.mapPlace === id
+    for (const pin of document.querySelectorAll('[data-rehearsal-pin]'))
+      pin.setAttribute('aria-pressed', String(pin.dataset.rehearsalPin === id))
+    if (rehearsal) mapSheet.framePin()
   }
 }
 function restoreDeck() {
-  const deck = document.querySelector('.map-deck')
-  if (!deck?.firstElementChild) return
-  const active = Array.from(deck.children).find(card => card.dataset.motionKey === 'venue-' + s.selected)
-  deck.scrollLeft = active ? active.offsetLeft - deck.firstElementChild.offsetLeft : 0
-  previewPin(deck)
+  const results = document.querySelector('.place-results')
+  if (!results?.firstElementChild) return
+  const selected = Array.from(results.children).find(card => card.dataset.motionKey === 'venue-' + s.selected)
+    || results.firstElementChild
+  results.querySelector('.lead')?.classList.remove('lead')
+  if (results.classList.contains('map-deck')) {
+    results.scrollLeft = selected.offsetLeft - results.firstElementChild.offsetLeft
+  } else {
+    selected.classList.add('lead')
+  }
+  focusVenue(selected.dataset.motionKey.slice('venue-'.length))
 }
 function selectPin(id) {
   s.selected = id
   render()
-  mapSheet.snap(1)
+  mapSheet.snap(0)
 }
 function resume(a) {
   if (hasDiningDraft(a))
@@ -477,36 +563,26 @@ pages.H01 = (p = {}) => {
     )
   }
 
-  let list = filtered().filter((a) => inside(a, s.bounds))
-  if (!s.map && s.selected) list.sort((a, b) => Number(b.id === s.selected) - Number(a.id === s.selected))
+  const list = filtered().filter(a => inside(a, s.bounds))
   const sortLabel = discoveryOrders().find(([key]) => key === (s.filter.sort || ''))?.[1] || discoveryOrders()[0][1]
-  const views = btn(icon(s.map ? 'rows' : 'map') + ' ' +
-    (s.map ? t('列表', 'List') : t('地图', 'Map')), 's.map=!s.map;render(0)', 'plain view-switch')
   const results = list.map(venue).join('') || empty(s.city !== 'sg'
     ? t('这座城市还没有收录门店。可以直接拍菜单。', 'No venues in this city yet. Scan a menu instead.')
     : t('当前范围没有符合条件的门店', 'No places match in this area')) + (hasDiscoveryFilters() ? btn(t('清除筛选和范围', 'Clear filters and area'), 's.filter={};s.bounds=null;s.selected=null;render(0)', 'primary') : '') + line(t('调整城市或筛选', 'Change city or filters'), "go('H02')") + line(t('直接拍菜单', 'Scan a menu'), "go('X03')")
   const search = `<div class="discovery-head">${searchBar()}<div class="rail">${filterChips()}</div></div>`
   const nearby = `<div class="between browse-title">
     <h1>${locatedCity === s.city ? t('附近餐厅', 'Nearby') : t('探索餐厅', 'Restaurants')} <small>${list.length}</small></h1>
-    ${btn(sortLabel + ' ⌄', 'chooseOrder()', 'plain sort-order')}${views}
+    ${btn(sortLabel + ' ⌄', 'chooseOrder()', 'plain sort-order')}${ib('bell', t('消息', 'Messages'), "go('H05')", s.messages.some(m=>!m.read) ? 'has-unread' : '')}
   </div>`
   const notices =
+    (!s.manualCity && !locating && locationIssue==='outside' ?
+      '<p class="muted">'+outsideMessage()+'</p>' : '') +
+    ((s.filter.km || s.filter.sort === 'distance') && distanceNote() ? '<p class="muted">'+distanceNote()+'</p>' : '') +
     (s.bounds ? btn(t('清除地图范围', 'Clear map area'), 's.bounds=null;render()', 'chip') : '') +
     (s.offline ? '<p class="kicker">' + t('已保存在本机 · 营业状态和价格可能变化', 'Saved on device · Hours and prices may change') + '</p>' : '')
   const resumeMeal = homeMeals()
-  if (s.map) return mapSheet.view({ list, results, search, nearby, notices, resumeMeal })
-  return `
-    <div class="row brandrow"><span class="brand">ENJOY</span>
-      ${btn(esc(cityName()) + ' ⌄', "go('H02')", 'plain')}<span class="grow"></span>
-      ${ib('bell', t('消息', 'Messages'), "go('H05')")}</div>
-    ${search}${resumeMeal}${nearby}${notices}
-    <div class="${list.length ? 'nearby-feed' : 'no-venues'}">${results}</div>`
-
+  return mapSheet.view({ list, results, search, nearby, notices, resumeMeal })
 }
-pages.H03 = () => {
-  s.map = true
-  return pages.H01()
-}
+pages.H03 = pages.H01
 // Parse only supported criteria. Unrecognised food terms remain visible and editable.
 function parseRequest(raw) {
   const q = raw.toLowerCase().normalize('NFKC')
@@ -528,7 +604,7 @@ function parseRequest(raw) {
     four: 4,
   }
   const party = q.match(
-    /(\d+|[一两二三四五六七八九十]|one|two|three|four)\s*(?:个?人|位|people|pax|guests?)/,
+    /(\d+|[一两二三四五六七八九十]|one|two|three|four)\s*(?:个?人|位|people|pax|guests?|persons?)/,
   )
   const distance = q.match(/(\d+(?:\.\d+)?)\s*(?:公里|千米|km)/)
   const per = /人均|每人|per person|each/.test(q)
@@ -686,7 +762,7 @@ function searchMatches(r) {
   const query = r.words.toLowerCase()
   const specialty = a => a.specialties.some(term => term.toLowerCase() === query)
   const specific = sampleStores.some(specialty)
-  const guests = s.filter.guests && r.explicitCount ? r.count : s.filter.guests
+  const guests = r.explicitCount ? r.count : s.filter.guests
   const candidates = filtered(guests).filter(
     (a) =>
       (!specific || specialty(a)) &&
@@ -749,6 +825,7 @@ pages.H04 = (p) => {
     (hasDiscoveryFilters()
       ? btn(t('清除首页筛选和范围 ×', 'Clear home filters and area ×'), 'clearDiscoveryFilters()', 'chip inherited-filters')
       : '') +
+    ((r.km || s.filter.km || s.filter.sort === 'distance') && distanceNote() ? '<p class="muted">'+distanceNote()+'</p>' : '') +
     (limit && !r.per && r.explicitCount
       ? '<p class="muted">' + t('参考人均 ≤ ', 'Estimated per person ≤ ') + money(limit) + '</p>'
       : '') +

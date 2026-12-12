@@ -1,5 +1,7 @@
 # ENJOY for iPhone
 
+[演示路径与验证边界](REHEARSAL.md) · 模拟器 Debug 默认启用本地模拟相机、语音和地图，独立存储。
+
 在 Xcode 26 或更新版本打开 ENJOY.xcodeproj，选择 ENJOY 和 iPhone 模拟器运行。也可以先启动模拟器，再在此目录执行 ./run.sh。多个模拟器时可传入 UDID。真机需要在 Signing & Capabilities 选择自己的开发团队，必要时修改 Bundle ID。
 
 当前默认进入 [v2 设计评审原型](REVIEW.md)。请按评审说明验证，以下旧版功能、真实权限和测试脚本不适用于新入口。

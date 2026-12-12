@@ -59,6 +59,12 @@ function receiveMapEvent(token, data) {
     showMapError()
     toast(t('Google 地图加载超时，请稍后重试。','Google Maps timed out. Try again later.'))
   } else if (data.event === 'locationError') {
+    if (discoveryMap() && data.denied) {
+      locationVersion++
+      refreshDistances('')
+      locationIssue = 'denied'
+      render()
+    }
     toast(data.denied
       ? t('请在系统设置中允许 ENJOY 使用位置','Allow location access for ENJOY in Settings.')
       : t('暂时无法定位，请稍后重试','Location unavailable. Try again later.'))
@@ -73,10 +79,12 @@ function receiveMapEvent(token, data) {
       s.bounds = null
       const city = cityForLocation(data)
       if (city) {
+        locationIssue = ''
         refreshDistances(city, data)
         s.city = city
         s.manualCity = false
       } else {
+        showOutsideArea(data)
         toast(t('附近暂无收录城市，列表仍显示' + cityName(),'No coverage here. Showing ' + cityName() + ' places.'))
       }
     }
@@ -117,7 +125,7 @@ function syncGoogleMap() {
     nativeMaps.postMessage({
       ...(discoveryMap() ? cityCenters[s.city] : {}), ...current().googleCamera, action: 'show', session, pins,
       locationLabel: t('回到我的位置','Center on my location'),
-      id: select === 'selectPin' ? s.selected || '' : '',
+      id: select === 'selectPin' ? s.selected || '' : select === 'journal.selectVisit' ? current().p.filters?.store || '' : '',
       x, y, w: box.offsetWidth, h: box.offsetHeight,
       ...mapSheet.geometry(),
       hidden: picker.open || assistant.open || document.hidden,

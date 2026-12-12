@@ -4,13 +4,8 @@ const mapSheet = (() => {
   let track, page, stops, frame, lastTop, lastControls
   const tabs = document.getElementById('tabs')
   function view({ list, results, search, nearby, notices, resumeMeal }) {
-    const places = list.length > 1 ? list.map(v =>
-      `<button class="line" data-map-place="${esc(v.id)}" ${v.id === s.selected ? 'hidden' : ''}
-        onclick="${esc(jump('D01', {store:v.id}))}">
-        ${pic(v.img)}<span class="grow">${esc(name(v))}
-        <small>★ ${v.rating} · ${esc(catName(v))} · ${v.distance} km</small></span>${icon('next')}
-      </button>`).join('') : ''
-    return `<div class="map-explore">
+    const cards = current().sheetStop === 0 && list.length > 0
+    return `<div class="map-explore${cards ? ' map-browsing' : ''}">
       <div class="map-base">${mapPanel(filtered())}</div>
       <div class="map-toolbar">${search}</div>
       <div class="sheet-track" data-motion-key="sheet-track">
@@ -20,10 +15,9 @@ const mapSheet = (() => {
             <button class="sheet-grip" onclick="mapSheet.toggle()" aria-label="${t('调整餐厅列表高度','Change list height')}"></button>
             ${nearby}
           </div>
-          ${notices}
-          <div class="${list.length ? 'map-deck' : 'no-venues'}" ${list.length ? 'onscroll="previewPin(this)"' : ''}>${results}</div>
-          ${resumeMeal}
-          ${places ? '<h2>' + t('更多附近餐厅','More nearby') + '</h2>' + places : ''}
+          <div class="list-context">${notices}${resumeMeal}</div>
+          <div class="${list.length ? 'place-results ' + (cards ? 'map-deck' : 'nearby-feed') : 'no-venues'}" data-motion-key="places"
+            onscroll="previewPin(this)">${results}</div>
         </section>
       </div>
     </div>`
@@ -37,20 +31,45 @@ const mapSheet = (() => {
     const controlsBottom = Math.ceil((actions || header).getBoundingClientRect().bottom)
     return { sheetTop:top, controlsBottom }
   }
+  // Fit the selected demo marker in the same exposed band used by the native map.
+  function framePin({sheetTop, controlsBottom} = geometry()) {
+    const map = track?.parentElement?.querySelector('.map-base .rehearsal-map')
+    if (!map) return
+    const group = map.querySelector('.rehearsal-pins')
+    const top = group.offsetTop
+    const pin = group.querySelector('[aria-pressed=true]')
+    const center = pin ? top + pin.offsetTop : 0
+    const shift = Math.max(sheetTop - map.clientHeight, Math.min(0, (controlsBottom + sheetTop) / 2 - center))
+    map.style.setProperty('--map-shift', shift + 'px')
+    for (const label of group.children) {
+      const y = top + shift + label.offsetTop + (label.matches('button') ? 0 : label.offsetHeight / 2)
+      const margin = label.offsetHeight / 2 + 2
+      label.style.visibility = y < controlsBottom + margin || y > sheetTop - margin ? 'hidden' : ''
+    }
+  }
   function update() {
     if (!track?.isConnected || current() !== page) return
     const layer = track.parentElement
     const { sheetTop, controlsBottom } = geometry()
+    if (rehearsal) framePin({sheetTop,controlsBottom})
     const progress = Math.min(1, Math.max(0, (sheetTop - controlsBottom) / 48))
     layer.style.setProperty('--controls', progress)
     if (layer.querySelector('.map-unavailable')) {
       layer.style.setProperty('--fallback-center', (controlsBottom + sheetTop) / 2 + 'px')
       layer.classList.toggle('compact-fallback', sheetTop - controlsBottom < 160)
     }
-    layer.style.setProperty('--expanded', Math.max(0, Math.min(1, (track.scrollTop - stops[1]) / (stops[2] - stops[1]))))
     layer.classList.toggle('sheet-over-controls', progress < .5)
     const y = track.scrollTop
     page.sheetStop = nearest(y)
+    // One set of restaurant controls, with a different scroll axis at the map stop.
+    const results = track.querySelector('.place-results')
+    const cards = page.sheetStop === 0 && !!results
+    layer.classList.toggle('map-browsing', cards)
+    if (results && !results.classList.contains(cards ? 'map-deck' : 'nearby-feed')) {
+      results.classList.toggle('map-deck', cards)
+      results.classList.toggle('nearby-feed', !cards)
+      restoreDeck()
+    }
     page.sheetScroll = Math.max(0, y - stops[2])
     const grip = track.querySelector('.sheet-grip')
     grip.setAttribute('aria-label', page.sheetStop === 2
@@ -72,7 +91,8 @@ const mapSheet = (() => {
     document.documentElement.style.setProperty('--explore-tabs', tabs.offsetHeight + 'px')
     const [peek, half, sheet] = track.children
     stops = [0, half.offsetTop - peek.offsetTop, sheet.offsetTop - peek.offsetTop]
-    track.scrollTop = stops[page.sheetStop || 0] + (page.sheetScroll || 0)
+    // The middle stop is the home entry. Zero is an intentional pull-down.
+    track.scrollTop = stops[page.sheetStop ?? 1] + (page.sheetScroll || 0)
     update()
   }
   // Dragging the grip always moves the sheet, even deep in the list.
@@ -138,18 +158,19 @@ const mapSheet = (() => {
   const observer = new ResizeObserver(measure)
   function sync() {
     const next = document.querySelector('.sheet-track')
-    if (track !== next) {
+    if (track !== next || (next && page !== current())) {
       observer.disconnect()
       track = next
       if (!track) return
       page = current()
       lastTop = lastControls = null
-      attachGrip(track)
+      if (!track.querySelector('.sheet-grip').onpointerdown) attachGrip(track)
       track.addEventListener('scroll', schedule, {passive:true})
       observer.observe(tabs)
       observer.observe(track)
       measure()
     } else if (track) update()
+    if (track) restoreDeck()
   }
   function snap(level) {
     if (!track) return
@@ -158,5 +179,5 @@ const mapSheet = (() => {
   function toggle() {
     snap(page.sheetStop === 2 ? 0 : page.sheetStop + 1)
   }
-  return { view, geometry, sync, snap, toggle }
+  return { view, geometry, sync, snap, toggle, framePin }
 })()

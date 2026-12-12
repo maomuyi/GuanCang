@@ -268,3 +268,71 @@ button:disabled {
   box-shadow: 0 0 0 150vmax #0006;
   transition-duration: var(--motion-change);
 }
+
+/* The same warm accent follows a request from the conversation to the table. */
+.dining #party-summary {
+  min-height: 1.5em;
+  margin: 2px 0 16px;
+  color: var(--action);
+  font-size: .9rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.dining .meal-preparing {
+  min-height: calc(85svh - var(--safe) - var(--bottom) - 70px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 16px;
+}
+.dining .meal-preparing h2 { margin: 0; font-size: 1.25rem }
+.dining .meal-preparing small { line-height: 1.5; font-variant-numeric: tabular-nums }
+.working-label::after {
+  content: "";
+  display: inline-block;
+  width: .26em;
+  height: .26em;
+  border-radius: 50%;
+  background: var(--action);
+  box-shadow: .45em 0 var(--action), .9em 0 var(--action);
+  margin: 0 .96em .1em .38em;
+}
+.meal-preparing .scan-scene, .scan-art[data-photo] { position: relative }
+@media (prefers-reduced-motion: no-preference) {
+  .working-label::after { animation: working-dots 1s ease-in-out infinite }
+  @keyframes working-dots {
+    0%, 100% { opacity: .5; translate: 0 0 }
+    50% { opacity: 1; translate: 0 -.15em }
+  }
+  .meal-preparing .scan-scene::after {
+    content: "";
+    position: absolute;
+    inset: -2%;
+    border-radius: 50%;
+    background: conic-gradient(transparent 48%, var(--action));
+    mask: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+    animation: meal-orbit 1.55s linear infinite;
+  }
+  @keyframes meal-orbit { to { rotate: 1turn } }
+  .scan-art[data-photo]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 33%, #ffce9b30 50%, transparent 67%) 100% 0 / 300% 100%;
+    animation: photo-sweep 1.25s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes photo-sweep { to { background-position: 0 0 } }
+  .dining [data-motion-key^="preview-"],
+  .ai-log article:last-child .ai-meal > div, .m-dock > .scan-qty {
+    animation: serve-item .25s var(--motion-ease) backwards;
+  }
+  .dining [data-motion-key^="preview-"] + [data-motion-key^="preview-"],
+  .ai-log article:last-child .ai-meal > div:nth-child(2) { animation-delay: 55ms }
+  .dining [data-motion-key^="preview-"] + [data-motion-key^="preview-"] + [data-motion-key^="preview-"],
+  .ai-log article:last-child .ai-meal > div:nth-child(n+3) { animation-delay: 110ms }
+  @keyframes serve-item { from { opacity: .45; translate: 0 7px } }
+}

@@ -83,11 +83,12 @@ body.exploring { background: transparent; overflow: hidden; overscroll-behavior:
   scroll-snap-type: y mandatory;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  --peek-height: clamp(138px, 24%, 176px);
+  --peek-height: clamp(174px, 23%, 196px);
+  --mid-top: clamp(222px, 36%, 390px);
 }
 .sheet-peek, .sheet-half, .restaurant-sheet { scroll-snap-align: start }
-.sheet-peek { height: calc(53% - var(--peek-height)) }
-.sheet-half { height: 47% }
+.sheet-peek { height: calc(100% - var(--mid-top) - var(--peek-height)) }
+.sheet-half { height: var(--mid-top) }
 .restaurant-sheet {
   min-height: 100%;
   background: var(--bg);
@@ -124,52 +125,82 @@ body.exploring { background: transparent; overflow: hidden; overscroll-behavior:
   background: #727277;
 }
 .sheet-heading .browse-title { margin: -7px 0 0; padding-bottom: 9px }
-.sheet-heading h1 { font-size: 1.38rem }
+.sheet-heading .browse-title button:last-child { min-width:44px; margin-right:-9px }
+.nearby-feed { display:flex; flex-direction:column }
+.nearby-feed > .venue.lead {
+  order:-1; isolation: isolate; display: flex; align-items: end; min-height: clamp(190px,27svh,285px);
+  padding: 72px 17px 4px; border-radius: 21px; overflow: hidden; border: none; margin-bottom: 5px;
+  background: var(--paper);
+}
+.nearby-feed > .venue.lead .photoBtn { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1 }
+.nearby-feed > .venue.lead .photoBtn:after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg,#08050322,transparent 22%,#080604a6 57%,#090705f5);
+}
+.nearby-feed > .venue.lead .origin { top: 13px; bottom: auto; left: 14px; z-index: 1 }
+.nearby-feed > .venue.lead .saveBtn { right: 9px; top: 8px; background: #100e0b80; border-radius: 50%; color: white }
+.nearby-feed > .venue.lead > div { width: 100% }
+.nearby-feed > .venue.lead strong { font-size: 1.5rem; padding: 0; letter-spacing: -.025em }
+.nearby-feed > .venue.lead small { color: #f2eee8; display: inline-block; margin: 5px 12px 0 0 }
+.nearby-feed > .venue.lead .coverage { color: #ece7df }
+.nearby-feed > .venue.lead .dishJump { color: var(--blue) }
+
+.restaurant-sheet .resume { margin:0 0 12px }
+.map-browsing :is(.browse-title,.list-context) { display:none }
 .restaurant-sheet .map-deck {
-  margin-top: 0;
-  gap: 12px;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
+  margin-top:0;
+  gap:12px;
+  overscroll-behavior-x:contain;
 }
 .restaurant-sheet .map-deck .venue {
-  flex: 0 0 min(86%, 370px);
-  border-radius: 20px;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  align-items: stretch;
-  position: relative;
-  overflow: hidden;
+  flex:0 0 min(91%, 370px);
+  grid-template-columns:30% minmax(0,1fr);
+  padding:10px;
+  gap:12px;
+  min-height:calc(var(--peek-height) - 44px);
+  align-items:stretch;
 }
-/* The last card must also reach the leading edge, even on wide screens. */
+.restaurant-sheet .map-deck .venue:only-child { flex-basis:100% }
 .restaurant-sheet .map-deck:has(.venue + .venue)::after {
-  content: '';
-  flex: 0 0 max(calc(14% - 12px), calc(100% - 382px));
+  content:'';
+  flex:0 0 max(calc(9% - 12px), calc(100% - 382px));
 }
-.restaurant-sheet .map-deck .venue:only-child { flex-basis: 100% }
-.restaurant-sheet .photoBtn { height: clamp(150px, calc(23svh + 80px * var(--expanded, 0)), 320px) }
-.restaurant-sheet .foodshot { border-radius: 0; display: block }
-.restaurant-sheet .map-deck .venue > div { padding: 13px 14px 4px; position: static }
-.restaurant-sheet .map-deck .venue strong { font-size: 1.2rem; padding-right: 0 }
-.restaurant-sheet .map-deck .saveBtn {
-  top: 10px;
-  right: 10px;
-  background: #101011b8;
-  border-radius: 50%;
-  color: white;
-}
-.restaurant-sheet .map-deck .saveBtn.saved { color: var(--action) }
-.restaurant-sheet .map-deck .coverage { display: none }
-.restaurant-sheet .map-deck .dishline { border-top: 1px solid var(--line); margin-top: 6px }
-.restaurant-sheet .map-deck .dishJump { color: var(--action) }
-.restaurant-sheet .resume { margin-top: 16px }
-.restaurant-sheet h2 { margin: 24px 0 0; font-size: 1.08rem }
-.restaurant-sheet .line[hidden] { display: none }
+.restaurant-sheet .map-deck .venue > div { display:flex; flex-direction:column; justify-content:center }
+.restaurant-sheet .map-deck .venue strong { font-size:min(1.04rem,21px); padding-right:28px }
+.restaurant-sheet .map-deck .venue small { margin:3px 0; font-size:min(.8rem,16px) }
+.restaurant-sheet .map-deck .venue .coverage,
+.restaurant-sheet .map-deck .venue .why { display:none }
+.restaurant-sheet .map-deck .dishJump { color:var(--action); font-size:min(.85rem,17px) }
 @media (max-height: 530px) {
-  .sheet-track { --peek-height: 27% }
-  .map-toolbar .rail { display: none }
-  .map-base .map-actions { top: calc(var(--toolbar-top) + 52px) }
-  .map-base .map-unavailable { padding: 3px }
-  .map-base .map-unavailable .ic { display: none }
+  .sheet-track { --peek-height:min(155px,38%); --mid-top:44% }
+  .map-toolbar .rail { display:none }
+  .map-base .map-actions { top:calc(var(--toolbar-top) + 52px) }
+  .map-base .map-unavailable { padding:3px }
+  .map-base .map-unavailable .ic { display:none }
 }
+
+.rehearsal-map {
+  position:relative; height:244px; border-radius:22px; overflow:hidden; isolation:isolate;
+  background:#282b2e;
+}
+.rehearsal-map > svg { position:absolute; inset:0; width:100%; height:100% }
+.rehearsal-pins { position:absolute; inset:6px 6px 15px; display:grid; place-items:center }
+.rehearsal-pins span { color:#abb3c0; font-weight:600; font-size:min(1rem,18px); transform:translate(23%,5%) }
+.rehearsal-pins button {
+  position:absolute; transform:translate(-50%,-50%); min-height:44px; min-width:44px;
+  padding:0 10px; color:#181719; font-weight:750; font-size:min(.84rem,17px); white-space:nowrap; border-radius:24px;
+  background:#faf7ef; box-shadow:0 3px 12px #0007;
+}
+.rehearsal-pins button[aria-pressed=true] { background:var(--action); z-index:1; outline:2px solid #fff }
+.map-base .rehearsal-map { height:100%; border-radius:0 }
+.map-base .rehearsal-pins { inset:calc(var(--safe) + 125px) 5px 26% }
+.map-base .rehearsal-map > :is(svg,.rehearsal-pins) { translate:0 var(--map-shift,0px) }
+.map-toolbar .searchbox .scan-entry { font-size:min(.87rem,18px); white-space:nowrap }
+.map-toolbar .searchbox input[type=search] { font-size:min(1rem,22px) }
+.restaurant-sheet .map-deck .venue .saveBtn { width:44px; height:44px; padding:0; display:grid; place-items:center }
+.map-toolbar .chip { white-space:nowrap; max-width:none; font-size:min(.82rem,21px) }
+.sheet-heading h1 { font-size:min(1.38rem,30px) }
+.sheet-heading .browse-title :is(button,small) { font-size:min(.85rem,19px) }
+
+.map-explore:has(.rehearsal-map) .sheet-track { pointer-events:none }
+.map-explore:has(.rehearsal-map) .restaurant-sheet { pointer-events:auto }

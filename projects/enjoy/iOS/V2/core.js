@@ -1,5 +1,5 @@
 const pages = {},
-  key = 'enjoy.review.v2',
+  key = rehearsal ? 'enjoy.rehearsal.v2' : 'enjoy.review.v2',
   uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 let storageBlocked = false
 function readState() {
@@ -41,6 +41,13 @@ let s = {
   ...readState(),
 }
 // Retire old review switches without deleting meals, plans, profiles or menus.
+// A previous map search is not a location preference.
+delete s.bounds
+delete s.viewport
+delete s.selected
+if (!s.manualCity) s.city = 'sg'
+if (!s.currency && !s.profile.budget && window.enjoyCurrency) s.currency = window.enjoyCurrency
+delete s.map // Retire the old list/map preference without touching filters or saved places.
 s.offline = false
 s.messages = s.messages.filter(m => !m.sample && !['M02','M05','S04'].includes(m.route) &&
   !['聚餐邀请已过期', '查看用餐计划', '记下刚吃过的菜'].includes(m.name))
@@ -90,15 +97,16 @@ function plannedPeriod(a) {
   return Number(a.date.split('T')[1].slice(0, 2)) < 16 ? 'lunch' : 'dinner'
 }
 function applyMealRequest(a, r) {
-  if (r?.explicitCount && r.count > 0 && r.count <= 100) a.count = r.count
+  if (r?.explicitCount && r.count > 0 && r.count <= 100) { a.count = r.count; a.countSet = true }
   if (r?.amount > 0 && store(a.store)?.currency === 'SGD') {
     a.budget = r.amount * (r.per ? a.count : 1)
     a.per = r.per
     a.budgetSet = true
   }
   if (r?.mild) a.request = t('不辣', 'Not spicy')
+  if (r?.restriction) a.request = [a.request,r.restriction].filter(Boolean).join(' · ')
 }
-function newTable(storeId = '') {
+function tableDraft(storeId = '') {
   const a = {
     id: uid(),
     store: storeId,
@@ -122,13 +130,17 @@ function newTable(storeId = '') {
     }
     if (!['D01','D02','D03','D04'].includes(id) || p.store !== storeId) break
   }
+  return a
+}
+function newTable(storeId) {
+  const a = tableDraft(storeId)
   s.tables.unshift(a)
   s.active = a.id
   save()
   return a
 }
 const total = (a) => a.items.reduce((sum, i) => sum + (+i.price || 0) * i.qty, 0)
-const save = (next = s) => {
+const save = (next = s, retry = 'journal.retryMeal()') => {
   if (next === s) window.keepFormDraft?.()
   const warning = document.getElementById('storage-warning')
   if (storageBlocked) {
@@ -138,7 +150,9 @@ const save = (next = s) => {
     return false
   }
   try {
-    localStorage.setItem(key, JSON.stringify(next))
+    // Do not persist the automatic city or the map camera (which can be a GPS fix).
+    localStorage.setItem(key, JSON.stringify({...next,bounds:undefined,viewport:undefined,selected:undefined,
+      city:next.manualCity ? next.city : undefined}))
     warning.hidden = true
     return true
   } catch {
@@ -150,7 +164,7 @@ const save = (next = s) => {
       : t(
         '修改还没保存。请先不要关闭，检查本机存储后重试。',
         'Changes are unsaved. Keep this open and check device storage.',
-      ) + btn(t('重试保存', 'Retry saving'), next === s ? 'save()' : 'journal.retryMeal()')
+      ) + btn(t('重试保存', 'Retry saving'), next === s ? 'save()' : retry)
     return false
   }
 }
@@ -158,6 +172,10 @@ const btn = (label, action, cls = '') =>
   `<button class="${cls}" onclick="${esc(action)}">${label}</button>`
 const pic = (src, cls = 'thumb') => (src ? `<img class="${cls}" alt="" src="${esc(src)}">` : '')
 const glyph = {
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
+  clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',
+  directions: 'M12 2 22 12 12 22 2 12ZM8 15v-4h8m-3-3 3 3-3 3',
+  photo: 'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM3 16l5-5 4 4 3-3 6 6M16 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
   compass: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16.5 7.5l-3 6-6 3 3-6Z',
   comment: 'M21 11.5a9 8.5 0 0 1-12.5 7.9L3 21l1.5-5A9 8.5 0 1 1 21 11.5Z',
   calendar: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M8 15h3',
@@ -246,7 +264,7 @@ function render(y = scrollY) {
   const html =
     (s.offline
       ? `<div class="offline">${t('离线 · 仅本机内容', 'Offline · On this device')}</div>`
-      : '') + pages[id](p)
+      : '') + journal.renderPage(pages[id],p)
   bar.hidden = !tab
   const nav = tab
     ? tabs
@@ -256,11 +274,10 @@ function render(y = scrollY) {
         )
         .join('')
     : ''
-  document.body.classList.toggle('exploring', !!s.map && discoveryMap() && !p.state)
+  document.body.classList.toggle('exploring', discoveryMap() && !p.state)
   motion.draw(document.querySelector('#app'), html, bar, nav, Number(y) || 0)
   scanFlow.sync()
   mapSheet.sync()
-  if (s.map && discoveryMap()) restoreDeck()
   syncGoogleMap()
   if (id === 'F01') community.restorePhotos()
   if (id === 'T02') restoreDiningDraft(table(p.table))
@@ -297,6 +314,10 @@ function root(id, p = {}, offset) {
 function back() {
   if (picker.open) return picker.close()
   if (assistant.open) return assistant.close()
+  if (current().id === 'X03' && current().p.album) {
+    current().p.album = false
+    return render()
+  }
   clearNotice()
   if (current().id === 'X03' && (current().p.processing || current().p.problem)) return mn.cancelScan()
   if (historyV2.length > 1) historyV2.pop()
@@ -328,18 +349,17 @@ function choose(label, rows) {
   if (!picker.open) picker.showModal()
 }
 const activeTables = () => s.tables.filter((a) => a.status !== 'ended' && !a.left)
+// Only untouched drafts may be reused. Keep resumption and creation in sync.
+function blankVisit(a) {
+  return a.status === 'draft' && !a.items.length && !a.date && !a.shared &&
+    !a.members?.length && !a.log?.length && !a.countSet && a.count === 2 &&
+    !a.budget && !a.budgetSet && !a.request && !a.party?.length && !a.undo?.length &&
+    !a.staffNote && !a.companions && !a.limit && !a.localLimit && !a.taste &&
+    !hasDiningDraft(a) && !s.plans.some(plan => plan.table === a.id) && canManageTable(a)
+}
 const recentTables = () =>
   activeTables()
-    .filter(
-      (a) =>
-        a.items.length ||
-        a.shared ||
-        a.date ||
-        a.budget ||
-        a.request ||
-        hasDiningDraft(a) ||
-        a.status !== 'draft',
-    )
+    .filter(a => !blankVisit(a))
     .sort((a, b) => Number(b.id === s.active) - Number(a.id === s.active))
 function tableLabel(a) {
   const sameVenue = s.tables.filter(x => x.store === a.store && !x.left && !x.date && x.status === a.status)
@@ -380,7 +400,7 @@ function addItem(id, item, onSuccess) {
     if (window.beforeAdd?.(a, item) === false) return
     const same = a.items.find(
       (i) =>
-        i.dish === item.dish && i.spec === item.spec && i.price === item.price && i.note === item.note,
+        i.dish === item.dish && i.spec === item.spec && i.price === item.price && (i.note || '') === (item.note || ''),
     )
     if (same) {
       same.qty += Number(item.qty)

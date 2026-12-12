@@ -1180,6 +1180,23 @@ private struct ReviewPrototype: UIViewRepresentable {
     web.backgroundColor = .clear
     web.scrollView.backgroundColor = .clear
     let bridge = web.configuration.userContentController
+    #if DEBUG
+    // Only the simulator rehearses by default. Device demos require an explicit launch argument.
+    let args = ProcessInfo.processInfo.arguments
+    #if targetEnvironment(simulator)
+    let rehearsal = !args.contains("--enjoy-live")
+    #else
+    let rehearsal = args.contains("--enjoy-demo")
+    #endif
+    if rehearsal {
+      bridge.addUserScript(WKUserScript(source: "window.enjoyRehearsal = true",
+                                         injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+    #endif
+    if let code = Locale.current.currency?.identifier, ["SGD","CNY","USD","EUR","JPY"].contains(code) {
+      bridge.addUserScript(WKUserScript(source: "window.enjoyCurrency = '\(code)'",
+                                        injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
     bridge.add(context.coordinator, name: "edgeState")
     bridge.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "enjoyMedia")
     if EnjoyGoogleMap.configured { bridge.add(context.coordinator, name: "enjoyMap") }
@@ -1264,6 +1281,7 @@ private struct ReviewPrototype: UIViewRepresentable {
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
       guard let point = locations.last, point.horizontalAccuracy >= 0,
+            abs(point.timestamp.timeIntervalSinceNow) < 300,
             CLLocationCoordinate2DIsValid(point.coordinate) else {
         finishArea(nil, "unavailable")
         return
@@ -1301,6 +1319,32 @@ private struct ReviewPrototype: UIViewRepresentable {
             let web = message.webView, web.url?.isFileURL == true,
             let body = message.body as? [String: Any], let action = body["action"] as? String else {
         replyHandler(nil, "Invalid request")
+        return
+      }
+      // Outside the catalogue only the city name is useful. Round to a city-scale
+      // grid before consulting the system geocoder. Never request a postal address.
+      if action == "discoveryCity" {
+        guard [.authorizedAlways, .authorizedWhenInUse].contains(locator.authorizationStatus),
+              let lat = body["lat"] as? Double, let lng = body["lng"] as? Double,
+              CLLocationCoordinate2DIsValid(.init(latitude: lat, longitude: lng)) else {
+          replyHandler("", nil)
+          return
+        }
+        let area = CLLocation(latitude: (lat * 100).rounded() / 100, longitude: (lng * 100).rounded() / 100)
+        Task { @MainActor in
+          if #available(iOS 26, *) {
+            let request = MKReverseGeocodingRequest(location: area)
+            let result = try? await request?.mapItems
+            replyHandler(result?.first?.addressRepresentations?.cityName ?? "", nil)
+          } else {
+            let result = try? await CLGeocoder().reverseGeocodeLocation(area)
+            replyHandler(result?.first?.locality ?? "", nil)
+          }
+        }
+        return
+      }
+      if action == "locationSettings", let url = URL(string: UIApplication.openSettingsURLString) {
+        UIApplication.shared.open(url) { opened in replyHandler(opened, nil) }
         return
       }
       if action == "discoveryLocation" {
@@ -1344,7 +1388,16 @@ private struct ReviewPrototype: UIViewRepresentable {
         return
       }
       var items: [Any] = [text]
-      if let bytes, let image = UIImage(data: bytes) { items.append(image) }
+      if let bytes, let image = UIImage(data: bytes) {
+        items.append(image)
+      } else if photo.range(of: #"^\.\./sg-[a-z]+\.jpg$"#, options: .regularExpression) != nil,
+                let url = Bundle.main.url(forResource: String(photo.dropFirst(3).dropLast(4)), withExtension: "jpg"),
+                let image = UIImage(contentsOfFile: url.path) {
+        items.append(image)
+      } else if !photo.isEmpty {
+        replyHandler(nil, "Photo unavailable")
+        return
+      }
       let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
       sheet.popoverPresentationController?.sourceView = web
       sheet.popoverPresentationController?.sourceRect = CGRect(x: web.bounds.midX, y: web.bounds.maxY - 52, width: 1, height: 1)

@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="assistant.css" />
     <link rel="stylesheet" href="map-sheet.css" />
     <link rel="stylesheet" href="community.css" />
+    <link rel="stylesheet" href="journal.css" />
   </head>
   <body>
     <aside id="storage-warning" role="alert" hidden></aside><div class="stage"><main id="app"></main></div>
@@ -23,6 +24,7 @@
     <dialog id="assistant"></dialog>
     <dialog id="picker"></dialog>
     <script src="motion.js"></script>
+    <script src="rehearsal.js"></script>
     <script src="core.js"></script>
     <script src="maps.js"></script>
     <script src="map-sheet.js"></script>
@@ -38,8 +40,9 @@
     <script src="community.js"></script>
     <script src="assistant.js"></script>
     <script>
+      rehearsal?.populate()
       render()
-      locateCity(false)
+      startDiscoveryLocation()
     </script>
   </body>
 </html>

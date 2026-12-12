@@ -1,16 +1,16 @@
 #tabs button:nth-child(2).selected .ic { fill:none }
 .feed-head {
-  position:sticky; z-index:6; top:0; display:grid; grid-template-columns:1fr auto;
+  position:sticky; z-index:6; top:0; display:flex; justify-content:space-between;
   align-items:center; background:var(--bg); margin:calc(-10px - var(--safe)) -18px 0;
   padding:calc(var(--safe) + 8px) 18px 0; border-bottom:1px solid var(--line)
 }
-.feed-head h1 { margin:0 }
+.feed-head h1 { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
 .compose-entry,.journal-log { color:var(--action); display:flex; align-items:center; gap:6px; font-size:.94rem }
 .compose-entry .ic { width:19px }
-.feed-switch { display:flex; gap:24px; grid-column:1/-1 }
-.feed-switch button { background:none; padding:8px 0; border-radius:0; font-size:.98rem; color:var(--muted); min-width:44px }
+.feed-switch { display:flex; gap:20px; order:-1 }
+.feed-switch button { background:none; padding:8px 0 12px; border-radius:0; font-size:1.13rem; color:var(--muted); min-width:44px }
 .feed-switch [aria-pressed=true] { color:var(--ink); box-shadow:inset 0 -2px var(--action); font-weight:680 }
-.feed-post { border-bottom:1px solid var(--line); padding:14px 0 9px; scroll-margin-top:calc(104px + var(--safe)) }
+.feed-post { border-bottom:1px solid var(--line); padding:14px 0 6px; scroll-margin-top:calc(60px + var(--safe)) }
 .feed-by { margin-bottom:12px }
 .feed-by small,.compose-body small { display:block; font-size:.8rem; margin-top:1px; color:var(--muted) }
 .face { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:#4d3328; color:#ffd4ae; font-weight:650 }
@@ -19,20 +19,20 @@
 .feed-follow { background:none; color:var(--action); font-size:.86rem; padding:0 12px; position:relative }
 .feed-follow:before { content:''; position:absolute; inset:6px 0; border-radius:18px; background:currentColor; opacity:.10 }
 .feed-follow[aria-pressed=true] { color:var(--muted) }
-.feed-media { position:relative }
-.feed-slides { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; border-radius:18px; background:var(--paper) }
-.feed-slide { flex:0 0 100%; padding:0; aspect-ratio:1.15; scroll-snap-align:start; border-radius:0; overflow:hidden; position:relative }
+.feed-media { position:relative; margin-inline:-18px }
+.feed-slides { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; border-radius:0; background:var(--paper) }
+.feed-slide { flex:0 0 100%; padding:0; aspect-ratio:1.37; scroll-snap-align:start; border-radius:0; overflow:hidden; position:relative }
 .feed-image { width:100%; height:100%; object-fit:cover; display:block; position:absolute; inset:0 }
 .feed-alt { position:absolute; clip-path:inset(50%); width:1px;height:1px; overflow:hidden }
 .feed-count { position:absolute; right:12px; top:12px; background:#111b; color:white; font-size:.76rem; padding:4px 10px; border-radius:22px; pointer-events:none; font-variant-numeric:tabular-nums }
 .feed-dish { margin-top:7px }
 .feed-dish .plain { padding:2px 0; text-align:start; font-size:1.22rem; font-weight:680 }
 .verdict { font-size:.77rem; color:#a8d9bd; background:#24352e; border-radius:6px; padding:3px 8px; flex:none }
-.feed-venue { padding:0; background:none; text-align:left; display:flex; align-items:center; gap:6px; font-size:.88rem; color:var(--muted); min-height:38px; margin-top:-5px }
+.feed-venue { padding:0; background:none; text-align:left; display:flex; align-items:center; gap:6px; font-size:.88rem; color:var(--muted); min-height:38px; margin-top:0 }
 .feed-venue .ic {width:17px;height:17px}
 .feed-post p,.review-line span,.comment-rows p { white-space:pre-wrap; overflow-wrap:anywhere }
 .feed-post p { margin:5px 0 8px; font-size:.97rem; line-height:1.62 }
-.feed-actions { gap:4px 16px; flex-wrap:wrap }
+.feed-actions { gap:4px 12px; flex-wrap:wrap }
 .feed-actions button { display:flex; align-items:center; gap:5px; background:none; color:#c8c7c5; padding:0; font-size:.86rem; min-width:44px }
 .feed-actions .ic { width:20px; height:20px }
 .feed-actions .feed-save { margin-left:auto }
@@ -57,12 +57,12 @@
 .review-photos { display:flex; gap:10px; flex-wrap:wrap; margin:0 0 22px; align-items:center }
 .review-photos>div { position:relative }
 .review-photos img { display:block; width:90px; height:90px }
-.review-photos button { position:absolute; right:0; top:0; background:#000a; border-radius:50% }
-.review-photos label,.compose-body .muted { font-size:.88rem }
+.review-photos > div > button { position:absolute; right:0; top:0; background:#000a; border-radius:50% }
+.review-photos .photo-input,.compose-body .muted { font-size:.88rem }
 .compose-body .muted { margin:20px 0 }
 .review-dock { display:flex;gap:10px }
 .review-dock .plain { color:var(--muted) }
-#app .meal-review { display:flex; width:100%; margin:12px 0; align-items:center; justify-content:center; color:var(--action); background:var(--paper); gap:7px }
+#app .meal-review { display:flex; width:100%; margin:18px 0; align-items:center; color:var(--action); background:#35251c; gap:9px; min-height:52px }
 .dish-reviews { border-top:1px solid var(--line); margin-top:16px; padding-top:10px }
 .dish-reviews .between { flex-wrap:wrap }
 .dish-reviews h3,.visit-switch h3 { margin:0 }
@@ -79,3 +79,71 @@ body.reading-replies { position:fixed; top:var(--reply-y); width:100%; overflow:
 .feed-related { display:flex; align-items:center; position:absolute; left:12px; bottom:12px; max-width:90%; background:#141415dd; padding:7px 10px; border-radius:16px; font-size:.83rem; color:white }
 .feed-related .ic { width:16px;height:16px }
 .reply-error:not(:empty) { display:block; color:var(--action); margin-bottom:10px }
+.feed-dish { flex-wrap:wrap; justify-content:flex-start; gap:4px 10px }
+.feed-price { font-weight:600; font-size:.95rem; color:var(--action); font-variant-numeric:tabular-nums }
+.feed-dish .verdict { margin-left:auto }
+.feed-head .compose-entry { padding:0 14px; border-radius:24px; background:var(--action); color:var(--on-action); margin-block:0 7px; font-size:.87rem; font-weight:650 }
+.feed-by .face { width:36px; height:36px }
+.feed-by b { font-size:.95rem }
+.feed-by .plain { margin-left:auto }
+.feed-post .feed-venue { background:var(--paper); border-radius:22px; padding:0 12px; min-height:40px; color:var(--ink); max-width:100%; margin:12px 0 4px }
+.feed-venue .ic:first-child { color:var(--action) }
+.feed-venue .ic:last-child { color:var(--muted); width:14px }
+.feed-actions .feed-share { justify-content:center; margin-right:-10px }
+.feed-actions .also-tried { color:var(--action) }
+.feed-actions button { white-space:nowrap }
+.feed-dish .plain { font-size:1.25rem }
+.feed-post p { margin-top:0 }
+#app .meal-review .ic:last-child { margin-left:auto; width:16px }
+.meal-review small { font-weight:400 }
+.visit-title { font-size:1.4rem; margin:18px 0 6px }
+.visit-review.line { gap:13px; padding:16px 0 }
+.visit-review.line .thumb { width:74px; height:74px; object-fit:cover; border-radius:16px }
+.visit-review .grow { display:grid; gap:4px }
+.visit-review .grow small { margin:0; font-size:.77rem; color:var(--muted); font-variant-numeric:tabular-nums }
+.visit-review .grow > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#c7c5c3; font-size:.87rem }
+.visit-review .review-state { color:var(--action); font-size:.8rem }
+.other-places summary { cursor:pointer; color:var(--muted); min-height:44px; padding:12px 0; font-size:.9rem }
+.review-origin { margin:14px 0; gap:14px }
+.review-origin h2 { font-size:1.23rem }
+.review-origin .thumb { width:60px; height:60px; border-radius:15px }
+.review-origin small { margin-top:5px }
+.review-dishes { display:flex; gap:8px; overflow:auto; padding:2px 18px 8px; margin-inline:-18px; scrollbar-width:none }
+.review-choice { display:flex; flex:none; align-items:center; gap:8px; padding:5px 14px 5px 5px; border-radius:23px; font-size:.9rem; border:1px solid transparent }
+.review-choice .thumb { width:34px; height:34px; object-fit:cover; border-radius:50% }
+.review-choice[aria-pressed=true] { border-color:var(--action) }
+.compose-body textarea { min-height:clamp(124px,22svh,200px); margin:12px 0; background:var(--paper); border:1px solid transparent }
+.compose-body textarea:focus { border-color:var(--action); outline:none }
+.review-photos .photo-input { border:1px dashed #797673; border-radius:16px; background:transparent; min-width:90px; min-height:90px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:6px }
+.review-photos img { border-radius:16px; object-fit:cover }
+.review-dock .primary { min-height:48px }
+#app .jr .sticky:has(.save-review) { display:grid; grid-template-columns:auto 1fr; gap:10px }
+#app .jr .sticky .save-review { background:var(--soft); color:var(--action); min-height:48px }
+#app .jr[data-page=P01] .jtick { justify-content:space-between; flex-direction:row-reverse; min-height:50px }
+#app .jr[data-page=P01] .jtick + .jtick { border-top:1px solid var(--line) }
+@media(max-width:360px) {
+  .feed-actions { gap:3px 7px }
+  .feed-actions button { font-size:.8rem; gap:3px }
+  .feed-actions .ic { width:18px }
+  #app .jr .sticky:has(.save-review) button { padding-inline:8px; font-size:.9rem }
+}
+.use-meal-photo { display:flex; align-items:center; gap:10px; margin:-10px 0 20px; padding:5px 12px 5px 5px; background:var(--paper); color:var(--action); font-size:.88rem }
+.use-meal-photo .thumb { width:36px; height:36px; object-fit:cover; border-radius:10px }
+.use-meal-photo .ic { width:16px }
+
+/* Keep the preview and the share payload in the same order. */
+#app .jr[data-page=P01] .jhero { display:block; margin:0; height:clamp(136px,23vh,235px); border-radius:0 }
+#app .jr[data-page=P01] .share-option { flex-direction:row; cursor:pointer; gap:12px; min-height:54px; padding:8px 0 }
+.share-option span { flex:1; min-width:0 }
+.option-photo { width:46px; height:46px; object-fit:cover; border-radius:11px }
+#app .jr[data-page=P01] .share-option input {
+  flex:none; appearance:none; width:46px; height:28px; margin:0; border:0; border-radius:20px; padding:3px; background:#49494d
+}
+.share-option input::before { content:''; display:block; width:22px; height:22px; border-radius:50%; background:white }
+#app .jr[data-page=P01] .share-option input:checked { background:var(--action) }
+.share-option input:checked::before { transform:translateX(18px); background:var(--on-action) }
+@media(prefers-reduced-motion:no-preference) { .share-option input::before { transition:transform .16s ease-out } }
+#app .compose-body .review-choice { min-height:48px }
+#app .review-photos { margin-bottom:12px }
+#app .review-photos > div > button { min-width:44px; min-height:44px }
+#app .compose-body .use-meal-photo { margin:0 0 18px; min-height:48px }

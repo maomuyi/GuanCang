@@ -40,7 +40,7 @@ function showComparison(matches) {
       case 'price':
         return '<b>' + displayPrice(d) + '</b>' + conversion(d.price, v.currency, priceUnit(d))
       case 'distance':
-        return v.distance + ' km · ' + (v.open ? t('营业中', 'Open') : t('休息中', 'Closed'))
+        return (venueDistance(v) ? venueDistance(v) + ' · ' : '') + (v.open ? t('营业中', 'Open') : t('休息中', 'Closed'))
       case 'menu':
         return {
           complete: t('完整菜单', 'Full menu'),
@@ -51,14 +51,13 @@ function showComparison(matches) {
         return esc(t(d.ingredients, d.ingredientsEn) || t('待确认', 'Unknown'))
       case 'preference': {
         const score = journal.affinity(d)
-        const preference =
-          score > 0
+        const preference = dishSignal(d)?.label || (score > 0
             ? t('曾喜欢或多次吃过', 'Enjoyed or tried repeatedly')
             : score < 0
               ? t('有过保留意见', 'Check your past feedback')
               : s.favDishes.includes(d.id)
                 ? t('已收藏', 'Saved')
-                : t('暂无偏好记录', 'No preference recorded')
+                : t('暂无偏好记录', 'No preference recorded'))
         const avoid = String(s.profile.avoid || '')
           .split(/[，、,;；\s]+/)
           .filter(Boolean)
@@ -87,7 +86,9 @@ function showComparison(matches) {
           ? btn(esc(past.date), jump('S03', { meal: past.id }), 'compareLink')
           : t('未记录', 'No visit')
       case 'action':
-        return btn(t('看这道菜', 'View dish'), jump('D03', { store: v.id, dish: d.id }), 'primary')
+        const prior = historyV2.at(-2)
+        return btn(t('看这道菜', 'View dish'), prior?.id==='D03' && prior.p.dish===d.id
+          ? 'back()' : jump('D03', { store: v.id, dish: d.id }), 'primary')
     }
   }
   const labels = [
@@ -115,8 +116,8 @@ function showComparison(matches) {
       const cells = selected.map((d) => cell(d, k))
       if (p.diff && !['action', 'price', 'preference'].includes(k) && new Set(cells).size === 1) return ''
       return (
-        '<tr>' +
-        cells.map((html) => '<td><small>' + label + '</small>' + html + '</td>').join('') +
+        '<tr class="compare-'+k+'">' +
+        cells.map((html) => '<td>' + (k==='action'?'':'<small>' + label + '</small>') + html + '</td>').join('') +
         '</tr>'
       )
     })
@@ -125,12 +126,8 @@ function showComparison(matches) {
     title(t('对比菜品', 'Compare dishes')) +
     '<div class="compare-heading">' + (shared ? pic(first.src, 'comparePhoto') : '') +
     (sameName ? '<h2>' + esc(name(selected[0])) + '</h2>' : '') + '</div>' +
-    '<p class="muted">' +
-    t(
-      '最多选三道。价格按各店规格展示，忌口请向店员确认。',
-      'Choose up to three. Check serving sizes and dietary needs with the venue.',
-    ) +
-    '</p>' +
+    '<p class="compare-hint">' + (matches.length>3?t('最多选三道。','Choose up to three. '):'') +
+    t('价格按各店规格展示，忌口请向店员确认。','Prices reflect each serving. Confirm dietary needs with staff.') + '</p>' +
     (matches.length > 3
       ? '<div class="chips">' +
         matches
@@ -145,14 +142,11 @@ function showComparison(matches) {
         '</div>'
       : '') +
     (selected.length > 1
-      ? btn(
-          p.diff ? t('显示全部信息', 'Show all details') : t('收起相同信息', 'Hide matching details'),
-          'current().p.diff=!current().p.diff;render()',
-          'chip',
-        )
+      ? '<button class="compare-toggle" aria-pressed="'+!!p.diff+'" onclick="current().p.diff=!current().p.diff;render()">'+
+          (p.diff ? t('显示全部信息', 'Show all details') : t('收起相同信息', 'Hide matching details'))+'</button>'
       : '') +
     (selected.length
-      ? '<div class="compareScroll" tabindex="0"><table class="compareTable"><thead><tr>' +
+      ? '<div class="compareScroll" tabindex="0" role="region" aria-label="'+t('对比菜品','Compare dishes')+'"><table class="compareTable"><thead><tr>' +
         selected
           .map((d) => '<th scope="col">' + (sameName ? '' : esc(name(d))) + cell(d, 'place') + '</th>')
           .join('') +

@@ -773,3 +773,90 @@
 .option-dish h2 { margin:0 0 4px }
 .m-view .m-choice { display:flex; align-items:center; min-height:48px; cursor:pointer }
 .m-view .m-choice:has(input:checked) { color:var(--action) }
+
+/* Distinguish a one-tap add from choices that still need confirmation. */
+.m-view .scan-qty .option-add {
+  width:auto; min-width:64px; padding:0 11px; font-size:.84rem; font-weight:650;
+  color:var(--action); text-align:center; border-radius:22px; background:#39271b;
+}
+.m-view .scan-qty:has(.option-add) { min-width:0; flex-shrink:0; gap:5px }
+.m-view .m-dish .scan-qty:has(.option-add) { flex-wrap:wrap }
+.m-nophoto:has(svg) { align-content:center; gap:5px; color:#deb993; background:linear-gradient(135deg,#332923,#231f1d); font-size:.74rem }
+.m-nophoto svg { width:44%; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round }
+.m-view .option-dish { padding:16px 0; margin:0; border-bottom:1px solid var(--m-rule) }
+.m-view .option-dish h2 { font-size:1.27rem; line-height:1.3; margin:0 0 6px }
+.option-fields { margin:18px 0 }
+.option-fields .option-group { min-width:0; margin:0; border:0; padding:0 0 20px }
+.option-group legend { font-weight:650; padding:0; margin-bottom:10px }
+.m-view .option-group legend small { display:inline; font-weight:400; margin-left:9px }
+.option-group > div { display:flex; flex-wrap:wrap; gap:9px }
+.m-view .option-group .m-choice {
+  position:relative; min-height:44px; padding:0; margin:0; flex:0 1 auto;
+}
+.m-view .option-group .m-choice input {
+  position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; z-index:1; cursor:pointer;
+}
+.option-group .m-choice span {
+  min-height:44px; border-radius:13px; padding:10px 15px; display:flex; align-items:center;
+  background:var(--paper); border:1px solid transparent; font-size:.94rem; line-height:1.3;
+}
+.option-group input:checked + span { border-color:var(--action); background:#38251b; color:var(--action); font-weight:600 }
+.option-group input:focus-visible + span { outline:2px solid var(--action); outline-offset:2px }
+.option-fields .m-row > .m-row { border-radius:24px; gap:0; background:var(--paper); flex-wrap:nowrap }
+.option-fields .m-row > .m-row strong { min-width:32px; text-align:center; font-variant-numeric:tabular-nums }
+.m-view .option-fields .m-row .m-outline { border:0; color:var(--action); font-size:1.2rem; background:transparent }
+.option-fields .m-block { border-top:1px solid var(--m-rule); border-bottom:0 }
+.m-view .option-fields > label { font-size:.94rem; font-weight:550; margin:12px 0 18px }
+.m-view .option-fields > label input { margin-top:9px; padding:12px 14px; background:var(--paper); border:1px solid transparent; border-radius:14px; font-weight:400 }
+.m-view .option-fields > label input:focus { border-color:var(--action); outline:none }
+.m-view .option-fields + #m-error { font-size:.9rem; margin-top:-6px; margin-bottom:18px }
+.m-view #m-cost { font-size:1.25rem }
+
+/* The same receipt stays accessible from the menu and from a dish deep link. */
+.dish-tags .visit-tag { background:var(--soft); color:var(--muted) }
+.dish-tags .skip-tag { background:#3d2424; color:#ffb1a0 }
+.m-view .m-dock .table-receipt {
+  min-width:0; flex:1; text-align:left; line-height:1.35; overflow-wrap:anywhere;
+}
+.table-receipt b { display:inline-flex; gap:2px; align-items:center; color:var(--action); font-size:.94rem }
+.table-receipt b .ic { width:15px; height:15px }
+.table-receipt .receipt-count { margin-left:6px; color:var(--muted); font-size:.82rem }
+.m-view .m-dock .table-receipt small { display:block; margin-top:3px; font-size:.84rem }
+.table-receipt small strong { color:var(--ink); font-size:1rem }
+.table-receipt:disabled b { color:var(--muted) }
+.m-view .dish-dock:has(.table-receipt) .dish-menu { flex:none; font-size:.86rem; color:var(--muted) }
+.m-view .dish-dock .scan-qty { flex:none; min-width:0 }
+.m-view .dish-dock:has(.table-receipt) .table-receipt { order:-1 }
+@container (max-width: 345px) {
+  .m-view .dish-dock:has(.table-receipt) { flex-wrap:wrap; gap:4px 10px }
+  .m-view .dish-dock:has(.table-receipt) .table-receipt { flex-basis:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px }
+  .m-view .dish-dock:has(.table-receipt) .table-receipt small { margin:0; text-align:right }
+  .m-view .dish-dock:has(.table-receipt) .table-receipt b { flex:none }
+  .m-view .dish-dock:has(.table-receipt) .dish-menu { flex:1 }
+}
+
+/* Location and branch actions */
+.place-info,.place-links {
+  margin:14px 0; padding:0 16px; background:var(--paper); border-radius:20px;
+}
+.place-info { padding-block:16px; display:grid; gap:14px }
+.place-info>div,.m-view .place-action,.m-view .place-route,.m-view .dish-check button {
+  display:flex; align-items:center; gap:12px; line-height:1.45;
+}
+.place-info svg,.place-action svg,.dish-check svg { width:20px; height:20px; flex:none; color:var(--action) }
+.m-view .place-route {
+  justify-content:center; border-radius:14px; min-height:48px; background:var(--action);
+  color:var(--on-action); font-weight:700; padding:8px;
+}
+.place-route svg { color:inherit }
+.m-view .place-action { width:100%; padding-block:15px; min-height:58px }
+.m-view .place-action+.place-action { border-top:1px solid var(--line) }
+.place-action span { flex:1; min-width:0 }
+.place-action small,.dish-macros small { color:var(--muted); display:block; margin-top:3px }
+.place-action svg:last-child { color:var(--muted); width:16px }
+.dish-check { background:var(--paper); padding:12px 15px 6px; border-radius:16px; margin:14px 0 }
+.dish-check .m-note { margin:0 }
+.m-view .dish-check button { color:var(--action); font-weight:600; gap:7px }
+.dish-macros { display:grid; grid-template-columns:repeat(3,1fr); gap:8px }
+.dish-macros div { padding:10px; border-radius:12px; background:var(--paper) }
+.dish-macros b { display:block; color:var(--ink); margin-top:5px }

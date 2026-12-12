@@ -1,11 +1,7 @@
 function startAtVenue(a, destination, request) {
   // Reuse a blank visit only. A real selection, plan or shared table is never repurposed.
-  const created = activeTables().find(x => x.store === a.id && x.status === 'draft' &&
-    !x.items.length && !x.date && !x.shared && !x.members?.length && !x.log?.length &&
-    !x.budget && !x.budgetSet && !x.request && !x.party?.length && !x.undo?.length &&
-    !x.staffNote && !x.companions && !x.limit && !x.localLimit && !x.taste &&
-    !hasDiningDraft(x) && !s.plans.some(plan => plan.table === x.id) && canManageTable(x)
-  ) || newTable(a.id)
+  const created = activeTables().find(x => x.store === a.id && blankVisit(x)) || newTable(a.id)
+  s.active = created.id
   if (request) applyMealRequest(created, request)
   if (destination === 'D01') go('D01', { store: a.id, forTable: created.id })
   else go(destination, { table: created.id })
@@ -113,6 +109,8 @@ function planFromSaved(storeId, dishId = '') {
   return jump('L03', { store: storeId, wish: dishId })
 }
 function savedPlanButton(storeId, dishId = '') {
+  const existing = nextSavedPlan(storeId, dishId)
+  if (existing) return btn(t('查看计划','View plan'),jump('L03',{plan:existing.id}),'chip scheduled')
   return btn(t('安排用餐', 'Plan a visit'), planFromSaved(storeId, dishId), 'chip')
 }
 function mealForPlan(plan) {
@@ -173,25 +171,20 @@ function itineraryRow(plan, today) {
         .filter(Boolean)
         .join(' · ')
     : ''
+  const venue = store(plan.store)
+  const photo = menuPhoto(wish)?.src || venue?.img
+  const heading = '<span class="grow"><b>'+esc(name(venue) || t('门店待定','Choose a venue'))+'</b>'+
+    '<small>'+esc(details)+'</small></span>'
   return (
-    '<article class="card" style="margin:8px 0 14px"><div class="between"><time class="price">' +
-    esc(plan.date.slice(11, 16)) +
-    '</time><small>' +
-    status +
-    '</small></div>' +
-    line(
-      name(store(plan.store)) || t('门店待定', 'Choose a venue'),
-      jump('L03', { plan: plan.id }),
-      'next',
-      details,
-    ) +
+    '<article class="visit-plan"><div class="between"><time>' +
+    esc(plan.date.slice(11, 16)) + '</time><small>' + status + '</small></div>' +
+    btn(pic(photo) + heading + icon('next'), jump('L03', { plan: plan.id }), 'plan-venue') +
     (actual
       ? '<p style="margin-top:10px">' + t('实际用餐 · ', 'Actual meal · ') + esc(eaten) + '</p>'
       : wish
         ? '<p style="margin-top:10px">' + t('想吃 · ', 'Wish · ') + esc(name(wish)) + '</p>'
         : '') +
-    '<div class="chips" style="margin-top:12px">' +
-    action +
+    '<div class="chips">' + action +
     (!actual && !usable && day === today && plan.store
       ? btn(t('开始选菜', 'Choose dishes'), 'startPlannedTable(' + arg(plan.id) + ')', 'chip')
       : '') +
@@ -224,7 +217,7 @@ function itinerary() {
           weekday: 'short',
           month: 'short',
           day: 'numeric',
-          year: 'numeric',
+          ...(day.slice(0,4) !== today.slice(0,4) ? { year:'numeric' } : {}),
           timeZone: 'UTC',
         }).format(new Date(day + 'T00:00:00Z'))
         return (
@@ -270,14 +263,14 @@ function itinerary() {
   )
 }
 
-function savedItem(item, subtitle, dishId = '', plan = true) {
+function savedItem(item, subtitle, dishId = '', plan = true, note = '') {
   const venueId = dishId ? item.store : item.id
   const open = dishId ? jump('D03',{ store:venueId, dish:dishId }) : jump('D01',{ store:venueId })
   const photo = dishId ? window.menuPhoto?.(item) : null
   const image = dishId ? photo?.src : item.img
   if (photo?.label) subtitle += ' · ' + photo.label
   const content = (image ? pic(esc(image)) : icon(dishId ? 'food' : 'heart')) +
-    '<span class="grow"><b>' + esc(name(item)) + '</b><small>' + esc(subtitle) + '</small></span>'
+    '<span class="grow"><b>' + esc(name(item)) + '</b><small>' + esc(subtitle) + '</small>' + (note ? '<small class="saved-note">'+esc(note)+'</small>' : '') + '</span>'
   return '<div class="wish-row">' + btn(content,open,'line') +
     (plan ? savedPlanButton(venueId,dishId) : '') + '</div>'
 }
@@ -443,11 +436,11 @@ pages.L02 = () => {
         const d = type === 'stores' ? store(id) : dish(id)
         if (!d) return ''
         const venueId = d.store || id
-        const sub = l.notes[type + id] || (d.store ? name(store(venueId)) : d.address)
+        const sub = d.store ? name(store(venueId)) + ' · ' + displayPrice(d) : d.address
         return `<div class="saved-entry">
-          ${savedItem(d, sub, d.store ? id : '', false)}
+          ${savedItem(d, sub, d.store ? id : '', false, l.notes[type + id])}
           <div class="row">
-            ${btn(t('从这家点菜', 'Choose here'), jump('D01', { store: venueId, dish: id }), 'plain')}
+            ${btn(t('从这家点菜', 'Choose here'), jump('D01', d.store ? {store:venueId, dish:id} : {store:venueId}), 'plain')}
             ${savedPlanButton(venueId, d.store ? id : '')}
             ${l.closed ? '' : ib('more', t('更多操作', 'More actions') + ' · ' + esc(name(d)), 'listOptions(' + arg(type) + ',' + arg(id) + ')')}
           </div>
@@ -455,10 +448,12 @@ pages.L02 = () => {
       })
       .join('')
   return (
-    title(esc(l.name), ib('edit', t('改名', 'Rename'), 'renameList()') +
+    title(t('美食清单','Food list'), ib('edit', t('改名', 'Rename'), 'renameList()') +
       ib('share', t('分享清单', 'Share list'), jump('P01', { kind:'list', id:l.id }))) +
-    `<div class="chips list-add">${btn(t('添加门店', 'Add place'), "addToList('stores')", 'primary')}${btn(t('添加菜品', 'Add dish'), "addToList('dishes')")}${l.shared ? btn(t('管理成员', 'Members'), jump('C02', { list: l.id })) : ''}</div>` +
+    '<div class="list-heading"><h2>'+esc(l.name)+'</h2><small>' +
+    l.stores.length + t(' 家店 · ', ' places · ') + l.dishes.length + t(' 道菜', ' dishes') + '</small></div>' +
     (places.length ? mapPanel(places, 'openPinned') : '') +
+    `<div class="chips list-add">${btn(icon('plus')+t('添加门店', 'Add place'), "addToList('stores')")}${btn(icon('plus')+t('添加菜品', 'Add dish'), "addToList('dishes')")}${l.shared ? btn(t('管理成员', 'Members'), jump('C02', { list: l.id })) : ''}</div>` +
     rows('stores') +
     rows('dishes')
   )
@@ -612,7 +607,7 @@ function planPeople(a) {
       '</details>'
     )
   return (
-    '<fieldset class="party"><legend>' +
+    '<fieldset class="party plan-party"><legend>' +
     t('使用同行人档案', 'Use companion profiles') +
     '</legend><small>' +
     t('只用于本桌搭配，不会发送邀请。', 'For this table only. No invitations are sent.') +
@@ -733,7 +728,7 @@ pages.L03 = (p) => {
       a.store,
     )}</select></label>${a.store ? line(t('门店详情与路线', 'Details and directions'), jump('D01', { store: a.store, tab: 'details' }), 'map') : ''}<label class="field">${t('用餐时间 · 新加坡时间', 'Meal time · Singapore time')}<input type="datetime-local" value="${esc(a.date)}" onchange="setPlan('date',this.value)"></label>
     ${planGuests(a)}
-    <label class="field">${t('同行人', 'Guests')}<input value="${esc(a.people)}" oninput="current().p.draft.people=this.value;save()"></label>${planPeople(a)}${linkedPicker}${differs ? '<p class="caution">' + t('保存时会用计划里的人数和同行人更新这一桌。','Saving updates the linked table’s party size and guests.') + '</p>' : ''}
+    <label class="field">${t('同行人', 'Guests')}<input placeholder="${s.people.length ? t('可选填档案以外的同行人','Other guests (optional)') : t('姓名（选填）','Names (optional)')}" value="${esc(a.people)}" oninput="current().p.draft.people=this.value;save()"></label>${planPeople(a)}${linkedPicker}${differs ? '<p class="caution">' + t('保存时会用计划里的人数和同行人更新这一桌。','Saving updates the linked table’s party size and guests.') + '</p>' : ''}
     ${p.plan ? btn(t('删除计划', 'Delete plan'), 'removePlan()', 'plain danger plan-delete') : ''}
     <div class="sticky plan-actions">
       ${a.store ? btn(t('保存并进入这一桌', 'Save and open table'), 'savePlan(true)', 'plain') : ''}

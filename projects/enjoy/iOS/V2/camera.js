@@ -259,27 +259,27 @@ async function localPhoto(file, longest = 1800) {
         ${!n && !q.captureId ? draftRows(q, false) : ''}
         <div class="capture-meta">${venue}<small role="status">${n ? pageName(i) + ' / ' + n : ''}</small></div>
         <div class="capture-frame">
-          ${shot?.photo ? `<img class="capture-preview" alt="${pageName(i)}" src="${esc(shot.photo)}">` :
+          ${rehearsal && (!shot || q.album) ? rehearsal.camera(q) : shot?.photo ? `<img class="capture-preview" alt="${pageName(i)}" src="${esc(shot.photo)}">` :
             `<div class="capture-empty">${paper()}
               ${!shot ? '<strong>' + t('拍清菜名和价格','Keep names and prices in focus') + '</strong><small>' +
                 t('多页菜单可以连续拍摄','Add one page at a time') + '</small>' : ''}
             </div>`}
-          <span class="capture-corners" aria-hidden="true"></span>
+          ${q.album ? '' : '<span class="capture-corners" aria-hidden="true"></span>'}
         </div>
         ${q.removed?.length ? btn(t('已移除一页 · 撤销','Page removed · Undo'),'cam.undoPage()','plain') : ''}
-        ${n ? `<div class="capture-strip">
+        ${q.album ? '' : n ? `<div class="capture-strip">
           ${n > 1 ? ib('back',t('前移','Move earlier'),'cam.move(-1)','move-page').replace('<button', i ? '<button' : '<button disabled') : ''}
           <div class="rail">${q.shots.map((x,j) =>
             `<button aria-label="${pageName(j)}" class="capture-thumb" aria-pressed="${i===j}" onclick="cam.select(${j})">
              ${x.photo ? '<span style="background-image:url(' + esc(x.photo) + ')"></span>' : 'M'}<b>${j+1}</b></button>`).join('')}</div>
           ${n > 1 ? ib('next',t('后移','Move later'),'cam.move(1)','move-page').replace('<button', i<n-1 ? '<button' : '<button disabled') : ''}
           ${ib('trash',t('删除此页','Delete page'),'cam.move(0)','danger')}
-        </div>` : !q.store && !q.lockVenue && q.target === 'skip' && !q.busy && !q.captureId
+        </div>` : !rehearsal && !q.store && !q.lockVenue && q.target === 'skip' && !q.busy && !q.captureId
           ? btn(t('试试这份菜单','Try this menu'), 'cam.tryMenu()', 'plain try-menu') : ''}
-        <div class="capture-actions">${input(false)}${input(true)}
+        ${rehearsal ? rehearsal.controls(q) : `<div class="capture-actions">${input(false)}${input(true)}
           ${q.busy ? '<small role="status">' + t('读取中…','Loading…') + '</small>' :
             n ? btn(t('识别菜单','Read menu'),'mn.review()','primary read-menu') : '<span></span>'}
-        </div>
+        </div>`}
       </section>`
   }
 })()

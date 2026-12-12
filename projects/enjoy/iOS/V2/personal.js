@@ -128,7 +128,9 @@ const journal = (() => {
         edit(obj, 'photo')('')
         toast(t('照片已移除', 'Photo removed'), () => { if (!obj.photo) edit(obj, 'photo')(previous) })
       }) : '') +
-      `<label class="photo-input">${icon('camera')}${obj.photo ? t('换一张','Replace photo') : t('添加照片','Add photo')}<input type="file" accept="image/*" onchange="${choose}"></label>`
+      (rehearsal ? action(obj.photo ? t('换一张','Replace photo') : t('添加照片','Add photo'),
+        () => rehearsal.pickPhoto(edit(obj,'photo')), 'photo-input') :
+      `<label class="photo-input">${icon('camera')}${obj.photo ? t('换一张','Replace photo') : t('添加照片','Add photo')}<input type="file" accept="image/*" onchange="${choose}"></label>`)
   }
   const amount = (v, id) =>
     money(v, catalog(id)?.currency || 'SGD')
@@ -207,19 +209,40 @@ const journal = (() => {
       }
       facts.set(key, fact)
     }
+    const catalogue = new Map(dishes().map(d=>[d.id,d]))
     for (const m of byTime()) {
       const id = publicPlace(m.store)
       if (id) collect('place:' + id, m, m, name(catalog(id)) || mealName(m))
-      for (const i of m.items)
-        if (i.dish && !i.skip) collect('dish:' + i.dish, i, m, name(i) + ' · ' + mealName(m))
+      for (const i of m.items) {
+        if (!i.dish || i.skip) continue
+        const matched = catalogue.get(catalogue.get(i.dish)?.publicDish)
+        const dishId = matched && matched.store===id ? matched.id : i.dish
+        if (dishId!==i.dish && s.hiddenLikes?.includes('dish:'+i.dish)) continue
+        collect('dish:' + dishId, i, m, name(i) + ' · ' + mealName(m))
+      }
     }
     return [...facts.values()]
       .map((f) => ({ ...f, score: f.vote === -1 ? 0 : f.vote || (f.visits.size >= 2 ? 1 : 0) }))
       .filter((f) => f.score)
   }
-  const affinityFor = (key) =>
-    s.hiddenLikes?.includes(key) ? 0 : signals().find((f) => f.key === key)?.score || 0
-  const affinity = (d) => affinityFor('dish:' + d?.id)
+  // The same view may ask for each dish's score several times. Never reuse
+  // the index across edits, switches of diner or a new render.
+  let scores
+  function renderPage(page, params) {
+    scores = null
+    try { return page(params) } finally { scores = undefined }
+  }
+  function affinityFor(key) {
+    if (s.hiddenLikes?.includes(key)) return 0
+    if (scores === undefined) return signals().find(f=>f.key===key)?.score || 0
+    scores ??= new Map(signals().map(f=>[f.key,f.score]))
+    return scores.get(key) || 0
+  }
+  const affinity = d => {
+    if (!d || s.hiddenLikes?.includes('dish:'+d.id)) return 0
+    const match = d.publicDish && food(d.publicDish)
+    return affinityFor('dish:' + (match && match.store===publicPlace(d.store) ? match.id : d.id))
+  }
   const placeAffinity = (v) => affinityFor('place:' + v?.id)
   function learned() {
     const facts = signals(),
@@ -315,7 +338,8 @@ const journal = (() => {
           )
         : '') +
       (p.filters.store
-        ? action(t('显示全部门店', 'Show all places'), () => edit(p.filters, 'store')(''))
+        ? '<div class="visit-selection"><b>'+esc(name(catalog(p.filters.store)))+'</b>'+
+          action(t('显示全部门店', 'Show all places'), () => edit(p.filters, 'store')(''),'plain')+'</div>'
         : '')
     )
   }
@@ -331,7 +355,7 @@ const journal = (() => {
         key === 'companions' ? guests(m.companions).length : lookup(m,key))))) return ''
       return select(label, [['',t('全部','All')], ...options.map(x => [x,x])], f[key], edit(f,key))
     }).join('')
-    const active = Object.values(f).filter(Boolean).length
+    const active = Object.keys(f).filter(key=>key!=='store' && f[key]).length
     if (!fields && !active) return ''
     return `<details class="visit-filter" ${p.filterOpen ? 'open' : ''} ontoggle="${invoke(el => p.filterOpen = el.open)}">
       <summary>${t('筛选记录','Filter visits')}${active ? ' · ' + active : ''}</summary>${fields}
@@ -491,10 +515,9 @@ const journal = (() => {
       id: uid(),
       table: p.table || '',
       store: id,
-      date:
-        table?.date?.slice(0, 10) && table.date.slice(0, 10) <= today()
-          ? table.date.slice(0, 10)
-          : today(),
+      date: table?.startedLocal?.slice(0,10) ||
+        (table?.date && table.date.slice(0,10) <= today() ? table.date.slice(0,10) : today()),
+      time: table?.startedLocal?.slice(11,16) || '',
       companions: table?.guestView
         ? ''
         : cardinal([
@@ -508,6 +531,10 @@ const journal = (() => {
       items: copy(table?.items || []).map((i) => {
         const portions = table.guestView ? table.guestPortions : table.portions
         const qty = portions?.[JSON.stringify([i.dish, i.spec || '', i.note || ''])]
+        // The staff note identifies a portion but is not a private review.
+        delete i.note
+        delete i.optionsChosen
+        delete i.bilingual
         return { ...i, skip: true, qty: qty > 0 ? Math.min(qty, i.qty) : 1 }
       }),
       ...copy(p.candidate || {}),
@@ -576,8 +603,14 @@ const journal = (() => {
       !confirm(t('还没选择实际吃过的菜。只记录这次到店？', 'No dishes selected. Save only the visit?'))
     )
       return
-    if (m.items.some((i) => !i.name?.trim() || !Number.isFinite(+i.qty) || +i.qty <= 0))
+    const invalid = m.items.findIndex(i => !i.name?.trim() || !Number.isFinite(+i.qty) || +i.qty <= 0)
+    if (invalid >= 0) {
+      const row = document.querySelectorAll('.meal-portion')[invalid]?.closest('.jbox')
+      const input = row?.querySelector(m.items[invalid].name?.trim() ? '.meal-portion input' : 'input[type=text]')
+      input?.focus()
+      input?.scrollIntoView({block:'center'})
       return toast(t('请填写菜名和实际份量', 'Add dish names and positive portions'))
+    }
     m.items.forEach((i) => (i.qty = +i.qty))
     m.party = s.people.filter((o) => guests(m.companions).includes(o.name)).map((o) => o.id)
     const duplicate = s.meals.find(
@@ -608,8 +641,14 @@ const journal = (() => {
     Object.assign(s, next)
     delete p.formKey
     delete p.draft
-    root('S01')
-    go('S03', { meal: m.id })
+    const previous = historyV2.at(-2)
+    if (previous?.id === 'S03' && previous.p.meal === m.id) back()
+    else {
+      root('S01')
+      go('S03', { meal: m.id })
+    }
+    const review = p.reviewAfter && community.mealParams(m)
+    if (review) go('F02', review)
   }
   function editMeal(p) {
     p.draft ??= newMeal(p)
@@ -698,9 +737,10 @@ const journal = (() => {
           d.items
             .map((i, n) =>
               box(
-                '<div class="meal-pick">' +
-                  tick(name(i) || t('新菜品', 'New dish'), !i.skip, (v) => edit(i, 'skip')(!v)) +
-                  dishThumb(i) + '</div>' +
+                '<div class="meal-pick"><label class="jtick">' + dishThumb(i) +
+                  '<span>'+esc(name(i) || t('新菜品','New dish')) +
+                  '<small>'+esc([i.spec,i.price != null ? amount(i.price,d.store) : ''].filter(Boolean).join(' · '))+'</small></span>' +
+                  '<input type="checkbox" aria-label="'+esc(name(i)||t('新菜品','New dish'))+'" '+(!i.skip?'checked ':'')+'onchange="'+invoke(el=>edit(i,'skip')(!el.checked))+'"></label></div>' +
                   (!i.skip
                     ? (!i.dish
                         ? field(t('菜名', 'Dish'), i.name, (v) => {
@@ -708,11 +748,6 @@ const journal = (() => {
                             save()
                           })
                         : '') +
-                      cap(
-                        [i.spec, i.price != null ? amount(i.price, d.store) : '']
-                          .filter(Boolean)
-                          .join(' · '),
-                      ) +
                       '<div class="meal-portion">' + field(
                         t('实际份数', 'My portions'),
                         i.qty,
@@ -842,9 +877,15 @@ const journal = (() => {
           )
         : '') +
       foot(
+        (community.mealParams(d) ? action(t('保存并写短评','Save & review'), () => {
+          p.reviewAfter = true
+          saveMeal(p)
+          if (p.duplicate) document.querySelector('.jr .sticky')?.previousElementSibling?.scrollIntoView()
+        },'save-review') : '') +
         action(
-          t('确认吃过，保存记录', 'Confirm and save'),
+          p.meal ? t('保存修改','Save changes') : t('确认吃过，保存记录', 'Confirm and save'),
           () => {
+            p.reviewAfter = false
             saveMeal(p)
             if (p.duplicate)
               document.querySelector('.jr .sticky')?.previousElementSibling?.scrollIntoView()
@@ -872,22 +913,16 @@ const journal = (() => {
         action(t('编辑', 'Edit'), () => go('S02', { meal: m.id }), 'plain') +
         ib('share', t('分享这一顿', 'Share meal'), jump('P01', {kind:'meal', id:m.id})),
       ) +
-      portrait(photoOf(m), 'jhero') +
-      '<h2>' +
-      esc(mealName(m)) +
-      '</h2>' +
-      cap(
-        [
-          m.date,
-          m.time,
-          m.city,
-          m.companions,
-          m.occasion,
-          m.paid !== '' && m.paid != null ? t('实付 ', 'Paid ') + amount(m.paid, m.store) : '',
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      ) +
+      '<section class="visit-cover">' + portrait(photoOf(m), 'jhero') +
+      '<div class="visit-heading"><span>'+esc([m.date,m.time].filter(Boolean).join('  ·  '))+'</span>' +
+      '<h2>' + esc(mealName(m)) + '</h2></div></section>' +
+      '<div class="visit-meta">' +
+      (m.city ? '<span>'+icon('map')+esc(m.city)+'</span>' : '') +
+      (m.companions || m.occasion ? '<span>'+icon('people')+esc([m.companions,m.occasion].filter(Boolean).join(' · '))+'</span>' : '') +
+      (m.paid !== '' && m.paid != null
+        ? '<div class="visit-paid"><small>'+t('实付','Paid')+'</small> <b>'+esc(amount(m.paid,m.store))+'</b></div>' : '') +
+      '</div>' +
+      community.mealAction(m) +
       (window.canFinishRecorded(m)
         ? box(
             row(
@@ -903,12 +938,10 @@ const journal = (() => {
             t('我吃过的菜', 'What I ate'),
             (kcal.length
               ? cap(
-                  t('已知部分约 ', 'Known dishes, approx. ') +
-                    Math.round(kcal.reduce((n, i) => n + i.kcal * i.qty, 0)) +
-                    ' kcal · ' +
-                    kcal.length +
-                    '/' +
-                    m.items.length,
+                  t('约 ', 'Approx. ') + Math.round(kcal.reduce((n,i)=>n+i.kcal*i.qty,0)) + ' kcal' +
+                    (kcal.length===m.items.length ? '' :
+                      t(' · 仅计入 '+kcal.length+' 道，另 '+(m.items.length-kcal.length)+' 道未知',
+                        ' · '+kcal.length+' of '+m.items.length+' dishes included')),
                 )
               : '') +
               m.items
@@ -942,7 +975,6 @@ const journal = (() => {
               )
             : '')
         : '') +
-      community.mealAction(m) +
       block(t('门店评价 · 仅自己可见', 'Private place review'), box(quickRating(m, false))) +
       action(
         t('删除这一顿', 'Delete meal'),
@@ -971,6 +1003,7 @@ const journal = (() => {
     if (!s.messages.length) return title(t('消息中心','Inbox')) +
       '<section class="first-meal">' + icon('bell') + '<h2>' + t('暂无消息','No messages') + '</h2></section>'
     if (categories.length < 2 || !categories.some(([k]) => k === p.cat)) p.cat = ''
+    if (p.unread && !s.messages.some(m=>!m.read)) p.unread = false
     const rows = s.messages.filter((m) => (!p.cat || m.kind === p.cat) && (!p.unread || !m.read))
     return (
       title(t('消息中心', 'Inbox')) +
@@ -990,6 +1023,7 @@ const journal = (() => {
                     if (
                       !pages[m.route] ||
                       (m.p?.table && (!table(m.p.table) || table(m.p.table).left)) ||
+                      (m.p?.meal && !s.meals.some(x => x.id === m.p.meal)) ||
                       (m.p?.plan && !s.plans.some((x) => x.id === m.p.plan)) ||
                       (m.p?.list && !s.lists.some((x) => x.id === m.p.list && !x.left)) ||
                       (m.p?.store && !catalog(m.p.store))
@@ -1006,7 +1040,7 @@ const journal = (() => {
               )
               .join(''),
           )
-        : cap(t('暂无消息', 'No messages'))) +
+        : cap(p.unread ? t('没有未读消息','No unread messages') : t('暂无消息', 'No messages'))) +
       (rows.some(m => !m.read)
         ? action(t('全部标为已读', 'Mark all as read'), () => {
             const unread = rows.filter(m => !m.read)
@@ -1021,10 +1055,16 @@ const journal = (() => {
     )
   }
   function me() {
+    const latest = byTime()[0]
+    const recent = latest ? btn(
+      pic(photoOf(latest) || catalog(latest.store)?.img,'recent-photo') +
+      '<span><small>'+t('最近一顿','Last meal')+' · '+esc(latest.date)+'</small><b>'+
+      esc(mealName(latest))+'</b><span>'+esc(latest.items.map(name).join(t('、',', ')))+'</span></span>'+icon('next'),
+      jump('S03',{meal:latest.id}), 'recent-meal') : ''
     return (
       title(t('我的', 'Me')) +
       '<div class="profile-menu">' +
-      (s.meals.length ? summary(s.meals, true) : '') +
+      (latest ? recent + summary(s.meals, true) : '') +
       box(
         row(t('我的饮食档案', 'My food profile'), s.profile.taste || '', () => go('M03'), '', 'food') +
           row(t('同行人', 'Dining companions'), s.people.map((o) => o.name).join(' · '), () =>
@@ -1043,6 +1083,18 @@ const journal = (() => {
       ) +
       '</div>'
     )
+  }
+  function commitProfile(p, changes, removing = false) {
+    const next = {...s, ...changes, formDrafts:(s.formDrafts || []).filter(x=>x.id!==p.formKey)}
+    if (!save(next, removing ? 'journal.retryProfile(true)' : 'journal.retryProfile(false)')) return
+    Object.assign(s, next)
+    delete p.formKey
+    back()
+    if (!removing) toast(t('档案已保存', 'Profile saved'))
+  }
+  function retryProfile(removing) {
+    if (current().id !== 'M03') return
+    document.querySelector(removing ? '.jr button.danger' : '.jr .sticky .primary')?.click()
   }
   function profiles(p) {
     if (p.people && !p.person)
@@ -1065,31 +1117,30 @@ const journal = (() => {
     beginDraft(p, 'profile:' + (p.person || 'self'))
     const o = p.draft
     return (
-      title(self ? t('我的饮食档案', 'My food profile') : t('同行人档案', 'Companion profile')) +
+      title(t('饮食档案','Food profile')) +
+      '<div class="taste-cover"><div><h2>' +
+      (self ? t('我的口味','My tastes') : esc(o.name || t('同行人档案','Companion profile'))) +
+      '</h2><div class="profile-privacy">'+icon('lock')+t('仅自己可见','Only visible to you')+'</div></div>' +
+      '<img src="taste.svg" alt=""></div>' +
       draftNotice(p) +
-      cap(
-        t(
-          '只有你能看到这份档案。',
-          'Only you can see this profile.',
-        ),
-      ) +
       box(
         (self ? '' : field(t('称呼', 'Name'), o.name, edit(o, 'name', false))) +
           field(
             t('口味、菜系和食材', 'Taste, cuisines and ingredients'),
             o.taste,
             edit(o, 'taste', false),
-            'area',
+            'area', t('如：喜欢酸辣，偏爱清蒸鱼','e.g. Tangy, spicy food and steamed fish'),
           ),
       ) +
       box(
-          field(t('食物过敏', 'Food allergies'), o.allergy, edit(o, 'allergy', false)) +
-          field(t('明确忌口', 'Foods to exclude'), o.exclusions, edit(o, 'exclusions', false)) +
+          '<div class="profile-limits">' +
+          field(t('食物过敏', 'Food allergies'), o.allergy, edit(o, 'allergy', false),'text',t('如：花生、虾','e.g. peanuts, shrimp')) +
+          field(t('明确忌口', 'Foods to exclude'), o.exclusions, edit(o, 'exclusions', false),'text',t('如：香菜','e.g. coriander')) +
           field(
             t('宗教及其他饮食限制', 'Religious and other dietary restrictions'),
             o.diet,
-            edit(o, 'diet', false),
-          ) +
+            edit(o, 'diet', false), 'text', t('如：纯素','e.g. vegan'),
+          ) + '</div>' +
           cap(
             t(
               '以上限制都优先于口味。点菜前仍需向店员确认食材与交叉接触。',
@@ -1105,7 +1156,7 @@ const journal = (() => {
           ) +
           field(t('食量', 'Appetite'), o.appetite, edit(o, 'appetite', false)) +
           field(
-            t('常用人均预算', 'Usual budget per person'),
+            t('常用人均预算', 'Usual budget per person') + ' · ' + (s.currency || 'SGD'),
             o.budget,
             edit(o, 'budget', false),
             'number',
@@ -1133,10 +1184,8 @@ const journal = (() => {
                 )
               )
                 return
-              forgetDraft(p)
-              if (self) s.profile = { avoid: '', taste: '' }
-              else s.people = s.people.filter((v) => v.id !== o.id)
-              back()
+              commitProfile(p, self ? {profile:{avoid:'', taste:''}} :
+                {people:s.people.filter(v=>v.id!==o.id)}, true)
             },
             'danger',
           )) +
@@ -1148,12 +1197,17 @@ const journal = (() => {
               document.querySelector('.jfield input')?.focus()
               return toast(t('请输入称呼', 'Enter a name'))
             }
-            o.avoid = cardinal([o.allergy, o.exclusions, o.diet].map((v) => v?.trim())).join('、')
-            forgetDraft(p)
-            if (self) s.profile = copy(o)
-            else s.people = [...s.people.filter((v) => v.id !== o.id), copy(o)]
-            back()
-            toast(t('档案已保存', 'Profile saved'))
+            const budget = document.querySelector('.jr[data-page=M03] .meal-extras input[type=number]')
+            if (budget && (!budget.checkValidity() || budget.valueAsNumber > 9999999)) {
+              budget.closest('details').open = true
+              budget.focus()
+              return toast(t('预算请填 0 到 9999999 之间的金额','Enter a budget between 0 and 9999999'))
+            }
+            const profile = copy(o)
+            profile.avoid = cardinal([o.allergy, o.exclusions, o.diet].map(v=>v?.trim())).join('、')
+            const exists = s.people.some(person=>person.id===profile.id)
+            commitProfile(p, self ? {profile} : {people:exists ?
+              s.people.map(person=>person.id===profile.id ? profile : person) : [...s.people,profile]})
           },
           'primary',
         ),
@@ -1203,7 +1257,13 @@ const journal = (() => {
     // Free-text specifications can contain allergy and guest details. Never include them by default.
     let source = ''
     const dishLine = (i) => name(i) + (i.qty ? ' × ' + i.qty : '')
-    if (p.kind === 'store') {
+    if (p.kind === 'review') {
+      const review = community.reviewShare(p.id)
+      if (!review) return
+      heading = review.heading
+      lines = review.lines
+      if (sharePhoto(review.photo)) fields.push(['photo',t('短评首图','First photo'),review.photo])
+    } else if (p.kind === 'store') {
       const v = catalog(p.id)
       if (!v || v.private) return
       heading = name(v)
@@ -1241,14 +1301,14 @@ const journal = (() => {
         t('私人评价', 'Private reviews'),
         [m, ...m.items]
           .map((v, n) =>
-            [n ? name(v) : '', mood().find((x) => x[0] === v.like)?.[1], v.note]
+            !v.note && !v.like ? '' : [n ? name(v) : '', mood().find((x) => x[0] === v.like)?.[1], v.note]
               .filter(Boolean)
               .join(' '),
           )
           .filter(Boolean)
           .join(' · '),
       )
-      if (m.photo) fields.push(['photo', t('用餐照片', 'Meal photo'), m.photo])
+      if (sharePhoto(m.photo)) fields.push(['photo', t('用餐照片', 'Meal photo'), m.photo])
       source = ''
     } else if (p.kind === 'stars') {
       const list = s.meals.filter((m) => !p.ids || p.ids.includes(m.id))
@@ -1297,16 +1357,17 @@ const journal = (() => {
         if (k === 'photo') img = v
         else lines.push(l + ' · ' + v)
       }
-    return { heading, lines: lines.filter(Boolean), img, fields, source }
+    return { heading, lines: lines.filter(Boolean), img:sharePhoto(img), fields, source }
   }
-  const preview = (data) =>
-    '<article class="jpreview"><div class="jbrand">ENJOY</div><h2>' +
-    esc(data.heading) +
-    '</h2>' +
-    (data.img?.startsWith('data:image/jpeg;base64,') ? portrait(data.img, 'jhero') : '') +
-
-    data.lines.map((l) => '<p>' + esc(l) + '</p>').join('') +
-    '</article>'
+  const sharePhoto = src => typeof src === 'string' &&
+    (src.startsWith('data:image/jpeg;base64,') || /^\.\.\/sg-[a-z]+\.jpg$/.test(src)) ? src : ''
+  const preview = (data,kind) =>
+    '<article class="jpreview" data-kind="'+esc(kind)+'"><div class="print-head"><span class="jbrand">ENJOY</span>' +
+    '<span class="print-mark" aria-hidden="true">'+icon('food')+'</span></div>' +
+    portrait(data.img, 'jhero') +
+    '<div class="share-copy"><h2>' + esc(data.heading) +
+    '</h2>' + data.lines.map((l,i)=>'<p>'+(kind==='review' && i===0 ? icon('map') : '')+
+      esc(l)+'</p>').join('') + '</div></article>'
   function sharing(p) {
     const data = shareData(p)
     if (!data)
@@ -1314,24 +1375,31 @@ const journal = (() => {
     p.show ??= {}
     return (
       title(t('分享预览', 'Share preview')) +
-      preview(data) +
+      preview(data,p.kind) +
       (data.fields.length
         ? block(
             t('选择附加内容', 'Optional details'),
-            box(data.fields.map(([k, l]) => tick(l, p.show[k], edit(p.show, k))).join('')),
+            box(data.fields.map(([k,l,value]) =>
+              '<label class="jtick share-option">'+
+              (k==='photo' ? portrait(value,'option-photo') : '') +
+              '<span>'+esc(l)+'</span><input aria-label="'+esc(l)+'" type="checkbox" '+
+              (p.show[k]?'checked ':'')+'onchange="'+invoke(el=>edit(p.show,k)(el.checked))+'"></label>'
+            ).join('')),
           )
         : '') +
       (['meal', 'table'].includes(p.kind)
         ? cap(
             t(
-              '不附规格、点菜备注和饮食档案。请检查手填菜名和所选字段。',
+              '不含点菜备注、规格和饮食档案。分享前请核对手填菜名。',
               'Options, order notes and dietary profiles are omitted. Check custom names and selected fields.',
             ),
           )
         : '') +
-      foot(action(t('分享', 'Share'), async () => {
+      foot(action(t('分享', 'Share'), async button => {
+        if (button.disabled) return
+        button.disabled = true
         const text = [data.heading, ...data.lines].join('\n')
-        const photo = data.img?.startsWith('data:image/jpeg;base64,') ? data.img : ''
+        const photo = data.img
         try {
           const bridge = window.webkit?.messageHandlers?.enjoyMedia
           if (bridge) await bridge.postMessage({ action: 'share', text, photo })
@@ -1341,7 +1409,10 @@ const journal = (() => {
             toast(t('文字已复制', 'Text copied'))
           }
         } catch (e) {
-          if (e.name !== 'AbortError') toast(t('暂时无法分享，请稍后重试。', 'Sharing is unavailable. Try again later.'))
+          if (current().p===p && e.name !== 'AbortError')
+            toast(t('暂时无法分享，请稍后重试。', 'Sharing is unavailable. Try again later.'))
+        } finally {
+          button.disabled = false
         }
       }, 'primary'))
     )
@@ -1367,5 +1438,5 @@ const journal = (() => {
           (p.shelf === 'want' ? wishList() : planShelf())
       return css + '<div class="jr" data-page="' + id + '">' + draw(p) + '</div>'
     }
-  return { run, retryMeal: () => current().id === 'S02' && saveMeal(current().p), selectVisit, affinity, placeAffinity, beginDraft, forgetDraft }
+  return { run, renderPage, retryProfile, retryMeal: () => current().id === 'S02' && saveMeal(current().p), selectVisit, affinity, placeAffinity, beginDraft, forgetDraft }
 })()

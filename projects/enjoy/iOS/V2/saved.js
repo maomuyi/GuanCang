@@ -13,13 +13,14 @@ function savedPlaceIDs() {
   return ids
 }
 const savedVisit = (id) => s.meals.some((m) => (store(m.store)?.publicId || m.store) === id)
-const savedPlanned = (id) =>
-  s.plans.some(
-    (p) =>
-      p.store === id &&
-      p.date >= new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Singapore' }) &&
-      (!p.table || table(p.table)?.status !== 'ended'),
-  )
+function nextSavedPlan(storeId, dishId = '') {
+  const today = localPlanDay()
+  return s.plans.filter(plan => plan.store === storeId && (!dishId || plan.wish === dishId) &&
+    plan.date?.slice(0,10) >= today && !mealForPlan(plan) &&
+    (!plan.table || canManageTable(table(plan.table))))
+    .sort((a,b)=>a.date.localeCompare(b.date))[0]
+}
+const savedPlanned = id => !!nextSavedPlan(id)
 function savedMatches(f) {
   const ids = savedPlaceIDs()
   return sampleStores
@@ -172,6 +173,7 @@ function savedViews() {
         btn(t('重置', 'Reset'), 'openSaved()') +
         (view.id ? btn(t('删除条件', 'Delete filters'), 'removeRules()', 'danger') : '') +
         '</div>') +
+    (f.near && locatedCity !== 'sg' ? '<small>' + t('距离从新加坡市中心算起','Distances from central Singapore') + '</small>' : '') +
     '<div class="between"><strong>' +
     results.length +
     t(' 家店', ' places') +
@@ -189,7 +191,7 @@ function savedViews() {
             (v) =>
               savedItem(v,
                 [
-                  v.distance + ' km',
+                  venueDistance(v),
                   averagePrice(v),
                   savedVisit(v.id) ? t('去过', 'Visited') : t('还没去', 'Unvisited'),
                   savedPlanned(v.id) ? t('已安排', 'Planned') : '',

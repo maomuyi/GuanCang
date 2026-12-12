@@ -97,3 +97,23 @@ main:has(> .capture-page) { padding-bottom:calc(var(--bottom) + 14px); display:f
  @keyframes dish-steam { 0% { opacity:0; transform:translateY(9px) } 35% { opacity:.8 } 100% { opacity:0; transform:translateY(-14px) } }
  @keyframes dish-arrive { from { opacity:.1; transform:scale(.96) } }
 }
+
+.rehearsal-lens {
+  position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:linear-gradient(115deg,#26190988,#120f0bbb),url(../sg-satay.jpg) center/cover;
+}
+.rehearsal-lens img {
+  width:78%; height:72%; object-fit:contain; transform:rotate(-4deg);
+  filter:drop-shadow(3px 10px 12px #0009);
+}
+.rehearsal-lens small { margin-top:16px; font-weight:600; background:#111b; padding:6px 12px; border-radius:24px }
+@media (prefers-reduced-motion:no-preference) {
+  .rehearsal-lens img { animation:lens-settle 1s ease-out both }
+}
+@keyframes lens-settle { from { transform:scale(1.08) rotate(-8deg); filter:blur(4px) } }
+.rehearsal-album { position:absolute; inset:0; background:var(--paper); padding:12px; display:grid; grid-template-columns:1fr 1fr; gap:10px; align-content:start; overflow:auto }
+.rehearsal-album button { padding:0 0 12px; font-size:.9rem }
+.rehearsal-album img { width:100%; border-radius:12px; display:block; margin-bottom:8px }
+.rehearsal-photos { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin:12px 0 }
+.rehearsal-photos button { padding:0; aspect-ratio:1; overflow:hidden }
+.rehearsal-photos img { display:block; width:100%; height:100%; object-fit:cover }
