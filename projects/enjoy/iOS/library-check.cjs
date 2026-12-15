@@ -76,7 +76,7 @@ const recording = !!process.env.ENJOY_RECORD
         await p.locator('.ai-meal').waitFor()
         return p.locator('.ai-meal > div span').allTextContents()
       }
-      const initial = await ask('南岸小馆两个人预算60元帮我点菜')
+      const initial = await ask('南岸小馆滨海湾两个人预算60元帮我点菜')
       const revised = await ask('换一道')
       assert.equal(initial.length,2)
       assert.equal(initial[0],revised[0])

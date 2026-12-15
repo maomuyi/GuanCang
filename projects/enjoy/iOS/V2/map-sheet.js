@@ -1,7 +1,7 @@
 // One vertical scroll surface handles both the three stops and the long list.
 // The oversized last snap area lets WebKit keep the user's scrolling momentum.
 const mapSheet = (() => {
-  let track, page, stops, frame, lastTop, lastControls
+  let track, page, stops, frame, lastTop, lastControls, measuredHeight
   const tabs = document.getElementById('tabs')
   function view({ list, results, search, nearby, notices, resumeMeal }) {
     const cards = current().sheetStop === 0 && list.length > 0
@@ -36,6 +36,12 @@ const mapSheet = (() => {
     const map = track?.parentElement?.querySelector('.map-base .rehearsal-map')
     if (!map) return
     const group = map.querySelector('.rehearsal-pins')
+    if (track.closest('.journal-map')) {
+      // Keep the demo pins within the visible map as the drawer moves.
+      group.style.bottom = Math.max(0,map.clientHeight - sheetTop) + 'px'
+      group.hidden = sheetTop - controlsBottom < 120
+      return
+    }
     const top = group.offsetTop
     const pin = group.querySelector('[aria-pressed=true]')
     const center = pin ? top + pin.offsetTop : 0
@@ -49,6 +55,8 @@ const mapSheet = (() => {
   }
   function update() {
     if (!track?.isConnected || current() !== page) return
+    // Resize can deliver a scroll event before ResizeObserver recalculates the stops.
+    if (track.clientHeight !== measuredHeight) return measure()
     const layer = track.parentElement
     const { sheetTop, controlsBottom } = geometry()
     if (rehearsal) framePin({sheetTop,controlsBottom})
@@ -72,7 +80,11 @@ const mapSheet = (() => {
     }
     page.sheetScroll = Math.max(0, y - stops[2])
     const grip = track.querySelector('.sheet-grip')
-    grip.setAttribute('aria-label', page.sheetStop === 2
+    if (layer.classList.contains('journal-map')) {
+      layer.classList.toggle('journal-full', page.sheetStop === 2)
+      grip.setAttribute('aria-label', page.sheetStop === 2
+        ? t('收起清单','Collapse list') : t('展开清单','Expand list'))
+    } else grip.setAttribute('aria-label', page.sheetStop === 2
       ? t('收起餐厅列表','Collapse restaurants')
       : t('展开餐厅列表','Expand restaurants'))
     if (sheetTop === lastTop && controlsBottom === lastControls) return
@@ -89,7 +101,14 @@ const mapSheet = (() => {
   function measure() {
     if (!track?.isConnected) return
     document.documentElement.style.setProperty('--explore-tabs', tabs.offsetHeight + 'px')
+    const toolbar = track.parentElement.querySelector('.map-toolbar')
+    document.documentElement.style.setProperty('--fallback-height', (toolbar.offsetHeight + 68) + 'px')
+    measuredHeight = track.clientHeight
     const [peek, half, sheet] = track.children
+    if (track.closest('.journal-map')) {
+      const height = Math.min(track.clientHeight * .48, sheet.querySelector('.sheet-heading').offsetHeight)
+      track.style.setProperty('--peek-height', height + 'px')
+    }
     stops = [0, half.offsetTop - peek.offsetTop, sheet.offsetTop - peek.offsetTop]
     // The middle stop is the home entry. Zero is an intentional pull-down.
     track.scrollTop = stops[page.sheetStop ?? 1] + (page.sheetScroll || 0)
@@ -168,8 +187,9 @@ const mapSheet = (() => {
       track.addEventListener('scroll', schedule, {passive:true})
       observer.observe(tabs)
       observer.observe(track)
+      observer.observe(track.parentElement.querySelector('.map-toolbar'))
       measure()
-    } else if (track) update()
+    } else if (track) measure()
     if (track) restoreDeck()
   }
   function snap(level) {

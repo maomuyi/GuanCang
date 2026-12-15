@@ -19,6 +19,13 @@ function toggleCompare(id) {
   else return toast(t('最多比较三道，先取消一道', 'Remove one to compare up to three'))
   render()
 }
+function menuRequestForComparison(d) {
+  const criteria=current().p.criteria
+  if (!criteria?.mild && !criteria?.restriction) return null
+  const context={store:d.store,items:[]}
+  applyMealRequest(context,criteria)
+  return context
+}
 function showComparison(matches) {
   const p = current().p
   p.chosen ??= matches.slice(0, 3).map((d) => d.id)
@@ -33,7 +40,7 @@ function showComparison(matches) {
     switch (key) {
       case 'photo':
         return img
-          ? pic(img.src, 'comparePhoto')
+          ? pic(img.src, 'comparePhoto')+'<small>'+esc(img.label)+'</small>'
           : t('暂无图片', 'No image')
       case 'place':
         return btn(esc(name(v)), jump('D01', { store: v.id }), 'compareLink')
@@ -47,6 +54,7 @@ function showComparison(matches) {
           partial: t('部分收录', 'Partial menu'),
           old: t('价格待复核', 'Check price'),
         }[v.coverage]
+      case 'serving': return esc(servingNote(d))
       case 'about':
         return esc(t(d.ingredients, d.ingredientsEn) || t('待确认', 'Unknown'))
       case 'preference': {
@@ -58,16 +66,9 @@ function showComparison(matches) {
               : s.favDishes.includes(d.id)
                 ? t('已收藏', 'Saved')
                 : t('暂无偏好记录', 'No preference recorded'))
-        const avoid = String(s.profile.avoid || '')
-          .split(/[，、,;；\s]+/)
-          .filter(Boolean)
-        if (!avoid.length) return preference
-        const matched = avoid.some((word) =>
-          [d.name, d.en, d.ingredients, d.ingredientsEn]
-            .join(' ')
-            .toLowerCase()
-            .includes(word.toLowerCase()),
-        )
+        const context=menuRequestForComparison(d)
+        if (!hasLimits(context)) return preference
+        const matched=dishConflict(context,d)
         return (
           preference +
           '<small class="caution">' +
@@ -97,6 +98,7 @@ function showComparison(matches) {
     ['distance', t('距离与营业', 'Distance & hours')],
     ['menu', t('菜单状态', 'Menu status')],
     ['preference', t('我的偏好', 'My preferences')],
+    ['serving',t('上桌与份量','Serving & size')],
     ['about', t('做法与食材', 'Preparation & ingredients')],
     ['photo', t('图片', 'Photo')],
     ['energy', t('热量估算', 'Estimated energy')],
@@ -124,7 +126,7 @@ function showComparison(matches) {
     .join('')
   return (
     title(t('对比菜品', 'Compare dishes')) +
-    '<div class="compare-heading">' + (shared ? pic(first.src, 'comparePhoto') : '') +
+    '<div class="compare-heading">' + (shared ? '<span>'+pic(first.src,'comparePhoto')+'<small>'+esc(first.label)+'</small></span>' : '') +
     (sameName ? '<h2>' + esc(name(selected[0])) + '</h2>' : '') + '</div>' +
     '<p class="compare-hint">' + (matches.length>3?t('最多选三道。','Choose up to three. '):'') +
     t('价格按各店规格展示，忌口请向店员确认。','Prices reflect each serving. Confirm dietary needs with staff.') + '</p>' +

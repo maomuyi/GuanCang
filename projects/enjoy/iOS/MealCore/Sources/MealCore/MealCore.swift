@@ -103,11 +103,18 @@ enum MealCore {
       perPerson: perPerson, converted: converted)
   }
 
-  struct Block: Decodable {
+  struct Block: Decodable, Sendable {
     let text: String
     let x, y, height: Double
+    var confidence: Double? = nil
   }
-  static func lines(_ blocks: [Block]) -> String {
+  struct Reading: Sendable {
+    let text: String
+    let confidence: Double?
+  }
+
+  // A clear dish name must not mask an uncertain price in the same row.
+  static func readings(_ blocks: [Block]) -> [Reading] {
     var rows = [(y: Double, parts: [Block])]()
     for block in blocks.sorted(by: { $0.y > $1.y }) {
       let tolerance = max(0.004, block.height * 0.55)
@@ -117,8 +124,15 @@ enum MealCore {
         rows.append((block.y, [block]))
       }
     }
-    return rows.map { $0.parts.sorted { $0.x < $1.x }.map(\.text).joined(separator: " ") }.joined(
-      separator: "\n")
+    return rows.map { row in
+      let values = row.parts.compactMap(\.confidence).filter { (0...1).contains($0) }
+      return Reading(
+        text: row.parts.sorted { $0.x < $1.x }.map(\.text).joined(separator: " "),
+        confidence: values.count == row.parts.count ? values.min() : nil)
+    }
+  }
+  static func lines(_ blocks: [Block]) -> String {
+    readings(blocks).map(\.text).joined(separator: "\n")
   }
 
   struct Candidate: Decodable {

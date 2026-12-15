@@ -10,21 +10,43 @@ const controls = (opts, value, code) =>
 // Earlier versions saved the specialty as the cuisine. Restore its parent.
 const oldCuisine = sampleStores.find(v => v.specialties.includes(s.filter.cat))
 if (oldCuisine) s.filter.cat = oldCuisine.category
+const areaName = area => area.split(' · ')[s.lang==='en'?1:0] || area
+const districtOptions = () => [...new Set(cityStores().map(a=>a.area))].map(x=>[x,areaName(x)])
+function chooseDistrict() {
+  choose(t('选择街区','Choose a district'),[['',t('全部街区','All districts')],...districtOptions()]
+    .map(([area,label])=>[label,()=>filterSet('district',area)]))
+}
 const catName = (a) => t(a.category, a.categoryEn || a.category)
 const searchBar = (q = '') =>
-  `<form class="searchbox" onsubmit="event.preventDefault();searchNow(this.elements.q.value)"><button class="plain submitSearch" aria-label="${t('提交搜索', 'Submit search')}">${icon('search')}</button><input type="search" name="q" oninput="current().p.searchText=this.value" aria-label="${t('搜索', 'Search')}" placeholder="${t('搜餐厅、菜品或需求', 'Places, dishes or requests')}" value="${esc(current().p.searchText ?? q)}"><button type="button" class="plain scan-entry" onclick="go('X03')">${icon('camera')}${t('拍菜单', 'Scan menu')}</button></form>`
+  `<form class="searchbox" onsubmit="event.preventDefault();searchNow(this.elements.q.value)"><button class="plain submitSearch" aria-label="${t('提交搜索', 'Submit search')}">${icon('search')}</button><input type="search" name="q" oninput="current().p.searchText=this.value" aria-label="${t('搜索', 'Search')}" placeholder="${t('店名、街区、菜名或地图链接', 'Place, dish or link')}" value="${esc(current().p.searchText ?? q)}"><button type="button" class="plain scan-entry" onclick="go('X03')">${icon('camera')}<span>${t('拍菜单', 'Scan menu')}</span></button></form>`
 function searchNow(q) {
   q = q.trim()
+  // Resolve an explicit venue before applying general discovery filters. Never open a pasted URL.
+  const link = /https?:\/\//i.test(q)
+  const request = parseRequest(link ? q.replace(/https?:\/\/\S+/ig, ' ') : q)
+  const match = agentTools.resolve(link ? q : request.words, false)
+  const specific = match.venue
+  const direct = specific && !match.ambiguous && (link ||
+    [specific.name, specific.en, specific.address, ...[specific.name,specific.en].map(label => label?.split(' · ')[0])]
+      .some(label => label && agentTools.normalize(label) === match.query) ||
+    match.brands.some(v => v.id === specific.id && [v.address, ...(v.area || '').split(' · ')]
+      .some(label => label && match.query.includes(agentTools.normalize(label)))))
+  if (direct && !s.offline) {
+    current().p.searchText = q
+    return go('D01', {store:specific.id, criteria:request})
+  }
   delete current().p.searchText
+  const branches = match.ambiguous ? match.brands.map(v => v.id) : null
+  const params = { q, criteria:request, branches, linkError:link && !specific && !branches }
+  if (link && (branches || specific)) request.words = (specific || match.brands[0]).name.split(' · ')[0]
   if (current().id === 'H04') {
     delete current().p.editedCriteria
-    delete current().p.criteria
     delete current().p.chosen
     delete current().p.compare
     delete current().p.anchor
-    current().p.q = q
+    Object.assign(current().p,params)
     render(0)
-  } else go('H04', { q })
+  } else go('H04', params)
 }
 const reasons = new Map()
 function discoveryReason(a) {
@@ -32,20 +54,23 @@ function discoveryReason(a) {
   return reasons.get(a.id)
 }
 function computeReason(a) {
-  const local = sampleDishes.filter((d) => d.store === a.id)
+  const local = sampleDishes.filter(d => d.store===a.id && !d.soldOut &&
+    agentTools.memory.preference(d)>=0 && journal.affinity(d)>=0 && !dishConflict(null,d))
   const liked = !hasLimits(null) && local.find(d => menuPickReason(d) && !dishConflict(null,d) && journal.affinity(d) > 0)
   if ((journal.placeAffinity?.(a) || 0) < 0)
     return { rank: -3, text: t('你上次不太喜欢这家店', 'You marked this place as disliked') }
   if (liked) return { rank: 4, dish: liked, text: menuPickReason(liked) }
   if ((journal.placeAffinity?.(a) || 0) > 0)
     return { rank: 3, text: journal.placeAffinity(a) === 1 ? t('你来过不止一次', 'Visited more than once') : t('你喜欢过这家店', 'A place you enjoyed') }
+  const vote = !hasLimits(null) && local.find(d => agentTools.memory.preference(d)>0)
+  if (vote) return {rank:2,dish:vote,text:t('口味测试中喜欢过','Liked in your taste quiz')}
   const saved = local.find(d => s.favDishes.includes(d.id) && menuPickReason(d))
   if (saved && !hasLimits(null)) return { rank: 2, dish: saved, text: t('已收藏到「想吃」', 'Saved to Want to try') }
-  if (s.favStores.includes(a.id)) return { rank: 1, text: '' }
+  if (s.favStores.includes(a.id)) return { rank: 1, text: t('已加入想吃','On your saved list') }
   const terms = String(s.profile.taste || '')
     .toLowerCase()
     .split(/[,，、\s]+/)
-    .filter((x) => x.length > 1)
+    .filter(x => x.length>1 && !/^(不|避免|讨厌|avoid|dislike)/i.test(x))
   const hit = terms.find((x) =>
     [a.category, a.categoryEn, ...a.specialties, ...local.flatMap((d) => [d.name, d.en, d.ingredients, d.ingredientsEn])]
       .join(' ')
@@ -58,69 +83,82 @@ function computeReason(a) {
 }
 function conversion(value, from = 'SGD', unit = '') {
   if (value == null || !s.currency || s.currency === from) return ''
-  const fx = window.reviewRate?.(from, s.currency)
+  const fx = enjoyRates.get(from, s.currency)
   return fx
     ? '<small>≈ ' +
         esc(money(value * fx.rate, s.currency) + unit) +
         ' · ' +
-        t('参考汇率 ', 'Reference rate ') +
+        (fx.cached ? t('缓存 ', 'Cached ') : t('参考汇率 ', 'Reference rate ')) +
         esc(fx.date) +
         '</small>'
     : ''
 }
+// The same menu evidence explains a choice in the list and in the assistant.
+// Personal reasons must stay out of a guest's results and never imply dietary suitability.
+function venueAdvice(a, request = {}, guest = false) {
+  const scene = requestScene(request)
+  const limited = request.restriction || request.mild || (!guest && hasLimits(null))
+  const reason = limited || guest ? {} : discoveryReason(a)
+  const available = sampleDishes.filter(d => d.store===a.id && !d.soldOut)
+  const eligible = limited ? [] : available.filter(d => guest ||
+    (agentTools.memory.preference(d)>=0 && journal.affinity(d)>=0 && !dishConflict(null,d)))
+  const main = eligible.find(d => d.signature && ['主食','汤品'].includes(d.category))
+  const shared = eligible.find(d => d.category==='小食' || d.category==='海鲜')
+  const needsCompany = scene==='group' || scene==='date'
+  const selected = reason.dish || (needsCompany ? shared : scene==='solo' && main) ||
+    eligible.find(d => d.img===a.img) || eligible[0]
+  const budget = request.amount ? enjoyRates.budgetValue(request,a.currency)/(request.per?1:requestGuests(request)) : s.filter.max
+  const choices = available.length
+  const categoryCount = new Set(available.map(d=>d.category)).size
+  let why = reason.text
+  if (!why && limited && choices) why=t('需逐道核对配料','Check ingredients with staff')
+  if (!why && a.coverage==='old') why=t('菜单较早，先核价','Check older prices')
+  if (!why && selected?.kind==='weight') why=t('称重计价，先问重量','Check weight before ordering')
+  if (!why && needsCompany && shared) {
+    const size = shared.serving?.[2] && t(shared.serving[2],shared.serving[3])
+    why = size ? t(size+'，可分食',size+' to share') : t('可分食','Good for sharing')
+  }
+  if (!why && scene==='solo' && main) why=t('可单点','Available à la carte')
+  if (!why && budget && a.avg<=budget) why=t('人均在预算内','Average fits your budget')
+  if (!why && !choices) why=t('到店可拍菜单','Scan the menu when you arrive')
+  if (!why && selected?.serving?.[2]) why=t(selected.serving[2],selected.serving[3])
+  if (!why && selected?.serving) why=t(...selected.serving)
+  if (!why && choices) why=t('收录 '+choices+' 道菜',choices+' dishes on file')
+  return {selected,why,rank:reason.rank||0,sceneScore:scene==='solo' ? (main?2:0) :
+    needsCompany ? (shared?2:0)+(scene==='group'?Math.min(categoryCount,4)/4:0) : 0}
+}
+// The review catalogue has a single home currency. Show its rate date once for the list.
+function venueBasis() {
+  const fx = enjoyRates.get('SGD',s.currency)
+  return '<small class="venue-basis">'+t('本地样本，营业状态待确认','Sample listings · Check hours')+
+    (fx ? ' · '+(fx.cached ? t('缓存汇率 ','Cached rate ') : t('参考汇率 ','Rate '))+esc(fx.date) : '')+'</small>'
+}
 function venue(a) {
-  const reason = discoveryReason(a)
-  const eligible = sampleDishes.filter(x=>x.store===a.id && !x.soldOut &&
-    journal.affinity(x)>=0 && !dishConflict(null,x))
-  const d = reason.dish || eligible.find(x=>x.img===a.img) || eligible[0]
-  const saved = s.favStores.includes(a.id),
-    open = jump('D01', { store: a.id })
-  const status = {
-    complete: t('完整菜单', 'Full menu'),
-    partial: t('部分菜单', 'Partial menu'),
-    old: t('菜单待复核', 'Check menu date'),
-    none: t('暂无菜单', 'No menu'),
-  }[a.coverage]
-  const info =
-    '<strong>' +
-    esc(name(a)) +
-    '</strong><small><b class="score">★ ' +
-    a.rating +
-    '</b>　' +
-    esc(catName(a)) +
-    ' · ' +
-    averagePrice(a) +
-    '</small>' +
-    conversion(a.avg, a.currency) +
-    '<small>' +
-    (a.open ? t('营业中', 'Open') : t('休息中', 'Closed')) +
-    ' · ' +
-    (locatedCity === s.city ? a.distance + ' km · ' : '') +
-    esc(a.area.split(' · ')[s.lang === 'en' ? 1 : 0]) +
-    '</small><span class="coverage">' +
-    status +
-    '</span>' +
-    (reason.text && !reason.dish ? '<small class="why">' + esc(reason.text) + '</small>' : '')
-  return (
-    '<article class="venue" data-motion-key="venue-' +
-    a.id +
-    '">' +
-    '<button class="photoBtn" aria-label="' + esc(name(a)) + '" onclick="' + esc(open) + '">' + pic(d ? menuPhoto(d)?.src || a.img : a.img, 'foodshot') + '</button>' +
-    '<div>' +
-    btn(info, open, 'detailBtn') +
-    ib(
-      'heart',
-      saved ? t('取消收藏', 'Unsave') : t('收藏', 'Save'),
-      "favorite('store'," + arg(a.id) + ')',
-      'saveBtn ' + (saved ? 'saved' : ''),
-    ) +
-    '<div class="dishline">' +
-    (reason.dish ? '<small class="why">' + esc(reason.text) + '</small>' : '') +
-    (d
-      ? btn(esc(name(d)) + ' · ' + displayPrice(d), jump('D03', { store: a.id, dish: d.id }), 'dishJump')
-      : btn(t('拍摄现场菜单', 'Scan the menu'), jump('X03', { store: a.id }), 'dishJump')) +
-    '</div></div></article>'
-  )
+  const request = current().id === 'H04' ? current().p.criteria : null
+  const {selected:d,why} = venueAdvice(a,request || {})
+  const saved = s.favStores.includes(a.id)
+  const open = jump('D01',request ? {store:a.id,criteria:request} : {store:a.id})
+  const distance = locatedCity===s.city ? a.distance+' km' :
+    t('距市中心 ', 'From centre ')+a.distance+' km'
+  const hours = request?.when ? a.hours : a.open ? t('营业中','Open') : t('休息中','Closed')
+  const fx = enjoyRates.get(a.currency,s.currency)
+  const converted = fx && a.avg != null ? ' ≈ '+esc(money(a.avg*fx.rate,s.currency,true)) : ''
+  const info = '<strong>'+esc(name(a))+'</strong>'+
+    '<small class="venue-price">'+esc(catName(a))+' · '+averagePrice(a)+converted+
+    (s.filter.sort==='rating' ? ' · <b class="score">★ '+a.rating+'</b>' : '')+'</small>'+
+    '<small class="venue-location">'+esc([areaName(a.area),distance,hours].join(' · '))+'</small>'
+  const photo = menuPhoto(d) || menuPhoto(a)
+  const hasMenu = a.coverage!=='none'
+  const action = d ? jump('D03',{store:a.id,dish:d.id}) : hasMenu ? open : jump('X03',{store:a.id})
+  const dishLabel = d ? name(d) : hasMenu ? t('查看菜单','View menu') : t('拍菜单','Scan menu')
+  const detail = !hasMenu && !d ? t('暂无菜单','No menu') : why
+  return '<article class="venue" data-motion-key="venue-'+a.id+'">'+
+    '<button class="photoBtn" aria-label="'+esc(name(a))+'" onclick="'+esc(open)+'">'+
+    pic(photo?.src,'foodshot')+(photo ? '<span class="origin">'+esc(photo.label)+'</span>' : '')+
+    '</button><div>'+btn(info,open,'detailBtn')+
+    ib('heart',saved?t('取消收藏','Unsave'):t('收藏','Save'),"favorite('store',"+arg(a.id)+')','saveBtn '+(saved?'saved':''))+
+    btn('<span>'+esc(dishLabel)+'</span>'+(detail ? '<span class="why"> · '+esc(detail)+'</span>' : ''),
+      action,'dishJump')+'</div></article>'
 }
 function dishRow(d) {
   const photo =
@@ -155,6 +193,7 @@ function filterChips() {
   const category = sampleStores.find(v => v.category === f.cat)
   return btn(icon('filter') + ' ' + t('筛选', 'Filters'), "go('H02')", 'chip') +
     btn(esc(cityName()) + ' ⌄', "go('H02')", 'chip') +
+    (f.district ? chip('district',areaName(f.district)+' ×') : '') +
     (category ? chip('cat', catName(category) + ' ×') : '') +
     (f.guests ? chip('guests', partyText(f.guests) + ' ×') : '') +
     (f.scene ? chip('scene', sceneNames()[f.scene] + ' ×') : '') +
@@ -167,8 +206,10 @@ function filterChips() {
 }
 function updateFilter(k, v) {
   s.selected = ''
+  if (k==='district') s.bounds=null
   if (k === 'guests' && ((v > 1 && s.filter.scene === 'solo') || (v === 1 && ['group','date'].includes(s.filter.scene)))) delete s.filter.scene
-  if (k === 'scene' && ((v === 'solo' && s.filter.guests > 1) || (v && v !== 'solo' && s.filter.guests === 1))) delete s.filter.guests
+  if (k === 'scene' && v === 'solo') s.filter.guests=1
+  if (k === 'scene' && v && v !== 'solo' && s.filter.guests===1) delete s.filter.guests
   s.filter[k] = v
 }
 function filterSet(k, v) {
@@ -188,17 +229,18 @@ function locallyAvailable(id) {
     s.meals.some((m) => m.store === id)
   )
 }
-function filtered(guests = s.filter.guests) {
+function filtered(guests = s.filter.guests, scene = s.filter.scene) {
   const f = s.filter
   const list = cityStores().filter(
     (a) =>
       (!s.offline || locallyAvailable(a.id)) &&
       (!f.saved || savedPlaceIDs().has(a.id)) &&
+      (!f.district || a.area===f.district) &&
       (!f.cat || a.category === f.cat) &&
       (!f.open || a.open) &&
       (!f.max || a.avg <= +f.max) &&
       (!f.km || a.distance <= +f.km) &&
-      fitsScene(a, f.scene) &&
+      fitsScene(a, scene) &&
       fitsScene(a, guests === 1 ? 'solo' : guests >= 3 ? 'group' : '') &&
       (!f.local || localPicks.includes(a.id)) &&
       (!f.match || discoveryReason(a).rank > 0),
@@ -209,7 +251,9 @@ function filtered(guests = s.filter.guests) {
       : f.sort
         ? a[f.sort] - b[f.sort]
         : Number(!!b.open) - Number(!!a.open) ||
-          discoveryReason(b).rank - discoveryReason(a).rank,
+          discoveryReason(b).rank - discoveryReason(a).rank ||
+          (scene ? venueAdvice(b,{scene}).sceneScore-venueAdvice(a,{scene}).sceneScore : 0) ||
+          (locatedCity===s.city ? a.distance-b.distance : 0),
   )
 }
 const cityCenters = {
@@ -247,11 +291,11 @@ function outsideMessage() {
   return esc(t(region+'暂无收录，正在浏览'+cityName(),'No listings in '+region+'. Showing '+cityName()+'.'))
 }
 function startDiscoveryLocation() {
-  // Prompt once on the first visible discovery screen. Foreground refreshes are silent.
+  // Refresh silently. Only a direct location action may request permission.
   const start = () => {
     if (document.hidden) return
     document.removeEventListener('visibilitychange',start)
-    if (discoveryMap()) locateCity(true,true)
+    if (discoveryMap()) locateCity(false,true)
     document.addEventListener('visibilitychange',()=>{
       if (document.hidden || locating) return
       if (resumeLocation || discoveryMap() || current().id==='H02') {
@@ -326,6 +370,7 @@ function changeCity(c, manual = true, redraw = true) {
     if (locationIssue !== 'denied') locationIssue = ''
   }
   s.manualCity = manual
+  if (c!==s.city || !manual) delete s.filter.district
   s.city = c
   s.bounds = null
   s.selected = ''
@@ -353,7 +398,7 @@ function showFilterSection(key) {
   pane.dataset.destination = key
   markFilterSection(pane, key)
   if (target.offsetTop !== pane.scrollTop && !motion.reduce.matches)
-    target.animate([{backgroundColor:'#ffab701c'}, {backgroundColor:'transparent'}],{duration:450})
+    target.animate([{backgroundColor:'#2447d032'}, {backgroundColor:'transparent'}],{duration:450})
 }
 function syncFilterRail(pane) {
   if (!pane.isConnected) return
@@ -419,6 +464,7 @@ pages.H02 = (p = {}) => {
     `<button class="plain filter-locate" onclick="${denied?'locationSettings()':'locateCity()'}" ${locating?'disabled':''}>
       ${icon('center')}${esc(locateLabel)}</button>` +
     (locationIssue==='outside' ? '<small>'+outsideMessage()+'</small>' : ''))
+  if (cityStores().length) group('district',t('街区','District'),[all,...districtOptions()])
   group('cat',t('菜系','Cuisine'),[all,...new Map(sampleStores.map(a => [a.category,catName(a)]))])
   for (const [key,label] of [['guests',t('人数','Guests')],['km',t('距离','Distance')],['max',t('人均上限','Per person')]]) {
     const range = filterRanges[key]
@@ -466,8 +512,9 @@ function mapPanel(list, select = 'selectPin', pinText = a => money(a.avg, a.curr
   if (rehearsal) return rehearsal.map(list,select,pinText)
   if (nativeMaps && !s.offline && !mapFallback) return nativePanel(list, select, pinText)
   return '<div class="map-unavailable">' + icon('map') +
-    '<p>' + t('地图暂时无法加载，仍可浏览门店。', 'Map unavailable. You can still browse places.') + '</p>' +
-    (mapFallback && !s.offline ? btn(t('重试', 'Retry'), 'mapFallback=false;resetNativeMap()', 'plain') : '') + '</div>'
+    '<p>' + t('地图暂不可用', 'Map unavailable') + '</p>' +
+    (mapFallback && !s.offline ? btn(t('重试', 'Retry'), 'mapFallback=false;resetNativeMap()', 'plain') :
+      discoveryMap() && cityStores().length ? btn(t('选择街区','Choose district'),'chooseDistrict()','plain') : '') + '</div>'
 }
 // Preview the closest card without sorting the list during a swipe.
 function previewPin(deck) {
@@ -571,12 +618,14 @@ pages.H01 = (p = {}) => {
   const search = `<div class="discovery-head">${searchBar()}<div class="rail">${filterChips()}</div></div>`
   const nearby = `<div class="between browse-title">
     <h1>${locatedCity === s.city ? t('附近餐厅', 'Nearby') : t('探索餐厅', 'Restaurants')} <small>${list.length}</small></h1>
-    ${btn(sortLabel + ' ⌄', 'chooseOrder()', 'plain sort-order')}${ib('bell', t('消息', 'Messages'), "go('H05')", s.messages.some(m=>!m.read) ? 'has-unread' : '')}
+    ${btn('<span>'+sortLabel+' ⌄</span>'+icon('filter'), 'chooseOrder()', 'plain sort-order')}${ib('bell', t('消息', 'Messages'), "go('H05')", s.messages.some(m=>!m.read) ? 'has-unread' : '')}
   </div>`
-  const notices =
+  const notices = (list.length && !s.offline ? venueBasis() : '') +
     (!s.manualCity && !locating && locationIssue==='outside' ?
       '<p class="muted">'+outsideMessage()+'</p>' : '') +
     ((s.filter.km || s.filter.sort === 'distance') && distanceNote() ? '<p class="muted">'+distanceNote()+'</p>' : '') +
+    (list.length>0 && list.length<3 && (s.filter.km || s.filter.district)
+      ? btn(t('扩大搜索范围','Widen search area'), "delete s.filter.district;filterSet('km',0)", 'chip widen-area') : '') +
     (s.bounds ? btn(t('清除地图范围', 'Clear map area'), 's.bounds=null;render()', 'chip') : '') +
     (s.offline ? '<p class="kicker">' + t('已保存在本机 · 营业状态和价格可能变化', 'Saved on device · Hours and prices may change') + '</p>' : '')
   const resumeMeal = homeMeals()
@@ -585,7 +634,39 @@ pages.H01 = (p = {}) => {
 pages.H03 = pages.H01
 // Parse only supported criteria. Unrecognised food terms remain visible and editable.
 function parseRequest(raw) {
-  const q = raw.toLowerCase().normalize('NFKC')
+  const input = raw.normalize('NFKC').replace(/我们俩|我俩/g,'2人')
+  const when = input.match(/(?:明晚|今晚|早上|中午|晚上|下午)?(?:[一二三四五六七八九十]{1,2}点半?|\d{1,2}(?:点半?|:\d\d(?:\s*(?:am|pm))?|\s*(?:am|pm)))/i)?.[0] || ''
+  const quiet = /安静|聊天|quiet/i.test(input)
+  const economy = /不要太贵|不太贵|便宜点|实惠|affordable|inexpensive/i.test(input)
+  const text = scanMoney.spoken(input.replace(when,' '))
+  const party = text.match(/(\d+)\s*(?:个?大人?|成人|adults?)\s*[,，和加+]?\s*(\d+)\s*(?:个?小孩?|儿童|kids?|children|child)/i)
+  let terms = party ? text.replace(party[0], (+party[1] + +party[2]) + '人') : text
+  const price = scanMoney.budget(terms)
+  if (price) terms = terms.replace(price.raw,' '+price.value+' SGD ')
+  const request = parseCriteria(terms)
+  if (price) request.amountCurrency = price.currency
+  if (party) Object.assign(request,{explicitCount:true,count:+party[1] + +party[2],children:+party[2]})
+  request.when = when
+  request.quiet = quiet
+  request.economy = economy
+  request.words = request.words
+    .replace(/今晚|晚上|今天|明天|想要|希望|不要太贵|不太贵|便宜点|实惠|要安静|安静|改成|改为|换成|切换到|改吃|换吃|只看|再看|换个口味|能聊天|聊聊天|找家|找个|找店|去哪吃|吃什么|^[要想]|[，、！]|\b(?:quiet|tonight|affordable|inexpensive|at)\b/gi,' ').trim()
+  return request
+}
+
+function parseCriteria(raw) {
+  const limits = []
+  // Separate quantities first so a restriction cannot swallow a neighbouring budget.
+  const q = raw.toLowerCase()
+    .replace(/\btotal\s+budget\b/g,'budget')
+    .replace(/(\d+(?:\.\d+)?\s*(?:个?人(?!均)|位))(?=[^,\s])/g,'$1 ')
+    .replace(/(总预算|预算|人均|每人)(?=\s*\d)/g,' $1')
+    .replace(/不吃辣(?!椒)|不要辣(?!椒)|no spice\b/g,'不辣')
+    .replace(/有1位\s*(?=[^,\s]+过敏)/g,'')
+    .replace(/(?:我|有人)?(?:不能吃|不能碰|不吃|不要放|不加|忌食|忌口[:：]?)\s*[^,。!?\s]+|[^,。!?\s]+过敏|纯素(?:食)?|素食|清真|无麸质|\b(?:vegan|vegetarian|halal|kosher|gluten[- ]free|(?:avoid|allergic to|no)\s+[a-z]+(?: nuts)?)\b/g, value => {
+      limits.push(value.trim())
+      return ' '
+    })
   const numberWord = {
     一: 1,
     两: 2,
@@ -615,7 +696,7 @@ function parseRequest(raw) {
       /(?:总预算|预算|人均|每人|总共|最多|budget|under|s?\$|sgd)\s*(?:不超过|在|为)?\s*(?:s?\$)?\s*(\d+(?:\.\d+)?)\s*(?:新币|新元|元|sgd|块)?|(\d+(?:\.\d+)?)\s*(?:新币|新元|元|sgd|块)/,
     )
   const count = numberWord[party?.[1]] || Number(party?.[1]) || 1
-  const amountValue = Number(amount?.[1] || amount?.[2] || 0)
+  let amountValue = Number(amount?.[1] || amount?.[2] || 0)
   const scene = /约会|date night/.test(q)
     ? 'date'
     : /聚餐|聚会|group/.test(q)
@@ -634,7 +715,14 @@ function parseRequest(raw) {
       ' ',
     )
     .trim()
+  // Only interpret a bare amount when it is the sole term left after a party size.
+  const inferred = !!party && !amount && !distance && /^\d{1,5}(?:\.\d{1,2})?$/.test(rest) && +rest > 0
+  if (inferred) {
+    amountValue = +rest
+    rest = ''
+  }
   return {
+    inferred, restriction:limits.join(' · '),
     words: rest,
     explicitCount: !!party || scene === 'solo',
     count,
@@ -650,7 +738,17 @@ function parseRequest(raw) {
 function changeRequest(k, v) {
   const r = current().p.criteria
   r[k] = v
-  if (k === 'count') r.explicitCount = true
+  if (k==='words') current().p.branches = null
+  if (k==='scene') {
+    if (v==='solo') Object.assign(r,{explicitCount:true,count:1,children:0})
+    else if (v && requestGuests(r)===1) Object.assign(r,{explicitCount:false,count:defaultGuests,children:0})
+  }
+  if (k==='count') {
+    if (r.children>v) r.children=v
+    r.explicitCount = true
+    if ((r.scene==='solo' && v!==1) || (r.scene!=='solo' && v===1)) r.scene=''
+  }
+  if (k === 'amount' || k === 'per') r.inferred = false
   current().p.editedCriteria = true
   delete current().p.searchText
   render(0)
@@ -658,7 +756,7 @@ function changeRequest(k, v) {
 }
 function editRequest(k, label) {
   const r = current().p.criteria
-  const numeric = k !== 'words',
+  const numeric = !['words','when'].includes(k),
     count = k === 'count'
   picker.innerHTML =
     '<form onsubmit="event.preventDefault();applyRequest(this)"><div class="between"><h2>' +
@@ -666,6 +764,10 @@ function editRequest(k, label) {
     '</h2>' +
     ib('close', t('关闭', 'Close'), 'picker.close()') +
     '</div>' +
+    (k==='amount' ? '<select name="budgetUnit" aria-label="'+t('预算币种','Budget currency')+'" required>'+
+      (r.amountCurrency==='?' ? '<option value="" selected disabled>'+t('请选择币种','Choose currency')+'</option>' : '')+
+      enjoyRates.codes.map(code=>'<option'+(code===(r.amountCurrency || 'SGD')?' selected':'')+'>'+code+'</option>').join('')+
+      '</select>' : '') +
     '<input class="request-input" name="criterion" aria-label="' +
     esc(label) +
     '" autofocus ' +
@@ -677,15 +779,15 @@ function editRequest(k, label) {
         '" step="' +
         (count ? 1 : 'any') +
         '" ' +
-        (count ? 'required' : '')
+        (count ? 'required max="100"' : '')
       : 'type="search"') +
     ' value="' +
-    esc(r[k] || '') +
+    esc(count ? requestGuests(r) : r[k] || '') +
     '">' +
     '<div class="between">' +
     (count
       ? ''
-      : '<button type="button" class="plain" onclick="this.form.elements.criterion.value=&quot;&quot;;this.form.requestSubmit()">' +
+      : '<button type="button" class="plain" onclick="this.form.elements.criterion.value=&quot;&quot;;applyRequest(this.form)">' +
         t('清除', 'Clear') +
         '</button>') +
     '<button class="primary">' +
@@ -698,8 +800,9 @@ function editRequest(k, label) {
 function applyRequest(form) {
   const k = form.dataset.key
   const value = form.elements.criterion.value.trim()
+  if (k==='amount') current().p.criteria.amountCurrency = +value ? form.elements.budgetUnit.value : undefined
   picker.close()
-  changeRequest(k, k === 'words' ? value : Number(value))
+  changeRequest(k, ['words','when'].includes(k) ? value : Number(value))
 }
 const sceneNames = () => ({
   date: t('约会', 'Date night'),
@@ -714,17 +817,21 @@ const fitsScene = (a, v) =>
     solo: ['song', 'stall', 'coconut', 'bay'],
   }[v]?.includes(a.id)
 const localPicks = ['bay', 'song', 'coconut', 'jumbo', 'stall', 'branch']
+function chooseSearchScene() {
+  choose(t('用餐场合','Occasion'), [['',t('不限','Any')],...Object.entries(sceneNames())]
+    .map(([id,label])=>[label,()=>changeRequest('scene',id)]))
+}
 function requestControls(r) {
   const edit = (k, label, value) =>
     btn(esc(value) + ' ' + icon('edit'), 'editRequest(' + arg(k) + ',' + arg(label) + ')', 'chip')
   const remove = (k, value) => btn(esc(value) + ' ×', "changeRequest('" + k + "',false)", 'chip')
   return (
     '<div class="chips request">' +
-    (r.explicitCount || r.amount ? edit('count', t('人数', 'Guests'), r.explicitCount ? r.count + t(' 人', ' guests') : t('人数', 'Guests')) : '') +
+    (r.explicitCount || r.amount ? edit('count', t('人数', 'Guests'), partyText(requestGuests(r))) : '') +
     (r.amount || r.explicitCount || current().p.editedCriteria ? edit(
       'amount',
-      t('预算（新币）', 'Budget in SGD'),
-      r.amount ? money(r.amount) : t('不限预算', 'Any budget'),
+      t('用餐预算', 'Meal budget'),
+      r.amount ? (r.amountCurrency==='?' ? r.amount+t(' · 选币种',' · Currency') : money(r.amount,r.amountCurrency)) : t('不限预算', 'Any budget'),
     ) : '') +
     (r.amount
       ? '<div class="seg basis">' +
@@ -745,32 +852,48 @@ function requestControls(r) {
         '</div>'
       : '') +
     (r.km ? edit('km', t('距离（公里）', 'Distance in km'), r.km + ' km') : '') +
+    (r.when ? edit('when', t('用餐时间','Meal time'), r.when) : '') +
     (r.words ? edit('words', t('关键词', 'Keywords'), r.words) : '') +
     (r.open ? remove('open', t('营业中', 'Open now')) : '') +
-    (r.scene ? remove('scene', sceneNames()[r.scene]) : '') +
+    (r.scene ? btn(sceneNames()[r.scene]+' ⌄', 'chooseSearchScene()', 'chip') : '') +
+    (r.quiet ? remove('quiet',t('安静','Quiet')) : '') +
+    (r.economy ? remove('economy',t('低价优先','Lower price first')) : '') +
     (r.local ? remove('local', t('当地特色', 'Local picks')) : '') +
+    (r.restriction ? remove('restriction', r.restriction + t(' · 待确认',' · verify')) : '') +
     (r.mild ? remove('mild', t('不辣 · 待确认', 'Mild · verify')) : '') +
     btn(t('更多筛选', 'Filters'), "go('H02')", 'chip') +
     '</div>'
   )
 }
 const hasDiscoveryFilters = () => !!s.bounds || Object.entries(s.filter).some(([key, v]) => key !== 'sort' && v)
+function requestGuests(r) {
+  if (r.explicitCount) return r.count
+  if (r.scene==='solo') return 1
+  if (r.scene && s.filter.guests===1) return defaultGuests
+  return s.filter.guests || defaultGuests
+}
+function requestScene(r) {
+  if (r.scene) return r.scene
+  if (r.explicitCount && r.count===1) return 'solo'
+  return r.explicitCount && s.filter.scene==='solo' ? '' : s.filter.scene
+}
 function searchMatches(r) {
-  const limit = r.amount / (r.per ? 1 : r.explicitCount ? r.count : s.filter.guests || r.count)
+  const local = enjoyRates.budgetValue(r)
+  if (local == null) return {limit:null,food:[],hits:[]}
+  const limit = local / (r.per ? 1 : requestGuests(r))
   const terms = r.words.toLowerCase().split(/\s+/).filter(Boolean)
   const match = (x) => terms.every((k) => x.toLowerCase().includes(k))
   const query = r.words.toLowerCase()
   const specialty = a => a.specialties.some(term => term.toLowerCase() === query)
   const specific = sampleStores.some(specialty)
-  const guests = r.explicitCount ? r.count : s.filter.guests
-  const candidates = filtered(guests).filter(
+  const guests = r.explicitCount || r.scene ? requestGuests(r) : s.filter.guests
+  const candidates = filtered(guests, requestScene(r)).filter(
     (a) =>
       (!specific || specialty(a)) &&
       inside(a, s.bounds) &&
       (!r.km || a.distance <= r.km) &&
       (!limit || a.avg <= limit) &&
       (!r.open || a.open) &&
-      fitsScene(a, r.scene) &&
       (!r.local || localPicks.includes(a.id)),
   )
   const food = sampleDishes.filter(
@@ -778,8 +901,9 @@ function searchMatches(r) {
   )
   const hits = candidates.filter(
     (a) =>
-      match([a.name, a.en, a.category, a.categoryEn, ...a.specialties].join(' ')) || food.some((d) => d.store === a.id),
+      match([a.name, a.en, a.area, a.address, a.category, a.categoryEn, ...a.specialties].join(' ')) || food.some((d) => d.store === a.id),
   )
+  if (r.economy) hits.sort((a,b)=>a.avg-b.avg)
   return { limit, food, hits }
 }
 pages.H04 = (p) => {
@@ -792,16 +916,17 @@ pages.H04 = (p) => {
   }
   const q = (p.q || '').trim(),
     base = title(t('搜索', 'Search')) + searchBar(p.editedCriteria ? '' : q)
-  if (s.offline)
+  if (s.offline && !cityStores().some(a => locallyAvailable(a.id)))
     return (
       base +
       empty(
         t(
-          '实时搜索需要联网。可在星图中查看收藏。',
-          'Search requires a connection. Saved items are available in Journal.',
+          '本机暂无可搜索的门店，可直接拍菜单。',
+          'No saved venues here. Scan a menu instead.',
         ),
       ) +
       line(t('查看想吃','View saved'), "root('S01',{shelf:'want'})") +
+      line(t('直接拍菜单','Scan menu'), "go('X03')", 'camera') +
       line(t('返回已有菜单', 'Continue a saved table'), "go('L01')")
     )
   if (!q)
@@ -816,20 +941,41 @@ pages.H04 = (p) => {
         .join('')
     )
   const r = (p.criteria ??= parseRequest(q))
+  if (p.linkError) return base +
+    empty(t('链接里没有可匹配的门店。请粘贴店名或地址。','No matching place in this link. Enter its name or address.')) +
+    line(t('输入店名','Enter place name'), "document.querySelector('.searchbox input').select()", 'search') +
+    line(t('直接拍菜单','Scan menu'), "go('X03')", 'camera')
   const { limit, food, hits } = searchMatches(r)
+  if (limit == null) return base + requestControls(r) + empty(enjoyRates.budgetWarning(r))
+  if (p.branches) {
+    const branches = p.branches.map(store).filter(v=>v && (!s.offline || locallyAvailable(v.id)))
+    return base + '<h2>'+t('选择分店','Choose a branch')+'</h2>' +
+      (s.offline ? '<p class="muted">'+t('仅搜索已保存的门店','Saved venues only')+'</p>' : '') +
+      branches.map(v => btn(icon('map')+'<span class="grow">'+
+        esc(v.area && !name(v).includes(areaName(v.area)) ? name(v)+' · '+areaName(v.area) : name(v))+'<small>'+
+        esc([v.address,venueDistance(v)].filter(Boolean).join(' · '))+'</small></span>'+icon('next'),
+        jump('D01',{store:v.id,criteria:r}),'line branch-choice')).join('') +
+      line(t('换个店名','Try another place'), "document.querySelector('.searchbox input').select()", 'search')
+  }
   if (p.compare) return showComparison(food)
   return (
     base +
-    (r.explicitCount || r.amount || r.km || r.open || r.scene || r.local || r.mild || p.editedCriteria
+    (s.offline ? '<p class="muted">'+t('仅搜索已保存的门店，营业状态和价格可能变化。','Saved venues only. Hours and prices may change.')+'</p>' : '') +
+    (r.explicitCount || r.amount || r.km || r.open || r.scene || r.local || r.mild || r.restriction || r.when || r.quiet || r.economy || p.editedCriteria
       ? requestControls(r) : '') +
+    (r.when || r.quiet ? '<p class="muted check-at-venue">'+esc([
+      r.when && t('请确认 '+r.when+' 是否营业','Check hours for '+r.when),
+      r.quiet && t('安静程度需向店家确认','Ask the restaurant about noise levels'),
+    ].filter(Boolean).join(' · '))+'</p>' : '') +
     (hasDiscoveryFilters()
       ? btn(t('清除首页筛选和范围 ×', 'Clear home filters and area ×'), 'clearDiscoveryFilters()', 'chip inherited-filters')
       : '') +
     ((r.km || s.filter.km || s.filter.sort === 'distance') && distanceNote() ? '<p class="muted">'+distanceNote()+'</p>' : '') +
-    (limit && !r.per && r.explicitCount
+    (limit && (!r.per || r.amountCurrency && r.amountCurrency!=='SGD')
       ? '<p class="muted">' + t('参考人均 ≤ ', 'Estimated per person ≤ ') + money(limit) + '</p>'
       : '') +
-    (r.mild || s.profile.avoid
+    (r.inferred ? '<p class="muted">'+t('暂按总预算估算，可切换为人均。','Assuming a total budget. Switch to per person if needed.')+'</p>' : '') +
+    (r.mild || r.restriction || s.profile.avoid
       ? '<p class="caution">' +
         t(
           '口味和忌口仍需逐道确认。以下结果只匹配可核对的找店条件。',
@@ -841,9 +987,11 @@ pages.H04 = (p) => {
       ? btn(t('对比菜品', 'Compare dishes'), jump('H04', { ...p, compare: true }), 'chip')
       : '') +
     (food.length ? '<h2>' + t('菜品', 'Dishes') + '</h2>' + food.map(dishRow).join('') : '') +
+    (hits.length < 3 && (s.bounds || s.filter.district || s.filter.km || r.km) ?
+      btn(t('扩大搜索范围','Widen search area'), 's.bounds=null;s.selected=null;delete s.filter.district;delete s.filter.km;changeRequest("km",0)', 'chip widen-area') : '') +
     (hits.length
-      ? '<h2>' + t('门店', 'Places') + ' · ' + hits.length + '</h2>' + hits.map(venue).join('')
-      : empty(t('没有符合条件的餐厅', 'No matches. Edit the criteria or scan a menu.')) +
+      ? '<h2>' + t('门店', 'Places') + ' · ' + hits.length + '</h2>' + (s.offline ? '' : venueBasis()) + hits.map(venue).join('')
+      : empty(s.offline ? t('已保存的门店中没有匹配结果','No matches in saved places') : t('没有符合条件的餐厅', 'No matches. Edit the criteria or scan a menu.')) +
         line(t('修改搜索内容', 'Edit search'), "document.querySelector('.searchbox input').select()", 'search') +
         line(t('直接拍菜单', 'Scan menu'), "go('X03')", 'camera'))
   )

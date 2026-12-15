@@ -29,6 +29,7 @@ import WebKit
 
 // Only the standard native map. No map ID, Street View, Places or Routes calls.
 @MainActor final class EnjoyGoogleMap: NSObject, @MainActor GMSMapViewDelegate {
+  private static let pinColor = UIColor(red: 36 / 255, green: 71 / 255, blue: 208 / 255, alpha: 1)
   static let configured: Bool = {
     guard let key = Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String,
           key.hasPrefix("AIza"), key.count == 39 else { return false }
@@ -37,6 +38,7 @@ import WebKit
   private weak var web: WKWebView?
   private var map: GMSMapView?
   private weak var canvas: ExploreCanvas?
+  private var photos: [String: UIImage] = [:]
   private var markers: [String: GMSMarker] = [:]
   private var session = ""
   private var moved = false
@@ -82,7 +84,7 @@ import WebKit
       }
       map.isMyLocationEnabled = true
       self.moved = false
-      self.locationButton.configuration?.baseForegroundColor = UIColor(red: 1, green: 0.67, blue: 0.44, alpha: 1)
+      self.locationButton.configuration?.baseForegroundColor = .white
       let camera = GMSCameraPosition.camera(withTarget: point, zoom: max(map.camera.zoom, 15))
       if UIAccessibility.isReduceMotionEnabled { map.camera = camera }
       else { map.animate(to: camera) }
@@ -101,6 +103,7 @@ import WebKit
     map?.delegate = nil
     map?.removeFromSuperview()
     map = nil
+    photos.removeAll()
     markers.removeAll()
     session = ""
     moved = false
@@ -173,11 +176,15 @@ import WebKit
     layoutSheet(message)
     laidOutZoom = nil
     map.clear()
+    photos.removeAll()
     markers.removeAll()
     for pin in pins {
       guard let key = pin["id"] as? String, let lat = pin["lat"] as? Double,
             let lng = pin["lng"] as? Double, let label = pin["label"] as? String else { continue }
       let marker = GMSMarker(position: CLLocationCoordinate2D(latitude: lat, longitude: lng))
+      if let asset = pin["photo"] as? String, asset.hasPrefix("sg-"), !asset.contains("/") {
+        photos[key] = UIImage(named: asset)
+      }
       marker.userData = key
       marker.title = pin["name"] as? String
       marker.snippet = label
@@ -246,22 +253,59 @@ import WebKit
     }
   }
 
+  private func photoPin(_ image: UIImage, marker: GMSMarker, active: Bool) -> UIImage {
+    let accent = Self.pinColor
+    let frame = CGRect(x: 25, y: 7, width: 50, height: 50)
+    return UIGraphicsImageRenderer(size: CGSize(width: 100, height: 78)).image { context in
+      (active ? accent : UIColor.white).setFill()
+      UIBezierPath(roundedRect: frame, cornerRadius: 15).fill()
+      context.cgContext.saveGState()
+      UIBezierPath(roundedRect: frame.insetBy(dx: 3, dy: 3), cornerRadius: 12).addClip()
+      let scale = 44 / min(image.size.width, image.size.height)
+      let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+      image.draw(in: CGRect(x: frame.midX - size.width / 2, y: frame.midY - size.height / 2,
+                            width: size.width, height: size.height))
+      context.cgContext.restoreGState()
+      let caption = UILabel(frame: CGRect(x: 0, y: 57, width: 100, height: 21))
+      caption.text = marker.title
+      caption.textColor = .white
+      caption.shadowColor = .black
+      caption.shadowOffset = CGSize(width: 0, height: 1)
+      caption.font = .systemFont(ofSize: 12, weight: .bold)
+      caption.textAlignment = .center
+      caption.drawText(in: caption.frame)
+      if let label = marker.snippet, label.hasPrefix("★ "), let count = Int(label.dropFirst(2)), count > 1 {
+        let badge = CGRect(x: 60, y: 0, width: 26, height: 20)
+        accent.setFill()
+        UIBezierPath(roundedRect: badge, cornerRadius: 10).fill()
+        caption.shadowColor = nil
+        caption.textColor = .white
+        caption.text = count > 99 ? "99+" : String(count)
+        caption.drawText(in: badge)
+      }
+    }
+  }
+
   private func select(_ key: String, recenter: Bool) {
     let old = focus
     focus = key
     for (id, marker) in markers where marker.icon == nil || id == old || id == key {
       let active = id == key
+      marker.zIndex = active ? 2 : 1
+      if let image = photos[id] {
+        marker.icon = photoPin(image, marker: marker, active: active)
+        continue
+      }
       let label = UILabel()
       label.text = marker.snippet
       label.font = .systemFont(ofSize: 14, weight: .semibold)
       label.textAlignment = .center
-      label.textColor = active ? .black : .white
-      label.backgroundColor = active ? UIColor(red: 1, green: 0.67, blue: 0.44, alpha: 1) : .darkGray
+      label.textColor = .white
+      label.backgroundColor = active ? Self.pinColor : .darkGray
       label.frame.size = CGSize(width: max(46, label.intrinsicContentSize.width + 20), height: 34)
       label.layer.cornerRadius = 17
       label.layer.masksToBounds = true
       marker.icon = UIGraphicsImageRenderer(size: label.bounds.size).image { label.layer.render(in: $0.cgContext) }
-      marker.zIndex = active ? 2 : 1
     }
     if recenter, old != key, let marker = markers[key], let map,
        !map.projection.contains(marker.position) {

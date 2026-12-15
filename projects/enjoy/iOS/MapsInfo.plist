@@ -2,11 +2,66 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>NSMicrophoneUsageDescription</key>
-  <string>用麦克风听取你的点菜、找店或用餐记录需求。</string>
-  <key>NSSpeechRecognitionUsageDescription</key>
-  <string>把你说的话转成文字，交给 ENJOY 助手处理。</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>开启一起点菜后，允许同一 Wi-Fi 下持有邀请的朋友加入这一桌并同步选菜。</string>
+	<key>ENJOYTableRelayURL</key>
+	<string>$(ENJOY_TABLE_RELAY_URL)</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>用麦克风听取你的点菜、找店或用餐记录需求。</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>把你说的话转成文字，交给 ENJOY 助手处理。</string>
 	<key>GMSApiKey</key>
 	<string>$(ENJOY_MAPS_IOS_KEY)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER).actions</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>enjoy-meal</string>
+			</array>
+		</dict>
+	</array>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>scan</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>拍菜单</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>viewfinder</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>find</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>找餐厅</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>magnifyingglass</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>log</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>记一顿</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>square.and.pencil</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>saved</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>想吃</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>heart</string>
+		</dict>
+	</array>
 </dict>
 </plist>

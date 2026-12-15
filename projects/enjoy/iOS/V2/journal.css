@@ -1,6 +1,6 @@
 /* Journal typography and controls. Leave the tab roots untouched. */
 #app :is(.jr[data-page=S02],.jr[data-page=P01],.jr:has(.taste-cover)) > .sticky,
-#app .review-dock { background:#101011f7; border-top:1px solid #ffffff0d; padding-top:12px }
+#app .review-dock { background:#151515f7; border-top:1px solid #ffffff0d; padding-top:12px }
 #app :is(.jr[data-page=S02],.jr[data-page=P01],.jr:has(.taste-cover)) > .sticky button,
 #app .review-dock button { min-height:50px; border-radius:26px; font-weight:650 }
 #app :is(.taste-cover,.visit-heading,.list-heading,.review-origin,.meal-when) :is(h2,b) {
@@ -14,17 +14,17 @@
 .taste-cover { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 10px }
 .taste-cover img { width:39%; max-width:160px; flex:none }
 .taste-cover .profile-privacy { margin:10px 0 0; font-size:.85rem }
-#app .jr:has(.taste-cover)>.jbox:has(textarea) { padding:16px 18px 10px; background:linear-gradient(122deg,#39291f,#211d1b); border:1px solid #ffb37930; border-radius:20px }
-#app .jr:has(.taste-cover)>.jbox:has(textarea) label { color:var(--action); font-size:.86rem }
+#app .jr:has(.taste-cover)>.jbox:has(textarea) { padding:16px 18px 10px; background:var(--paper); border:1px solid #6487ff30; border-radius:20px }
+#app .jr:has(.taste-cover)>.jbox:has(textarea) label { color:var(--ink); font-size:.86rem }
 #app .jr:has(.taste-cover)>.jbox textarea {
   padding:4px 0; background:none; color:var(--ink); border:0; font-size:1.19rem; font-weight:550;
   min-height:66px; outline:0; resize:none
 }
-#app .jr:has(.taste-cover)>.jbox:has(textarea:focus) { border-color:var(--action) }
+#app .jr:has(.taste-cover)>.jbox:has(textarea:focus) { border-color:var(--focus) }
 #app .jr[data-page=M03]>.jbox:has(.profile-limits) { padding:4px 0; background:none; margin-bottom:22px }
 #app .jr[data-page=M03] .profile-limits .jfield { padding:5px 0; font-size:1rem; border-bottom:1px solid var(--line) }
 #app .jr[data-page=M03] .profile-limits input { background:none; padding-inline:0; text-align:end; border:0; outline:none }
-#app .jr[data-page=M03] .profile-limits .jfield:focus-within { border-color:var(--action) }
+#app .jr[data-page=M03] .profile-limits .jfield:focus-within { border-color:var(--focus) }
 #app .jr:has(.taste-cover) ::placeholder { color:#a09a95; opacity:1 }
 #app .jr[data-page=M03] .profile-limits+.jcaption { font-size:.83rem; color:var(--muted); opacity:1; margin:14px 0 20px }
 #app .jr:has(.taste-cover)>.jbox .meal-extras { padding:2px 14px; background:var(--paper); border:0; border-radius:14px }
@@ -42,44 +42,115 @@
 #app .visit-heading h2 { font-size:2rem }
 .visit-meta,.visit-meta>span { display:flex; align-items:center; gap:6px }
 .visit-meta { flex-wrap:wrap; color:#c8c4bf; font-size:.9rem; gap:8px 16px; margin:7px 0 22px }
-.visit-meta svg { color:var(--action); width:17px; height:17px; flex:none }
+.visit-meta svg { color:var(--ink); width:17px; height:17px; flex:none }
 .visit-meta .visit-paid { margin-left:auto }
 .visit-meta .visit-paid b { color:var(--ink); font-size:1.07rem }
-#app .jr .meal-review { border-radius:16px; background:#ffaf731c; gap:12px; padding:12px 16px; font-weight:600 }
-#app .jr[data-page=S03] .jblock:has(.meal-item) { margin-top:28px }
-#app .jr[data-page=S03] .jblock:has(.meal-item)>:is(h3,.jcaption) { display:inline-block; margin:0 10px 0 0 }
-#app .jr[data-page=S03] .jblock .jbox:has(.meal-item) { background:none; padding:18px 0 4px; border-bottom:1px solid var(--line); border-radius:0; margin:0 }
-#app .jr[data-page=S03] .jblock .jbox .meal-item { color:var(--ink); font-size:1.08rem; gap:14px }
-#app .jr .meal-thumb { width:72px; height:72px; border-radius:15px; object-fit:cover }
-#app .jr .meal-feedback .jchoices { gap:10px; margin:12px 0 0 }
-#app .jr .meal-feedback .jchoices button { border:0; background:var(--paper); font-weight:550; color:#c7c4c1 }
-#app .jr .meal-feedback .jchoices button[aria-pressed=true] { background:#ffab7024; color:var(--action) }
-#app .jr .meal-feedback .meal-extras { border:none; padding:0; margin:0 }
-#app .jr .meal-feedback .meal-extras summary { font-size:.87rem }
+#app .jr .meal-review { border-radius:16px; background:#6487ff1c; gap:12px; padding:12px 16px; font-weight:600 }
+#app .jr[data-page=S03] .jblock:has(.meal-item)>:is(h3,.jcaption) { display:inline-block; margin:0 10px 10px 0 }
 
-/* Log editor */
-#app .jr[data-page=S02] .meal-when { display:grid; justify-items:start; border-bottom:0; gap:10px; padding:6px 0 0 }
-#app .jr[data-page=S02] .meal-when label { gap:12px; font-size:.9rem }
-#app .jr[data-page=S02] .meal-when input { padding:0 13px; min-height:44px; border-radius:22px; color:var(--action); background:#ffab7018 }
-#app .jr[data-page=S02] .jblock:has(.meal-pick) { margin-top:12px }
-#app .jr[data-page=S02] .jbox:has(.meal-pick) { padding:14px 15px 2px; background:#1c1b1b; border-radius:20px }
-#app .jr[data-page=S02] .meal-pick .jtick { gap:13px; font-size:1.07rem }
-.meal-pick label span { flex:1; min-width:0 }
-.meal-pick label small { display:block; margin-top:5px; font-weight:450 }
-#app .meal-pick .jtick input { appearance:none; margin:0; width:25px; height:25px; border-radius:50%; border:1.5px solid #918e8a }
-#app .meal-pick .jtick input:checked { border-color:var(--action); background:var(--action); display:grid; place-items:center }
-.meal-pick input:checked:after { content:''; width:11px; height:6px; border:solid var(--on-action); border-width:0 0 2px 2px; transform:translateY(-2px) rotate(-45deg) }
-#app .jr[data-page=S02] .meal-portion { border:0; padding:0 }
-#app .jr[data-page=S02] .meal-portion label { margin:10px 0 0; font-weight:450; color:#d0ccc6 }
-#app .jr[data-page=S02] .meal-portion input { width:5em; color:var(--ink); font-size:1.04rem; border-radius:22px }
-#app .jr[data-page=S02] .meal-pick~details summary { font-size:.88rem }
-#app .jr[data-page=S02] .jblock:has(.meal-pick)>.plain { padding-inline:10px; font-size:.85rem }
+/* A meal uses the same dish pictures and order while choosing and after saving. */
+#app .jr[data-page=S02] .meal-when { gap:8px; margin:4px 0 10px; padding:0; border:0 }
+#app .jr[data-page=S02] .meal-when b { flex:1 1 auto }
+#app .jr[data-page=S02] .meal-when .jfield { gap:7px; margin:0; white-space:nowrap; flex:none; font-size:.88rem; max-width:100% }
+#app .jr[data-page=S02] .meal-when input { width:9.2em; min-height:44px; border-radius:22px; padding:9px 10px; color:var(--ink); background:var(--paper) }
+.meal-selection .between { gap:6px; margin:4px 0 9px; min-height:42px; flex-wrap:wrap }
+.meal-selection h3 { margin:0; font-size:1.13rem }
+.meal-selection .plain { color:var(--focus); font-size:.92rem }
+.meal-selection .meal-count { margin-right:auto; color:var(--muted); font-size:.86rem }
+#app .jr[data-page=S02] .meal-selection { margin:0 0 4px }
+#app .jr[data-page=S02] > .jbox:has(.meal-paid) { margin-bottom:12px; padding-block:6px }
+#app .jr[data-page=S02] .meal-paid ~ details { margin:4px 0 }
+#app .jr[data-page=S02] .meal-paid ~ details summary { min-height:46px; padding:8px 0 }
+.meal-paid input::-webkit-inner-spin-button { appearance:none }
+#app .meal-selection > details { border:none; margin:4px 0 }
+#app .meal-selection > details summary { color:var(--muted); font-size:.91rem }
 
+.eaten-list { display:grid; gap:12px; grid-template-columns:minmax(0,1fr) }
+.eaten-list.gallery { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#app .jr .eaten-list .jbox {
+  display:flex; flex-direction:column; min-width:0; margin:0; padding:10px; background:var(--paper);
+  border-radius:18px; position:relative;
+}
+#app .jr .eaten-list .jbox:has(input:checked) { box-shadow:inset 0 0 0 2px #7197ff; background:#1d263c }
+#app .jr .eaten-list .jtick { align-items:center; min-height:58px; gap:10px; font-size:1rem }
+.meal-name { display:block; flex:1; min-width:0; line-height:1.33 }
+.meal-name b { font-weight:630 }
+#app .jr .meal-name small { display:block; font-size:.82rem; font-weight:450; margin-top:4px; color:var(--muted) }
+.meal-picture { display:block; position:relative; flex:none; width:80px; aspect-ratio:1; overflow:hidden; border-radius:12px }
+.meal-thumb { width:100%; height:100%; display:block; object-fit:cover }
+#app .jr .meal-picture small {
+  position:absolute; bottom:5px; left:5px; display:block; font-size:11px; line-height:1.4;
+  padding:2px 6px; border-radius:7px; background:#000a; color:white; font-weight:500;
+}
+#app .meal-pick .jtick input {
+  appearance:none; margin:0; width:26px; height:26px; border-radius:50%;
+  border:2px solid #ffffffe0; box-shadow:0 1px 4px #0004; background:#1117;
+}
+#app .meal-pick .jtick input:checked { border-color:white; background:var(--action); display:grid; place-items:center }
+.meal-pick input:checked:after { content:''; width:11px; height:6px; border:solid white; border-width:0 0 2px 2px; transform:translateY(-2px) rotate(-45deg) }
+#app .jr .eaten-list.gallery .jbox { padding:0 0 5px }
+#app .jr .gallery :is(.jtick,.meal-item) { position:relative; display:block; border-radius:18px; padding:0 }
+.gallery .meal-picture { width:100%; aspect-ratio:1.45; border-radius:17px 17px 0 0 }
+.meal-picture.no-picture { background:#312923 url(taste.svg) center / auto 72% no-repeat }
+.meal-picture.no-picture > * { visibility:hidden }
+.eaten-list:not(.gallery) .no-picture { display:none }
+.gallery .jbox:has(input:checked) .meal-picture { border:2px solid #7197ff; border-bottom:0 }
+.gallery .meal-name { padding:10px 12px 7px }
+.gallery .meal-item > .ic { display:none }
+.gallery .jtick input { position:absolute; right:9px; top:9px }
+#app .jr .gallery .jbox .meal-item { display:flex; flex-direction:column; align-items:stretch; gap:0 }
+.gallery .meal-pick,.gallery .jtick { flex:1 }
+.gallery .meal-pick { align-items:stretch }
+#app .jr .eaten-list .meal-portion,#app .jr .eaten-list .meal-feedback {
+  margin-top:auto; display:flex; align-items:center; flex-wrap:wrap; gap:0; padding:3px 6px; justify-content:flex-end
+}
+.meal-portion label { margin-right:auto; display:flex; gap:4px; align-items:center; color:var(--muted); font-size:.82rem }
+#app .jr[data-page=S02] .eaten-list .meal-portion input {
+  width:max(44px,2.8rem); max-width:none; min-height:44px; padding:1px; margin:0;
+  border-radius:12px; font-size:max(16px,.95rem); background:#ffffff0e; color:var(--ink); text-align:center;
+}
+.meal-portion input::-webkit-inner-spin-button { appearance:none }
+#app .jr .eaten-list .plain { min-height:44px; min-width:44px; padding:5px; color:var(--muted) }
+#app .jr .eaten-list .meal-heart { display:flex; align-items:center; gap:6px; justify-content:center; font-size:.84rem }
+#app .jr .eaten-list .meal-heart[aria-pressed=true] { color:#ff8f9a }
+.meal-heart[aria-pressed=true] .ic { fill:currentColor }
+.meal-heart .ic { width:20px; height:20px }
+.meal-feedback .meal-heart { margin-right:auto }
+.dish-memory { color:var(--ink); padding:0 12px 6px; white-space:pre-wrap }
+#app .jr .gallery .jfield { margin:6px 10px }
+#app .jr[data-page=S02] > .sticky:has(.finish-hint) { display:grid; grid-template-columns:1fr; gap:8px; padding-top:9px }
+#app .jr[data-page=S02] > .sticky:has(.finish-hint):has(.save-review) { grid-template-columns: minmax(0,2fr) minmax(0,3fr) }
+.finish-hint { grid-column:1/-1; text-align:center; font-size:.78rem; color:var(--muted) }
+.finish-hint .ic { margin-right:4px; height:14px; width:14px }
+.dish-feedback .jchoices button { flex:1 1 auto }
+.dish-feedback .photo-input { width:100%; background:var(--soft) }
+.dish-feedback h2 { font-size:1.15rem }
+.dish-feedback .jhero { display:block; margin-bottom:8px }
+#app .jr .meal-review { margin:14px 0 }
+.visit-next { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:16px 0 }
+#app .jr .visit-next button {
+  display:flex; flex-direction:column; align-items:center; gap:7px; min-height:58px; padding:7px 0;
+  font-size:.81rem; font-weight:500; color:var(--ink); background:none;
+}
+.visit-next .ic { color:var(--focus); width:23px; height:23px }
+@media (min-width:600px) {
+  .eaten-list.gallery { grid-template-columns:repeat(auto-fit, minmax(172px,1fr)) }
+}
+@media (max-width:365px) {
+  .eaten-list.gallery { gap:8px }
+  #app .jr .gallery .meal-portion { padding-inline:1px }
+  #app .jr .gallery .meal-portion label { gap:1px }
+  .visit-next { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media (max-width:336px) {
+  #app .jr[data-page=S02] .gallery .meal-portion input { width:44px }
+  .gallery .meal-portion label { font-size:0 }
+}
 /* Saved places */
 .list-heading { margin:14px 0 18px }
 .list-heading small { display:block; margin-top:6px; font-size:.95rem }
 #app .list-add { gap:14px; margin:16px 0 4px; padding-bottom:18px; border-bottom:1px solid var(--line) }
-#app .list-add button { border-radius:14px; display:flex; justify-content:center; align-items:center; gap:7px; color:var(--action); background:#ffab7018; min-height:48px }
+#app .list-add button { border-radius:14px; display:flex; justify-content:center; align-items:center; gap:7px; color:var(--ink); background:#6487ff18; min-height:48px }
 .list-add svg { width:18px }
 #app .saved-entry { position:relative; margin:0; background:none; border-radius:0; border-bottom:1px solid var(--line); padding:16px 0 }
 #app .saved-entry .wish-row .line { align-items:flex-start; padding:0; gap:14px; font-size:1.07rem }
@@ -89,7 +160,7 @@
 #app .saved-entry .line .grow { padding:3px 0 51px }
 #app .saved-entry .row button { font-size:.84rem; padding:5px; border-radius:12px }
 #app .saved-entry .row button:first-child { background:var(--paper); color:var(--ink) }
-#app .saved-entry .row .chip { background:none; color:var(--action); border:0 }
+#app .saved-entry .row .chip { background:none; color:var(--ink); border:0 }
 @media(max-width:369px) {
   #app .saved-entry .line img { width:70px; height:74px }
   #app .saved-entry .line .grow { padding-bottom:0 }
@@ -101,10 +172,10 @@
 #app .review-origin small { font-size:.9rem; margin-top:6px }
 #app .review-dishes { gap:12px; padding-bottom:12px }
 #app .review-dishes .review-choice { padding:6px 14px 6px 6px; gap:10px; background:var(--paper); border-radius:17px; color:var(--ink); font-size:.97rem }
-#app .review-dishes .review-choice[aria-pressed=true] { background:#ffab701a; color:var(--action) }
+#app .review-dishes .review-choice[aria-pressed=true] { background:#6487ff1a; color:var(--ink) }
 #app .review-choice img { border-radius:12px; width:46px; height:46px }
 .review-paper { margin:4px 0 14px; background:var(--paper); padding:16px; border-radius:22px; border:1px solid transparent }
-.review-paper:focus-within { border-color:#ffab7080 }
+.review-paper:focus-within { border-color:#6487ff80 }
 #app .compose-body .review-paper textarea { padding:0; border:none; font-size:1.15rem; min-height:94px; resize:none; line-height:1.62; margin:0; background:none }
 #app .review-paper .review-photos { margin:12px 0 0; gap:10px }
 #app .review-paper .review-photos img,#app .review-paper .photo-input { width:clamp(96px,29vw,135px); height:clamp(96px,29vw,135px); border-radius:15px }
@@ -115,7 +186,7 @@
 #app .compose-body .use-meal-photo { background:none; padding:0; margin:0 0 12px }
 #app .compose-body>.chips { padding-top:16px; border-top:1px solid var(--line); gap:12px }
 #app .compose-body>.chips button { flex:1; border:0; background:var(--paper); color:var(--muted); border-radius:15px; min-height:48px }
-#app .compose-body>.chips [aria-pressed=true] { background:#ffab7024; color:var(--action) }
+#app .compose-body>.chips [aria-pressed=true] { background:#6487ff24; color:var(--ink) }
 #app .compose-body>.chips [aria-pressed=true]:before { content:'✓'; margin-right:6px }
 #app .compose-body>.muted { font-size:.83rem; line-height:1.6 }
 
@@ -136,22 +207,6 @@
 .visit-cover:not(:has(img)) { background:url(taste.svg) right 16px center / 30% auto no-repeat; min-height:118px; align-items:center }
 .visit-cover:not(:has(img)) .visit-heading { max-width:65%; padding-block:18px }
 .visit-paid { font-variant-numeric:tabular-nums }
-#app .jr[data-page=S02] .meal-pick~details { border-top:1px solid var(--line); margin-top:8px }
-#app .jr[data-page=S02] .meal-pick~details summary { min-height:44px }
-#app .jr[data-page=S02] .meal-pick label { min-height:54px }
-#app .jr[data-page=S02] .meal-pick .jtick span { padding-block:3px }
-#app .jr[data-page=S02] .meal-portion input { min-height:44px; padding:6px }
-#app .jr[data-page=S02] .meal-portion label { margin-top:2px; font-size:.88rem; flex-wrap:wrap }
-#app .jr[data-page=S02] .meal-portion .jfield input { margin-left:auto }
-@media(min-width:360px) {
-  #app .jr[data-page=S02] .meal-pick:has(img)+.meal-portion { margin-left:87px }
-  #app .jr[data-page=S02] .meal-pick:has(+.meal-portion) .meal-thumb {
-    align-self:flex-start; height:100px; width:74px; margin-bottom:-42px
-  }
-}
-@media(max-width:359px) {
-  #app .jr[data-page=S02] .meal-pick img.meal-thumb { width:56px; height:56px }
-}
 @media(max-width:480px) {
   html:lang(en) #app .jr[data-page=M03] .profile-limits .jfield { display:grid; grid-template-columns:minmax(0,1fr); padding:12px 0 2px; gap:0 }
   html:lang(en) #app .jr[data-page=M03] .profile-limits input { text-align:start }
@@ -166,3 +221,267 @@
 }
 .jpreview[data-kind=review] .share-copy p:last-child:before { left:-27px }
 .jpreview[data-kind=review] .share-copy p:last-child:after { right:-27px }
+
+/* iOS identity and app information */
+.jr[data-page=M04] .jrow img { width:44px; height:44px; border-radius:11px; margin:0 }
+.rate-settings { gap:8px; font-variant-numeric:tabular-nums }
+.rate-settings b { font-size:.95rem; font-weight:560 }
+.rate-settings .plain { min-height:44px; flex:none; color:var(--focus); padding:0 2px; font-size:.9rem }
+.about-brand { display:grid; justify-items:center; gap:6px; padding:25px 0 32px }
+#app .about-brand img { width:92px; height:92px; border-radius:23px; margin:0 }
+#app .about-brand h2 { margin:8px 0 0; font-size:1.45rem; letter-spacing:-.03em; font-weight:760 }
+.about-brand span { color:var(--muted); font-size:.9rem; font-variant-numeric:tabular-nums }
+.jr[data-page=M06] .jcaption + .jcaption { margin-top:12px }
+#app #feedback-text { min-height:9em; resize:vertical; line-height:1.45 }
+#app #feedback-share { width:100%; min-height:50px; border-radius:25px }
+#app #feedback-share:disabled { opacity:.5 }
+.print-head .jbrand { display:inline-flex; align-items:center; gap:6px }
+.print-head .jbrand::before { content:''; width:1.3em; height:1.3em; background:url(mark.png) center/contain no-repeat }
+
+.system-group { padding:0 16px; margin:0 0 16px; background:var(--paper); border-radius:18px }
+#app .system-group .jrow { min-height:54px }
+.system-group .ic { color:var(--ink); flex:none }
+.system-group .jrow b { font-weight:550 }
+.storage-line { display:flex; align-items:center; justify-content:space-between; min-height:48px; gap:10px }
+.storage-line + .storage-line { border-top:1px solid var(--line) }
+.storage-line span { color:var(--muted); font-variant-numeric:tabular-nums }
+.storage-total { padding:16px 0 24px }
+.storage-total strong { font-size:2.15rem; font-weight:700; letter-spacing:-.03em }
+#app .jr .delete-data { width:100%; min-height:50px; background:var(--paper); color:#ff8076; border:0; border-radius:16px; margin-bottom:14px }
+.jr[data-page=M09] .primary { width:100%; margin-top:18px }
+#app .policy h2 { font-size:1.08rem; margin:24px 0 7px }
+#app .policy p { font-size:.96rem; line-height:1.7; color:#d2cfcd; margin:0 0 20px }
+.policy small { color:var(--muted) }
+
+.brand-version, .release-notes time { font-variant-numeric:tabular-nums; font-size:.91rem; color:var(--muted) }
+.brand-row .brand-version { max-width:30%; text-align:end }
+.release-notes header { display:flex; align-items:baseline; justify-content:space-between; gap:6px 12px; flex-wrap:wrap }
+.release-notes p, .release-notes li { line-height:1.65; font-size:.96rem; color:#d2cfcd; margin:10px 0 0 }
+.release-notes ul { margin:0; padding-inline-start:1.2em }
+.release-notes li::marker { color:var(--ink) }
+.jr[data-page=M15] .release-notes { padding:14px 0 26px }
+.jr[data-page=M15] .release-notes + .release-notes { border-top:1px solid var(--line) }
+.jr[data-page=M15] .release-notes b { font-size:1.3rem }
+#app .jr[data-page=M11] > .jbox {
+  display:flex; align-items:center; justify-content:space-between; gap:4px 12px; flex-wrap:wrap;
+}
+#app .jr[data-page=M11] > .jbox .plain { color:var(--ink); font-weight:600; min-height:44px; padding:0 }
+#app .jr[data-page=M11] > .jbox .jcaption { order:1; flex-basis:100% }
+
+/* Food map */
+
+.journal-map .sheet-track { --mid-top:47% }
+.journal-map .map-base .map-actions { top:var(--toolbar-top) }
+.journal-map .restaurant-sheet { padding-bottom:48px }
+.journal-map .sheet-heading { box-shadow:0 1px var(--line) }
+.journal-map .sheet-heading h1, .visit-head h1 { margin:0; font-size:min(1.45rem,28px) }
+.journal-map .list-tabs {
+  position:static; background:none; box-shadow:none; padding:0; gap:24px; margin:6px 0 0
+}
+.journal-map .list-tabs button {
+  flex:none; width:auto; min-width:44px; border-radius:0; padding-inline:4px; font-size:min(1.08rem,20px)
+}
+.journal-map .list-tabs .on { background:none; box-shadow:inset 0 -3px var(--action) }
+.journal-map .rehearsal-pins { inset:var(--toolbar-top) 12px 0 }
+.journal-map .rehearsal-pins[hidden], .journal-map .rehearsal-pins span { display:none }
+.journal-map .rehearsal-pins button:has(img) {
+  padding:3px; border-radius:15px; width:50px; height:50px; box-shadow:0 3px 10px #0009
+}
+.journal-map .rehearsal-pins img { width:100%; height:100%; border-radius:12px; object-fit:cover; display:block }
+.journal-map .rehearsal-pins b {
+  position:absolute; top:100%; left:50%; transform:translateX(-50%); color:var(--ink); font-size:min(.84rem,13px);
+  text-shadow:0 1px 3px black,0 0 6px black; max-width:min(30vw,112px); overflow:hidden; text-overflow:ellipsis
+}
+.journal-map .rehearsal-pins i {
+  position:absolute; top:-7px; right:-7px; border-radius:12px; font-style:normal;
+  background:var(--action); color:var(--on-action); min-width:21px; line-height:21px
+}
+.journal-map .rehearsal-pins [aria-pressed=true] b { color:var(--ink) }
+.visit-head, .visit-overview, .visit-tools, .visit-tags {
+  display:flex; align-items:center; flex-wrap:wrap
+}
+.visit-head > div { margin-right:auto; flex:1; min-width:0 }
+.visit-head .plain { color:var(--ink); padding-inline:6px; min-width:44px }
+.visit-overview { gap:0 10px; font-size:.86rem; color:var(--muted); font-variant-numeric:tabular-nums }
+.visit-overview b { color:var(--ink) }
+.visit-tools { gap:0 14px; margin-bottom:8px; border-bottom:1px solid var(--line) }
+.visit-tools button {
+  display:inline-flex; align-items:center; gap:5px; padding:0; background:none;
+  color:var(--muted); font-size:.94rem; border-radius:0
+}
+.visit-tools .ic { width:18px; height:18px; flex:none }
+.visit-tools .visit-map, .journal-full .visit-time { display:none }
+.journal-full .visit-map { display:inline-flex }
+.visit-tags .plain { color:var(--ink) }
+.visit-tools .visit-toggle { margin-left:auto; font-size:.88rem }
+.visit-tools [aria-expanded=true] { color:var(--ink) }
+.visit-filter { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:10px; padding:6px 0 14px }
+.jr .visit-filter .jfield { margin:0 }
+.visit-tags { gap:6px; margin-bottom:10px; font-size:.88rem }
+.visit-tags .chip { white-space:normal; overflow-wrap:anywhere; min-height:44px }
+.visit-results { scroll-margin-top:calc(var(--safe) + 60px) }
+.visit-results .jrow small { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+
+/* A sentence is a draft, with the same editable fields and save action below. */
+.journal-input {
+  margin:4px 0 18px; padding:14px 14px 8px; border-radius:18px;
+  background:var(--paper); border:1px solid #6487ff26
+}
+.journal-input:focus-within { border-color:var(--focus) }
+.journal-input label,.journal-input>div,.plan-times,.review-scope,.list-map {
+  display:flex; align-items:center; gap:8px
+}
+.journal-input label { color:var(--ink); font-weight:650; font-size:.92rem }
+.journal-input .ic,.list-map .ic { width:18px; height:18px }
+.journal-input input { flex:1; min-width:0; padding:0; background:none; border:0; outline:none; font-size:max(16px,1rem); height:48px }
+.journal-input input::placeholder { color:#c3b9b0 }
+.journal-input button { padding:0 6px; color:var(--ink); background:none; min-width:44px }
+.journal-preview>div { display:flex; justify-content:space-between; gap:12px; padding:14px 0; border-bottom:1px solid var(--line) }
+.journal-preview dt { color:var(--muted); flex:none }
+.journal-preview dd { margin:0; text-align:end }
+#picker .journal-preview ~ .primary { width:100%; min-height:50px; border-radius:25px }
+.plan-times,.review-scope { flex-wrap:wrap; margin:6px 0 16px }
+.plan-times .chip { color:var(--ink); background:#6487ff1c }
+.review-scope button,.list-map { color:var(--ink) }
+.private-memory { white-space:pre-wrap; line-height:1.6; color:#e3ddd7; border-left:2px solid var(--action); padding-left:12px }
+.review-scope { justify-content:space-between; color:var(--muted) }
+.list-map { padding-inline:0; margin:-10px 0 6px }
+.list-search { width:100%; background:var(--bg); padding:12px; min-height:46px; font-size:16px; border-radius:12px; border:1px solid var(--line); margin:10px 0 }
+#picker .list-search ~ .line[hidden] { display:none }
+#app .jr[data-page=S05]>.jbox:has(.jhero) { position:relative; padding:0; overflow:hidden }
+#app .jr[data-page=S05] .jhero { display:block; height:clamp(128px,21svh,210px); border-radius:0; object-fit:cover }
+#app .jr[data-page=S05] .year-picture+h2 { position:absolute; top:0; margin:0; padding:14px; width:100%; background:linear-gradient(#0009,transparent); text-shadow:0 1px 4px #000; pointer-events:none }
+#app .jr[data-page=S05]>.jbox:has(.jhero) .jcaption { padding:0 14px 14px; text-align:center }
+.savedRules>.between { flex-wrap:wrap; gap:6px }
+.savedRules>.between small { flex:1; min-width:110px }
+.savedRules>.between .plain { color:var(--ink); padding-inline:4px }
+.list-heading ~ .saved-entry + h3 { margin:22px 0 0 }
+.private-memory small { display:block; margin-bottom:4px }
+/* WKWebView's intrinsic date control can exceed its padded container. */
+#app .jr[data-page=S02] .jfield input:is([type=date],[type=time]),
+#app:has(.plan-actions) .field input[type=datetime-local] {
+  -webkit-appearance:none; appearance:none; box-sizing:border-box; min-width:0;
+  max-width:100%; width:100%; min-height:46px; text-align:left
+}
+
+/* Keep list search and confirmation in reach while browsing long menus. */
+.list-picker { display:flex; flex-direction:column; max-height:calc(78dvh - 60px - var(--bottom)) }
+.list-picker>.between h2 { margin-right:auto; font-size:1.17rem }
+.list-picker .batch { color:var(--ink); padding-inline:6px; min-width:44px }
+.list-picker>.list-search,.list-picker>button,.list-picker>.between { flex:none }
+.list-picker .pick-options { overflow:auto; min-height:0; overscroll-behavior:contain }
+#picker .pick-options .line { gap:12px; padding-block:10px; align-items:center }
+#picker .pick-options .line[hidden],.list-picker .primary[hidden] { display:none }
+.pick-options .thumb { width:54px; height:54px; border-radius:13px; object-fit:cover; flex:none }
+.pick-options small { display:block; margin-top:4px; color:var(--muted); font-weight:400 }
+.pick-options .ic { color:var(--ink); flex:none; width:20px }
+.pick-options [aria-pressed] .ic { border:1px solid var(--muted); border-radius:50%; color:transparent }
+.pick-options [aria-pressed=true] .ic { background:var(--action); border-color:var(--focus); color:var(--on-action) }
+.list-picker>.primary { margin-top:10px; border-radius:24px; min-height:48px }
+.list-utilities { display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin:-8px 0 4px }
+.list-utilities .plain { display:flex; align-items:center; gap:6px; padding-inline:0; margin:0; color:var(--ink) }
+.list-utilities .ic { width:18px }
+.list-picks { padding:12px; background:var(--paper); border-radius:18px; margin-bottom:12px }
+.list-picks .chips { gap:6px }
+.list-picks .chip { padding:8px 11px; font-size:.89rem }
+.list-picks [aria-pressed=true],.list-picks .between .chip { background:var(--action); color:var(--on-action) }
+.list-picks .plain { color:var(--ink) }
+.list-picks .wish-row { margin-block:8px; border:0 }
+.list-picks .muted { margin:12px 0 0 }
+#app .jr .duplicate-visit { padding:16px; margin:12px 0; border:1px solid #6487ff55; border-radius:18px; background:var(--paper) }
+.duplicate-visit h3 { color:var(--ink); margin:0 0 6px }
+.duplicate-visit>div { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; padding:12px 0; border-bottom:1px solid var(--line) }
+.duplicate-visit small { grid-column:2 }
+.duplicate-visit button { width:100%; margin-top:4px }
+.duplicate-visit .merge-visit { color:var(--ink); background:#6487ff1a }
+.jpreview { scroll-margin-top:calc(var(--safe) + 72px) }
+.share-settings h3 { margin:0 }
+.share-settings>.between { min-height:48px }
+.share-settings .plain,.check-preview { color:var(--ink) }
+.share-settings .share-option span { min-width:0; flex:1 }
+.share-settings .share-option small { display:block; font-weight:400; margin:4px 0 }
+.share-settings .share-option input { flex:none }
+#app .jr[data-page=P01] .sticky .primary { flex:1 }
+#picker .pick-options .line>.ic:last-child { width:22px; height:22px; padding:1px; color:var(--ink) }
+#picker .pick-options [aria-pressed=false]>.ic:last-child { color:transparent }
+#picker .pick-options [aria-pressed=true]>.ic:last-child { color:var(--on-action) }
+#app .jr[data-page=P01] .sticky { display:flex; align-items:center; gap:10px }
+#app .jr[data-page=P01] .sticky .check-preview { flex:0 1 40%; padding-inline:4px }
+.journal-offline .map-unavailable { display:flex; align-items:center; justify-content:center; gap:8px; padding:8px 10px; min-height:46px; font-size:.9rem }
+.journal-offline p { margin:0 }
+.journal-offline .plain { color:var(--ink) }
+#app .cloud-action { min-height:44px; color:var(--ink); font-size:.93rem; background:#6487ff17; border-radius:14px; padding:8px 14px }
+#app .journal-input .cloud-action { width:100%; margin:4px 0; border-radius:12px }
+.taste-quiz { margin:8px 0 14px; border-bottom:1px solid var(--line) }
+.taste-quiz summary { color:var(--ink); font-weight:600 }
+.quiz-dish { display:flex; align-items:center; gap:14px; margin:12px 0 }
+.quiz-dish small { display:block; margin-top:5px }
+.quiz-dish > div:first-child { text-align:center; flex:none; max-width:28% }
+.quiz-dish > div:first-child small { font-size:.72rem }
+.quiz-group { color:var(--muted) }
+#app .jr .taste-quiz .jchoices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+#app .jr .taste-quiz .jchoices button { border-radius:14px; padding:7px }
+.taste-quiz .plain,.precision-switch { color:var(--ink); font-size:.88rem; padding-inline:6px; min-width:44px }
+#app .jr .jfield input[type=month] { appearance:none; min-width:0; max-width:100% }
+
+/* Keep the sticky shelf's top shadow clear of the visit counts on the non-map layout. */
+.jr > .visit-head + .list-tabs { box-shadow:0 -6px 0 var(--bg); margin-top:14px }
+.visit-overview span { white-space:nowrap }
+.visit-results .jrow > .ic { color:var(--muted); width:26px; height:26px; flex:none }
+.jr .visit-results .jrow:has(> .ic) { gap:14px }
+#app .jr .quiz-undo { display:block; padding-inline:0; font-size:.9rem; color:var(--muted) }
+.export-records summary { font-weight:600 }
+.export-records .primary { width:100%; margin-top:10px }
+.export-records .jtick { line-height:1.4; padding-block:6px }
+.export-records .jtick input { flex:none }
+
+/* Reuse one visual hierarchy when resuming a table, picking a host or viewing a saved set. */
+#app button.table-preview,#assistant .ai-tables button.table-preview {
+  display:flex; align-items:center; gap:13px; padding:16px 0; width:100%;
+  text-align:start; color:var(--ink); background:transparent; border-radius:0;
+  white-space:normal; border:none; border-bottom:1px solid var(--line);
+  container-type:inline-size;
+}
+#assistant .ai-tables button.table-preview { padding-inline:8px }
+#assistant .ai-tables button.table-preview[aria-pressed=true] b { color:var(--focus) }
+.table-thumb { width:76px; height:76px; margin:0; border-radius:16px; overflow:hidden; background:var(--paper);
+  display:grid; place-items:center; position:relative; flex:none }
+.table-thumb.empty { background:var(--soft); color:var(--muted) }
+.table-thumb.empty .ic { width:28px; height:28px }
+#app .table-thumb img,#assistant .table-thumb img { width:100%; height:100%; object-fit:cover; position:absolute; inset:0; margin:0 }
+#app .table-thumb small,#assistant .table-thumb small { position:absolute; inset:auto 0 0; display:block;
+  margin:0; background:#070709bd; color:white; text-align:center; font-size:11px; line-height:1.35; padding:2px 0 }
+.table-preview>.ic { width:16px; height:16px; color:var(--muted); flex:none }
+.table-caption { flex:1; min-width:0; display:grid; gap:4px; line-height:1.37; overflow-wrap:anywhere }
+.table-identity { display:flex; gap:3px 9px; align-items:baseline; flex-wrap:wrap; justify-content:space-between }
+.table-identity b { font-size:1.05rem; font-weight:650 }
+.table-state,.table-caption>small { color:var(--muted); font-weight:450; font-size:.84rem }
+.table-state.active { color:#6edbb1 }
+.table-dishes { font-size:.91rem; font-weight:450; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.saved-cost { display:flex; align-items:baseline; gap:2px 7px; flex-wrap:wrap; font-size:.93rem; font-weight:580;
+  font-variant-numeric:tabular-nums; overflow-wrap:anywhere; margin-top:2px }
+.saved-cost .fx-ref { font-size:.82rem }
+@container (max-width:18rem) {
+  .table-thumb { width:60px; height:60px; border-radius:12px }
+  .table-preview>.ic { display:none }
+}
+.dining .d-total .fx-ref { margin-top:1px; font-size:.81rem }
+.dining .d-total:has(.fx-ref:not(:empty)) { flex-shrink:1; min-width:0 }
+.payment-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding-block:7px }
+.payment-row label { font-weight:550; margin-right:3px }
+#app .payment-row select { width:auto; min-height:44px; max-width:100%; padding:8px 12px; border:0; background:var(--soft); font-weight:600 }
+#app .jr[data-page=S02] .meal-paid .payment-row input { flex:1 1 96px; min-width:0; padding:11px 12px; font-size:max(16px,1rem); background:var(--soft); border:0 }
+#paid-reference:not(:empty) { text-align:end; margin-bottom:10px; color:var(--focus) }
+.visit-paid { text-align:end }
+.meal-name .fx-ref { font-size:.81rem; font-weight:450; margin-top:2px }
+#app .jr .journal-entry { gap:12px }
+.journal-entry .visit-copy { display:grid; gap:3px; overflow-wrap:anywhere; line-height:1.4 }
+#app .jr .journal-entry .visit-copy small { margin:0; opacity:1; color:var(--muted); font-size:.83rem }
+.visit-dishes { font-size:.9rem; font-weight:450; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
+#app .journal-entry .table-thumb,#app .journal-entry .jphoto { width:68px; height:68px; flex:none; margin:0 }
+.journal-entry>.ic:last-child { width:16px; height:16px; color:var(--muted); flex:none }
+#app .visit-cover .visit-picture { position:absolute; inset:0; width:100%; height:100%; z-index:0; border-radius:0 }
+#app .visit-cover .visit-picture img { z-index:0 }
+.visit-cover:has(img)::after { z-index:1; pointer-events:none }
+.visit-cover:has(img) .visit-heading { z-index:2; pointer-events:none }
+#app .review-photos > div > button.picture-open { position:static; background:none; border-radius:14px }

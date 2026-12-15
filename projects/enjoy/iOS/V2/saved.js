@@ -55,6 +55,40 @@ function setSaved(key, value) {
   view.filter[key] = value
   render()
 }
+// Keep typed criteria editable in the same controls as hand-picked ones.
+function findSaved(text) {
+  const view = savedState()
+  const filter = {...view.filter}
+  const request = parseRequest(text)
+  const raw = text.trim()
+  const visit = /没去过?|未去过?|没吃过|未吃过|unvisited|never visited/i
+  const visited = /去过|吃过|visited/i
+  const free = /还?没安排|未安排|unplanned/i
+  const planned = /已安排|planned/i
+  const full = /完整菜单|full menu/i
+  const near = /附近|nearby/i
+  if (visit.test(raw)) filter.visit='new'
+  else if (visited.test(raw)) filter.visit='visited'
+  if (free.test(raw)) filter.plan='free'
+  else if (planned.test(raw)) filter.plan='planned'
+  if (request.open) filter.open=true
+  if (near.test(raw) || request.km === 3) filter.near=true
+  if (full.test(raw)) filter.full=true
+  if (request.amount && request.per) {
+    const local = enjoyRates.budgetValue(request)
+    if (local == null) return toast(enjoyRates.budgetWarning(request))
+    filter.max=+local.toFixed(2)
+  }
+  const understood = request.open || request.km===3 || (request.amount && request.per) ||
+    [visit,visited,free,planned,full,near].some(re=>re.test(raw))
+  if (understood && ((request.km && request.km!==3) || (request.amount && !request.per) ||
+      request.restriction || request.mild || request.explicitCount || request.local || request.scene))
+    return toast(t('可按人均或 3 公里内筛选，其他要求请到门店核对。','Use a per-person price or 3 km. Check other requests at the venue.'))
+  filter.words = understood ? request.words.replace(/还?没去过?|未去过?|没吃过|未吃过|去过|吃过|还?没安排|未安排|已安排|完整菜单|never visited|unvisited|visited|unplanned|planned|full menu|[，,]|店铺|门店/gi,' ').trim() : raw
+  view.filter = filter
+  view.compact = !!understood
+  render(0)
+}
 function openSaved(id) {
   const found = (s.smartViews || []).find((v) => v.id === id)
   current().p.saved = { expanded: true, compact: !!found, id: found?.id, filter: { ...found?.filter } }
@@ -133,11 +167,12 @@ function savedViews() {
         esc(summary || t('所有已保存门店', 'All saved places')) +
         '</small>' +
         btn(t('编辑条件', 'Edit filters'), 'savedState().compact=false;render()', 'plain') +
+        btn(t('重置', 'Reset'), 'openSaved()', 'plain') +
         '</div>'
-      : '<form onsubmit="event.preventDefault();setSaved(\'words\',this.elements.term.value.trim())"><input type="search" name="term" oninput="(savedState().filter??={}).words=this.value.trim()" aria-label="' +
+      : '<form onsubmit="event.preventDefault();findSaved(this.elements.term.value)"><input type="search" name="term" aria-label="' +
         t('筛选关键词', 'Filter keyword') +
         '" placeholder="' +
-        t('店名、菜名或菜系', 'Place, dish or cuisine') +
+        t('没去过，人均 30 以内', 'Unvisited, under $30 each') +
         '" value="' +
         esc(f.words) +
         '">' +
@@ -158,6 +193,7 @@ function savedViews() {
           [15, '≤ $15'],
           [30, '≤ $30'],
           [60, '≤ $60'],
+          ...(f.max && ![15,30,60].includes(f.max) ? [[f.max,'≤ '+money(f.max,'SGD',true)]] : []),
         ]) +
         '<div class="chips">' +
         toggle('near', t('3 公里内', 'Within 3 km')) +
@@ -192,7 +228,6 @@ function savedViews() {
               savedItem(v,
                 [
                   venueDistance(v),
-                  averagePrice(v),
                   savedVisit(v.id) ? t('去过', 'Visited') : t('还没去', 'Unvisited'),
                   savedPlanned(v.id) ? t('已安排', 'Planned') : '',
                 ]

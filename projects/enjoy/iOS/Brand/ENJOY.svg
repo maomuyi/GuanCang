@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="peel" x1=".2" y1="0" x2=".72" y2="1">
+      <stop stop-color="#ffad49"/><stop offset=".5" stop-color="#ff7023"/><stop offset="1" stop-color="#ef401f"/>
+    </linearGradient>
+    <linearGradient id="cream" x1=".35" y1="0" x2=".6" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#fff2d9"/>
+    </linearGradient>
+    <linearGradient id="night" x2="0" y2="1">
+      <stop stop-color="#373432"/><stop offset="1" stop-color="#141212"/>
+    </linearGradient>
+    <linearGradient id="ember" x1=".4" y1="0" x2=".6" y2="1">
+      <stop stop-color="#ffc673"/><stop offset=".45" stop-color="#ff963d"/><stop offset="1" stop-color="#ff5428"/>
+    </linearGradient>
+    <filter id="lift" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#8c1900" flood-opacity=".18"/>
+    </filter>
+  </defs>
+  <path id="base" fill="url(#peel)" d="M0 0H1024V1024H0Z"/>
+  <g id="mark" fill="url(#cream)" fill-rule="evenodd" filter="url(#lift)">
+    <path d="M512 840C296 840 138 739 138 562C138 444 218 368 317 306Q390 262 417 196C421 184 431 179 448 182C482 187 508 205 523 222C535 198 569 167 603 158C619 154 627 164 624 179Q610 252 729 322C825 380 886 447 886 562C886 739 728 840 512 840Z
+    M398 305Q311 346 278 424C266 455 296 472 321 446Q381 381 422 323C436 303 421 293 398 305Z
+    M499 322L475 399C463 440 531 444 535 405L538 326C538 298 507 298 499 322Z
+    M623 314Q653 387 710 436C733 456 767 434 752 408Q715 346 649 304C629 291 614 296 623 314Z
+    M296 557C316 488 404 483 434 550C444 575 421 589 403 575Q362 542 328 578C312 592 288 582 296 557Z
+    M590 550C620 483 708 488 728 557C736 582 712 592 696 578Q662 542 621 575C603 589 580 575 590 550Z
+    M411 642Q513 675 613 642C631 636 639 647 632 663C582 776 442 776 392 663C385 647 393 636 411 642Z"/>
+  </g>
+</svg>

@@ -53,7 +53,7 @@ const record=!!process.env.ENJOY_RECORD, out=process.argv[3]
       assert.match(await text.inputValue(),/沙爹/)
       assert.equal(await p.locator('.review-photos img').count(),1)
     }
-    await tap('发布到发现')
+    await tap('存到发现')
     await shot('05-post')
     assert.equal(await run(()=>s.community.posts[0].dish),'bay-satay')
     assert.equal(await run(()=>s.meals.length),6)
@@ -77,7 +77,7 @@ const record=!!process.env.ENJOY_RECORD, out=process.argv[3]
     assert.equal(await text.inputValue(),'')
     await write('豆卜吸满了汤汁，椰香浓，后劲有点辣。')
     await shot('09-direct')
-    await tap('发布到发现')
+    await tap('存到发现')
     await shot('10-new')
     assert.equal(await run(()=>s.community.posts.length),2)
     if(!record){

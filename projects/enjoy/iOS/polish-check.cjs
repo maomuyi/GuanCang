@@ -32,10 +32,15 @@ const media = require('./media-fixture.cjs')
     await page.fill('#dn-budget','60')
     await tap('预览一套搭配')
     assert.match(await copy('.meal-overview'),/2 人.*2 道.*2 份/)
-    assert.match(await copy('.meal-overview'),/21\.00/)
+    // The locked $12 main is paired with the $10 side. A second main would change the price.
+    const picks=await page.locator('.d-block .d-row').allTextContents()
+    assert.equal(picks.length,2)
+    assert.match(picks[0],/椰浆鸡饭.*12\.00/)
+    assert.match(picks[1],/鸡肉沙爹.*10\.00/)
+    assert.match(await copy('.meal-overview'),/22\.00/)
     await tap('增加一份')
-    assert.match(await copy('.meal-overview'),/33\.00/)
-    assert.match(await copy('.preview-bar'),/33\.00/)
+    assert.match(await copy('.meal-overview'),/34\.00/)
+    assert.match(await copy('.preview-bar'),/34\.00/)
     assert.equal(await run(()=>table().items[0].qty),1)
     await tap('返回')
     assert.equal(await page.inputValue('#dn-budget'),'60')
@@ -106,7 +111,29 @@ const media = require('./media-fixture.cjs')
     })
     await page.setViewportSize({width:320,height:740})
     await page.getByRole('tab',{name:'My visits'}).tap()
+    const visitPhotos = page.locator('.visit-photo img')
+    assert.equal(await visitPhotos.count(),0)
+    const pictures = await run(()=>{
+      const meal = s.meals[0]
+      meal.photo = meal.items[0].photo = dish('bay-satay').img
+      meal.items.push(
+        {...menuItem(dish('bay-nasi')),photo:dish('bay-nasi').img},
+        {...menuItem(dish('bay-laksa')),skip:true,photo:dish('bay-laksa').img},
+        menuItem(dish('bay-rendang')),
+      )
+      render()
+      return [meal.photo,meal.items[1].photo]
+    })
+    assert.deepEqual(await visitPhotos.evaluateAll(imgs=>imgs.map(i=>i.getAttribute('src'))),pictures)
+    assert(await run(()=>document.documentElement.scrollWidth<=innerWidth))
+    await visitPhotos.last().tap()
+    const fullPhoto = page.locator('#picker[open] .menu-zoom img')
+    assert.equal(await fullPhoto.getAttribute('src'),pictures[1])
+    await tap('Zoom in')
+    await tap('Reset zoom')
+    await tap('Close preview')
     await page.locator('.visit-link').first().tap()
+    assert.equal(await run(()=>current().p.meal),'revisit')
     await tap('Back')
     assert.match(await copy('.visit-link'),/Quiet corner/)
     assert(await page.getByRole('tab',{name:'My visits',selected:true}).evaluate(el=>{

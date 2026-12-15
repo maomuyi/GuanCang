@@ -63,7 +63,7 @@ button:disabled {
   left: calc(50% - 13px);
   width: 26px;
   height: 2px;
-  background: var(--blue);
+  background: var(--action);
   border-radius: 2px;
   pointer-events: none;
 }
@@ -79,7 +79,7 @@ button:disabled {
   opacity: 1;
   translate: 0 0;
 }
-#picker {
+:is(#picker, #options) {
   transition:
     opacity var(--motion-change) var(--motion-ease),
     translate var(--motion-travel) var(--motion-ease),
@@ -88,36 +88,36 @@ button:disabled {
   opacity: 0;
   translate: 0 32px;
 }
-#picker:not([open]) {
+:is(#picker, #options):not([open]) {
   pointer-events: none;
 }
-#picker[open] {
+:is(#picker, #options)[open] {
   opacity: 1;
   translate: 0 0;
 }
-#picker::backdrop {
+:is(#picker, #options)::backdrop {
   opacity: 0;
   transition:
     opacity var(--motion-change),
     display var(--motion-travel) allow-discrete,
     overlay var(--motion-travel) allow-discrete;
 }
-#picker[open]::backdrop {
+:is(#picker, #options)[open]::backdrop {
   opacity: 1;
 }
-#picker:not([open])::backdrop {
+:is(#picker, #options):not([open])::backdrop {
   pointer-events: none;
 }
 @starting-style {
-  #picker[open] {
+  :is(#picker, #options)[open] {
     opacity: 0;
     translate: 0 32px;
   }
-  #picker[open]::backdrop {
+  :is(#picker, #options)[open]::backdrop {
     opacity: 0;
   }
 }
-#picker {
+:is(#picker, #options) {
   overscroll-behavior: contain;
 }
 .m-dock b,
@@ -260,7 +260,7 @@ button:disabled {
   }
 }
 /* WebKit drops the modal top layer immediately. Keep only its inert surface. */
-#picker.leaving:not([open]) {
+:is(#picker, #options).leaving:not([open]) {
   display: block;
   position: fixed;
   inset: 0;
@@ -269,11 +269,11 @@ button:disabled {
   transition-duration: var(--motion-change);
 }
 
-/* The same warm accent follows a request from the conversation to the table. */
+/* The request summary stays readable while the meal is being prepared. */
 .dining #party-summary {
   min-height: 1.5em;
   margin: 2px 0 16px;
-  color: var(--action);
+  color: var(--ink);
   font-size: .9rem;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;

@@ -46,7 +46,11 @@ delete s.bounds
 delete s.viewport
 delete s.selected
 if (!s.manualCity) s.city = 'sg'
-if (!s.currency && !s.profile.budget && window.enjoyCurrency) s.currency = window.enjoyCurrency
+// Older profiles stored their budget in the then-preferred currency.
+for (const profile of [s.profile, ...s.people]) {
+  if (profile.budget && !profile.budgetCurrency) profile.budgetCurrency = s.currency || 'SGD'
+}
+if (!s.currency && window.enjoyCurrency) s.currency = window.enjoyCurrency
 delete s.map // Retire the old list/map preference without touching filters or saved places.
 s.offline = false
 s.messages = s.messages.filter(m => !m.sample && !['M02','M05','S04'].includes(m.route) &&
@@ -69,8 +73,42 @@ const t = (cn, en) => (s.lang === 'en' ? en : cn),
 // explicit and identify the local currency once in the restaurant header.
 function money(value, currency = 'SGD', compact = false) {
   if (value == null || value === '' || !Number.isFinite(+value)) return t('待询价', 'Ask price')
-  const digits = currency === 'JPY' || (compact && Number.isInteger(+value)) ? 0 : 2
+  const digits = ['JPY','KRW'].includes(currency) || (compact && Number.isInteger(+value)) ? 0 : 2
   return (currency === 'SGD' ? '$' : currency + ' ') + Number(value).toFixed(digits)
+}
+// Use only the values saved with this serving. Editing a menu must not reprice
+// calories in a past visit. Never manufacture an interval from a point estimate.
+function hasNutritionBasis(item) {
+  // Older snapshots did not preserve the portion used to calculate their numbers.
+  return !item.noServing && !!item.nutritionBasis
+}
+function energyFor(items, people=1) {
+  let low=0, high=0
+  const omitted=[]
+  for (const item of items) {
+    const range=item.kcalRange
+    const from=range ? range[0] : item.kcal
+    const to=range ? range[1] : item.kcal
+    if (!Number.isFinite(from) || !Number.isFinite(to) || from<0 || to<from ||
+        !Number.isFinite(+item.qty) || +item.qty<=0 || !hasNutritionBasis(item)) {
+      omitted.push(item)
+      continue
+    }
+    low+=from*item.qty
+    high+=to*item.qty
+  }
+  const known=items.length-omitted.length
+  const interval=high>low
+  const format=(divisor,digits=0)=> {
+    if (!known || !(divisor>0)) return '—'
+    return interval ? Math.floor(low/divisor)+'–'+Math.ceil(high/divisor) : (low/divisor).toFixed(digits)
+  }
+  const total=format(1)
+  const label=known && people>0 ?
+    t('已计 '+known+'/'+items.length+' 道，均分约 '+format(people)+' kcal/人',
+      known+'/'+items.length+' dishes, shared equally ≈ '+format(people)+' kcal each') :
+    t('营养数据不足','Nutrition unavailable')
+  return {known,omitted,format,total,label}
 }
 function averagePrice(venue) {
   if (venue.currency === 'SGD') return t('人均 ' + venue.avg + ' 新元', 'SGD ' + venue.avg + ' pp')
@@ -96,22 +134,33 @@ function plannedPeriod(a) {
   if (!a?.date?.includes('T')) return ''
   return Number(a.date.split('T')[1].slice(0, 2)) < 16 ? 'lunch' : 'dinner'
 }
+const defaultGuests = 2
 function applyMealRequest(a, r) {
   if (r?.explicitCount && r.count > 0 && r.count <= 100) { a.count = r.count; a.countSet = true }
-  if (r?.amount > 0 && store(a.store)?.currency === 'SGD') {
-    a.budget = r.amount * (r.per ? a.count : 1)
+  if (r?.children != null && r.explicitCount) a.children = Math.min(a.count, r.children)
+  if (r?.amount && !r.explicitCount && !a.countSet && !a.items.length) a.count = requestGuests(r)
+  const local = a.currency || store(a.store)?.currency || 'SGD'
+  const amount = enjoyRates.budgetValue(r,local,a)
+  if (amount > 0) {
+    a.budget = +(amount * (r.per ? a.count : 1)).toFixed(2)
+    a.budgetCurrency = r.amountCurrency || local
     a.per = r.per
     a.budgetSet = true
   }
-  if (r?.mild) a.request = t('不辣', 'Not spicy')
-  if (r?.restriction) a.request = [a.request,r.restriction].filter(Boolean).join(' · ')
+  if (r?.scene && sceneNames()[r.scene]) {
+    a.occasion = sceneNames()[r.scene]
+    if (!r.explicitCount && !a.countSet && !a.items.length) a.count=requestGuests(r)
+  } else if (r?.explicitCount && r.count===1) a.occasion=sceneNames().solo
+  else if (r?.explicitCount && a.occasion===sceneNames().solo) a.occasion=''
+  if (r?.when) a.requestedTime = r.when
+  if (r?.mild || r?.restriction) a.request = [...new Set([a.request,r.mild && t('不辣','Not spicy'),r.restriction].filter(Boolean))].join(' · ')
 }
 function tableDraft(storeId = '') {
   const a = {
     id: uid(),
     store: storeId,
     items: [],
-    count: 2,
+    count: defaultGuests,
     budget: 0,
     status: 'draft',
     date: '',
@@ -123,12 +172,17 @@ function tableDraft(storeId = '') {
   // Only a newly created table reached directly from this search inherits the request.
   for (let i = historyV2.length - 1; i >= 0; i--) {
     const { id, p } = historyV2[i]
-    if (['H01','H03','H04'].includes(id) && s.filter.guests) a.count = s.filter.guests
-    if (id === 'H04' || (id === 'D01' && p.store === storeId && p.criteria)) {
+    const direct = id === 'D01' && p.store === storeId && p.criteria
+    if (direct || ['H01','H03','H04'].includes(id)) {
+      if (s.filter.scene==='solo') a.count=1
+      else if (s.filter.guests) a.count = s.filter.guests
+      if (s.filter.scene) a.occasion = sceneNames()[s.filter.scene]
+    }
+    if (id === 'H04' || direct) {
       applyMealRequest(a, p.criteria)
       break
     }
-    if (!['D01','D02','D03','D04'].includes(id) || p.store !== storeId) break
+    if (!['D01','D02','D03'].includes(id) || p.store !== storeId) break
   }
   return a
 }
@@ -141,6 +195,7 @@ function newTable(storeId) {
 }
 const total = (a) => a.items.reduce((sum, i) => sum + (+i.price || 0) * i.qty, 0)
 const save = (next = s, retry = 'journal.retryMeal()') => {
+  if (next === s) window.tableParty?.sync()
   if (next === s) window.keepFormDraft?.()
   const warning = document.getElementById('storage-warning')
   if (storageBlocked) {
@@ -172,6 +227,17 @@ const btn = (label, action, cls = '') =>
   `<button class="${cls}" onclick="${esc(action)}">${label}</button>`
 const pic = (src, cls = 'thumb') => (src ? `<img class="${cls}" alt="" src="${esc(src)}">` : '')
 const glyph = {
+  qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v3m-7 4h3m4-1v1h-1',
+  copy: 'M8 8h13v13H8zM16 5V3H3v13h2',
+  wallet: 'M20 7H5a2 2 0 0 1-.5-4L17 2v5M3 5v13a3 3 0 0 0 3 3h14V7M21 12h-5a2 2 0 0 0 0 4h5ZM16 14h.2',
+  flame: 'M13 2c1 6-5 7-3 11 2-1 3-3 3-5 4 3 7 5 6 9a7.5 7.5 0 0 1-14-1C3 10 9 8 8 5l2 2c2-1 3-3 3-5Z',
+  info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v6m0-10v.3',
+  cart: 'M2 3h2.6l2.6 12h11.5l2.8-9H5.4M10 20a1.3 1.3 0 1 1-2.6 0 1.3 1.3 0 0 1 2.6 0Zm9 0a1.3 1.3 0 1 1-2.6 0 1.3 1.3 0 0 1 2.6 0Z',
+  cloud: 'M6 19a5 5 0 0 1-1-9.9A7 7 0 0 1 18.7 9 5 5 0 1 1 19 19Z',
+  storage: 'M3 13L6 5H18L21 13V19H3ZM3 13H21M7 16H8',
+  update: 'M4 10A8 8 0 1 1 5 17M4 4V10H10M12 16V9M9 12L12 9L15 12',
+  document: 'M5 3H15L19 7V21H5ZM9 11H15M9 15H15',
+  help: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9A3 3 0 1 1 14 11L12 13V14M12 17h.1',
   lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',
   directions: 'M12 2 22 12 12 22 2 12ZM8 15v-4h8m-3-3 3 3-3 3',
@@ -270,11 +336,11 @@ function render(y = scrollY) {
     ? tabs
         .map(
           (v, i) =>
-            `<button aria-label="${t(['首页', '发现', 'AI 助手', '食旅星图', '我的'][i], ['Explore', 'Discover', 'AI assistant', 'Journal', 'Me'][i])}" ${v === id ? 'aria-current="page"' : ''} class="${v === id ? 'selected' : ''}" onclick="${v === 'X01' ? 'openPlus' : 'openTab'}('${v}')">${icon(['home', 'compass', 'plus', 'star', 'user'][i])}${t(['首页', '发现', '', '食旅星图', '我的'][i], ['Explore', 'Discover', '', 'Journal', 'Me'][i])}</button>`,
+            `<button aria-label="${t(['首页', '发现', 'AI 助手', '食旅星图', '我的'][i], ['Explore', 'Discover', 'AI assistant', 'Journal', 'Me'][i])}" ${v === id ? 'aria-current="page"' : ''} class="${v === id ? 'selected' : ''}" onclick="${v === 'X01' ? 'openPlus' : 'openTab'}('${v}')">${icon(['home', 'compass', 'spark', 'star', 'user'][i])}${t(['首页', '发现', '', '食旅星图', '我的'][i], ['Explore', 'Discover', '', 'Journal', 'Me'][i])}</button>`,
         )
         .join('')
     : ''
-  document.body.classList.toggle('exploring', discoveryMap() && !p.state)
+  document.body.classList.toggle('exploring', (discoveryMap() && !p.state) || (id === 'S01' && html.includes('<div class="map-explore journal-map">')))
   motion.draw(document.querySelector('#app'), html, bar, nav, Number(y) || 0)
   scanFlow.sync()
   mapSheet.sync()
@@ -293,6 +359,7 @@ function openTab(id) {
 function go(id, p = {}) {
   if (assistant.open) assistant.close()
   if (picker.open) picker.close()
+  if (optionsDialog.open) optionsDialog.close()
   clearNotice()
   if (['H01', 'F01', 'S01', 'M01'].includes(id)) return root(id, p)
   current().y = scrollY
@@ -304,6 +371,7 @@ function root(id, p = {}, offset) {
   if (assistant.open) assistant.close()
   clearNotice()
   if (picker.open) picker.close()
+  if (optionsDialog.open) optionsDialog.close()
   if (historyV2.length === 1) positions[current().id] = scrollY
   else positions[historyV2[0].id] = historyV2[0].y || 0
   const prev = historyV2[0]
@@ -312,6 +380,7 @@ function root(id, p = {}, offset) {
   render(offset ?? (['F01','S01'].includes(id) ? 0 : positions[id] || 0))
 }
 function back() {
+  if (optionsDialog.open) return optionsDialog.close()
   if (picker.open) return picker.close()
   if (assistant.open) return assistant.close()
   if (current().id === 'X03' && current().p.album) {
@@ -339,6 +408,7 @@ function favorite(kind, id) {
   })
 }
 const picker = document.querySelector('#picker')
+const optionsDialog = document.querySelector('#options')
 const assistant = document.querySelector('#assistant')
 let choices = []
 function choose(label, rows) {
@@ -361,13 +431,17 @@ const recentTables = () =>
   activeTables()
     .filter(a => !blankVisit(a))
     .sort((a, b) => Number(b.id === s.active) - Number(a.id === s.active))
-function tableLabel(a) {
+function tableIdentifier(a) {
+  if (a.date) return a.date.replace('T', ' ')
   const sameVenue = s.tables.filter(x => x.store === a.store && !x.left && !x.date && x.status === a.status)
+  return sameVenue.length > 1 ? '#' + (s.tables.length - s.tables.indexOf(a)) : ''
+}
+function tableLabel(a) {
   return [
     name(store(a.store)) || t('临时一桌', 'Quick table'),
-    a.date?.replace('T', ' ') || (sameVenue.length > 1 ? '#' + (s.tables.length - s.tables.indexOf(a)) : ''),
-    a.count + t(' 人', ' guests'),
-    a.items.length ? a.items.length + t(' 道菜', ' dishes') :
+    tableIdentifier(a),
+    partyText(a.count),
+    a.items.length ? a.items.length + t(' 道菜', a.items.length===1 ? ' dish' : ' dishes') :
       a.budget ? t('预算 ', 'Budget ') + money(a.budget, store(a.store)?.currency) : '',
   ].filter(Boolean).join(' · ')
 }
@@ -376,7 +450,7 @@ function tableLabel(a) {
 function menuTableId(storeId) {
   for (let n = historyV2.length - 1; n >= 0; n--) {
     const page = historyV2[n]
-    if (!['D01', 'D02', 'D03', 'D04'].includes(page.id) || page.p.store !== storeId) break
+    if (!['D01', 'D02', 'D03'].includes(page.id) || page.p.store !== storeId) break
     if (page.p.forTable) return page.p.forTable
   }
   return ''
@@ -400,7 +474,7 @@ function addItem(id, item, onSuccess) {
     if (window.beforeAdd?.(a, item) === false) return
     const same = a.items.find(
       (i) =>
-        i.dish === item.dish && i.spec === item.spec && i.price === item.price && (i.note || '') === (item.note || ''),
+        !i.partyMember && i.dish === item.dish && i.spec === item.spec && i.price === item.price && (i.note || '') === (item.note || ''),
     )
     if (same) {
       same.qty += Number(item.qty)
@@ -411,7 +485,7 @@ function addItem(id, item, onSuccess) {
     if (matches.length > 1) {
       for (let i = historyV2.length - 1; i >= 0; i--) {
         const page = historyV2[i]
-        if (!['D01', 'D02', 'D03', 'D04'].includes(page.id) || page.p.store !== id) break
+        if (!['D01', 'D02', 'D03'].includes(page.id) || page.p.store !== id) break
         page.p.forTable = a.id
       }
     }
@@ -450,8 +524,11 @@ const line = (label, action, k = 'next', sub = '') =>
   )
 const empty = (msg) => `<p class="muted blank">${esc(msg)}</p>`
 
-picker.addEventListener('click', (event) => {
-  if (event.target !== picker) return
-  const r = picker.getBoundingClientRect()
-  if (event.clientY < r.top || event.clientX < r.left || event.clientX > r.right) picker.close()
-})
+for (const dialog of [picker, optionsDialog]) {
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return
+    const r = dialog.getBoundingClientRect()
+    if (event.clientY < r.top || event.clientY > r.bottom || event.clientX < r.left || event.clientX > r.right)
+      dialog.close()
+  })
+}

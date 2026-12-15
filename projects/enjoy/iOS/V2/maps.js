@@ -24,8 +24,14 @@ let mapSession = null
 let mapFrame
 function nativePanel(list, select, pinText) {
   const pins = list.filter(v => Number.isFinite(v.lat) && Number.isFinite(v.lng))
-    .map(v => ({ id: v.id, lat: v.lat, lng: v.lng, name: name(v), label: pinText(v) }))
+    .map(v => ({ id: v.id, lat: v.lat, lng: v.lng, name: name(v), label: pinText(v),
+      // Only pass bundled restaurant artwork to the local renderer.
+      ...(select === 'journal.selectVisit' && /^\.\.\/sg-[a-z-]+\.jpg$/.test(v.img) ? { photo:v.img.slice(3) } : {}) }))
   const page = current()
+  if (page.mapSelect !== select) {
+    page.mapSelect = select
+    delete page.mapToken
+  }
   page.mapToken ??= uid()
   mapSession = { session: page.mapToken, page, pins, select }
   return `<div class="mapbox native-map" aria-label="Google Maps"></div>
@@ -49,6 +55,7 @@ function searchGoogleArea() {
   const camera = current().googleCamera
   if (!camera) return
   current().areaApplied = true
+  delete s.filter.district
   s.bounds = { ...camera }
   s.selected = ''
   render()
@@ -81,6 +88,7 @@ function receiveMapEvent(token, data) {
       if (city) {
         locationIssue = ''
         refreshDistances(city, data)
+        delete s.filter.district
         s.city = city
         s.manualCity = false
       } else {
@@ -125,7 +133,7 @@ function syncGoogleMap() {
     nativeMaps.postMessage({
       ...(discoveryMap() ? cityCenters[s.city] : {}), ...current().googleCamera, action: 'show', session, pins,
       locationLabel: t('回到我的位置','Center on my location'),
-      id: select === 'selectPin' ? s.selected || '' : select === 'journal.selectVisit' ? current().p.filters?.store || '' : '',
+      id: select === 'selectPin' ? s.selected || '' : select === 'journal.selectVisit' ? journal.selectedVisit() || '' : '',
       x, y, w: box.offsetWidth, h: box.offsetHeight,
       ...mapSheet.geometry(),
       hidden: picker.open || assistant.open || document.hidden,

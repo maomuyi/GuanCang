@@ -19,12 +19,7 @@ const { webkit } = require('playwright'),
     p.setDefaultTimeout(5000)
     const errors = []
     p.on('pageerror', (e) => errors.push(e.message))
-    let finish = false
     p.on('dialog', (d) => {
-      if (finish && d.type() === 'confirm' && d.message().includes('结束后不能再改菜')) {
-        finish = false
-        return d.accept()
-      }
       errors.push('Unexpected dialog: ' + d.message())
       return d.dismiss()
     })
@@ -34,6 +29,10 @@ const { webkit } = require('playwright'),
       await p.getByText(name, { exact: true }).first().tap()
     }
     const button = (name) => p.getByRole('button', { name, exact: true }).first()
+    const reviewTable = async (page) => {
+      await page.locator('.table-receipt').tap()
+      await page.locator('#picker .cart-review').tap()
+    }
     const tap = async (name) => {
       await wait()
       await button(name).tap()
@@ -64,10 +63,10 @@ const { webkit } = require('playwright'),
     await tap('返回')
     await tap('收藏')
     await tap('加入或选择规格 椰浆鸡饭')
-    await p.locator('.m-dock button').first().tap()
+    await reviewTable(p)
     await txt('继续选菜')
     await tap('加入或选择规格 鸡肉沙爹')
-    await p.locator('.m-dock button').first().tap()
+    await reviewTable(p)
     assert.match(await p.innerText('.d-total'), /22.00/)
     await shot('table')
     assert.match(await p.innerText('main'), /需向店员下单/)
@@ -85,8 +84,9 @@ const { webkit } = require('playwright'),
     assert.equal(await p.getByText('撤销改菜', { exact: true }).count(), 0)
     assert.match(await p.innerText('.d-total'), /22.00/)
     await shot('dining')
-    finish = true
+    const diningTable = await p.evaluate(() => table().id)
     await txt('结束并记一顿')
+    assert.deepEqual(await p.evaluate(() => [current().id, table().status, s.meals.length]), ['S02', 'dining', 0])
     await shot('meal')
     assert(!(await p.getByRole('checkbox', { name: '椰浆鸡饭' }).isChecked()))
     await txt('全选')
@@ -99,7 +99,10 @@ const { webkit } = require('playwright'),
     await txt('南岸小馆')
     assert.equal(await p.getByLabel('实付 · SGD').inputValue(), '22')
     assert.equal(await p.getByLabel('实际份数').first().inputValue(), '0.5')
-    await txt('确认吃过，保存记录')
+    assert.equal(await p.evaluate((id) => table(id).status, diningTable), 'dining')
+    await tap('结束并保存')
+    assert.deepEqual(await p.evaluate(() => [current().id, s.meals[0].table, table(s.meals[0].table).status,
+      s.meals[0].items.length, s.meals[0].items[0].qty]), ['S03', diningTable, 'ended', 2, 0.5])
     await shot('record')
     assert.match(await p.innerText('main'), /实付 \$22\.00/)
     await tap('回首页')
@@ -140,7 +143,6 @@ const { webkit } = require('playwright'),
         .tap()
     const goHome = () => press('回首页')
     const venue = () => test.getByText('南岸小馆', { exact: true }).first().tap()
-    const menu = () => test.locator('.m-dock button').first().tap()
     await test.goto(pathToFileURL(path.join(process.argv[2], 'V2/index.html')).href)
     await venue()
     await press('AI 帮我点')
@@ -161,7 +163,7 @@ const { webkit } = require('playwright'),
     assert.match(await spicy.innerText(), /可能涉及忌口/)
     assert.equal(await spicy.locator('.dish-tags').count(), 0)
     await press('加入或选择规格 海鲜叻沙')
-    await menu()
+    await reviewTable(test)
     assert.match(await test.innerText('main'), /可能冲突 · 海鲜叻沙/)
     const cancelled = test.waitForEvent('dialog').then(async (d) => {
       assert.match(d.message(), /海鲜叻沙/)

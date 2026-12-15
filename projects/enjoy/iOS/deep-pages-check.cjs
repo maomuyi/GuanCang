@@ -50,6 +50,7 @@ const out=process.argv[3],record=!!process.env.ENJOY_RECORD
     await tap('返回')
     await tap('加入这一桌')
     await p.locator('.table-receipt').tap()
+    await p.locator('#picker .cart-review').tap()
     await p.locator('.d-total').tap()
     await shot('04-cost')
     await txt('调整本桌收费与汇率')
@@ -67,7 +68,15 @@ const out=process.argv[3],record=!!process.env.ENJOY_RECORD
     await txt('重新计算')
     await shot('06-total')
     assert.match(await p.locator('.cost-overview').innerText(),/8[.]40/)
-    await txt('营养与个人摄入')
+    const unknownEnergy=async()=>{
+      assert.match(await p.innerText('.intake-result .energy-value'),/^\s*—\s*kcal\s*$/)
+      const result=await p.innerText('.intake-result')
+      assert.match(result,/营养数据不足/)
+      assert.match(result,/热量未计入 · 海鲜叻沙/)
+      assert.doesNotMatch(result,/\d+([.]\d+)?\s*kcal/)
+    }
+    await unknownEnergy()
+    await tap('我的摄入')
     const portion=p.locator('#dn-portion0')
     if(!record){
       await portion.fill('2')
@@ -76,8 +85,13 @@ const out=process.argv[3],record=!!process.env.ENJOY_RECORD
     }
     await portion.fill('0.5')
     await tap('更新个人估算')
-    assert.match(await p.locator('.portion-options').innerText(),/255[.]0/)
+    // Editing intake is allowed, but a fraction cannot make an unknown serving measurable.
+    await unknownEnergy()
     if(!record){
+      await tap('整桌')
+      await unknownEnergy()
+      await tap('我的摄入')
+      assert.equal(await portion.inputValue(),'0.5')
       await txt('调整本桌收费与汇率')
       await p.locator('#dn-included').check()
       await tap('更新个人估算')

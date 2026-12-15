@@ -151,7 +151,7 @@ async function localPhoto(file, longest = 1800) {
       }
       if (target !== state().target) {
         delete state().originalTable
-        state().currency = store(target)?.currency || 'SGD'
+        if (state().currencyMode !== 'manual') state().currency = store(target)?.currency || 'SGD'
       }
       Object.assign(state(), { target, place, address: data.get('address').trim() })
       picker.close()
@@ -259,7 +259,7 @@ async function localPhoto(file, longest = 1800) {
         ${!n && !q.captureId ? draftRows(q, false) : ''}
         <div class="capture-meta">${venue}<small role="status">${n ? pageName(i) + ' / ' + n : ''}</small></div>
         <div class="capture-frame">
-          ${rehearsal && (!shot || q.album) ? rehearsal.camera(q) : shot?.photo ? `<img class="capture-preview" alt="${pageName(i)}" src="${esc(shot.photo)}">` :
+          ${rehearsal && (!shot || q.album) ? rehearsal.camera(q) : shot?.photo ? mn.photo(shot.photo,pageName(i),'scan-picture','capture-preview') :
             `<div class="capture-empty">${paper()}
               ${!shot ? '<strong>' + t('拍清菜名和价格','Keep names and prices in focus') + '</strong><small>' +
                 t('多页菜单可以连续拍摄','Add one page at a time') + '</small>' : ''}
@@ -276,6 +276,8 @@ async function localPhoto(file, longest = 1800) {
           ${ib('trash',t('删除此页','Delete page'),'cam.move(0)','danger')}
         </div>` : !rehearsal && !q.store && !q.lockVenue && q.target === 'skip' && !q.busy && !q.captureId
           ? btn(t('试试这份菜单','Try this menu'), 'cam.tryMenu()', 'plain try-menu') : ''}
+        ${window.enjoyCloud && !q.busy && !q.album && n && q.shots.every(x=>x.photo) && q.shots.some(x=>!x.rows?.length && !x.info) ?
+          btn(t('用千问识别菜单','Read with Qwen'),'mn.review(true)','plain cloud-action') : ''}
         ${rehearsal ? rehearsal.controls(q) : `<div class="capture-actions">${input(false)}${input(true)}
           ${q.busy ? '<small role="status">' + t('读取中…','Loading…') + '</small>' :
             n ? btn(t('识别菜单','Read menu'),'mn.review()','primary read-menu') : '<span></span>'}

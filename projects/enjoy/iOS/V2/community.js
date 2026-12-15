@@ -49,17 +49,18 @@ const community = (() => {
     else list.splice(i,1)
     render()
   }
-  function gallery(post,open) {
+  function gallery(post) {
     const urls = images(post)
     if (!urls.length) return ''
     return `<div class="feed-media">
       <div class="feed-slides" data-post="${esc(post.id)}" onscroll="community.track(this)">
         ${urls.map((src,i) => {
           const extra = publicDish(post.companions?.[i])
-          const caption = extra ? '<span class="feed-related">'+t('同桌 · ','Also ordered · ')+
-            esc(name(extra))+icon('next')+'</span>' : '<span class="feed-alt">'+esc(name(publicDish(post.dish)))+' · '+(i+1)+'</span>'
-          return btn(pic(esc(src),'feed-image')+caption,
-            extra ? jump('D03',{store:extra.store,dish:extra.id}) : open,'feed-slide')
+          const caption = extra ? btn(t('同桌 · ','Also ordered · ')+esc(name(extra))+icon('next'),
+            jump('D03',{store:extra.store,dish:extra.id}),'feed-related') : ''
+          const label = post.who==='self' ? '' : '<span class="feed-origin">'+t('菜式示意','Illustration')+'</span>'
+          return '<div class="feed-slide">'+mn.photo(src,name(extra || publicDish(post.dish))+' · '+(i+1),
+            'feed-open','feed-image')+label+caption+'</div>'
         }).join('')}
       </div>
       ${urls.length>1 ? '<span class="feed-count">'+((slides.get(post.id)||0)+1)+' / '+urls.length+'</span>':''}
@@ -85,15 +86,16 @@ const community = (() => {
     const follow = state.follows.includes(post.who), saved = s.favDishes.includes(d.id)
     const count = (post.replies?.length || 0)+(state.comments[post.id]?.length || 0)
     const person = author(post.who)
-    const price = d.price == null ? '' : '<span class="feed-price">'+esc(displayPrice(d))+'</span>'
+    const price = d.price == null ? '' : '<span class="feed-price">'+esc(displayPrice(d))+
+      enjoyRates.hint(d.price,v.currency,{unit:priceUnit(d)})+'</span>'
     const tried = latest.get(d.id)
     return `<article class="feed-post" data-motion-key="post-${esc(post.id)}">
       <div class="feed-by row"><span aria-hidden="true" class="face face-${post.who}">${esc(s.lang === 'en' ? person[0] : person.slice(-1))}</span>
-        <div class="grow"><b>${esc(person)}</b><small>${esc(shortDate(post) || v.area.split(' · ')[s.lang==='en'?1:0])}</small></div>
+        <div class="grow"><b>${esc(person)}</b><small>${esc((mine ? t('仅本机 · ','On device · ') : t('样本短评 · ','Sample review · '))+(shortDate(post) || v.area.split(' · ')[s.lang==='en'?1:0]))}</small></div>
         ${mine ? ib('more',t('管理短评','Manage review'),command('manage',post.id)) :
           toggle(follow?t('已关注','Following'):t('关注','Follow'),'follow',post.who,follow,'feed-follow')}
       </div>
-      ${gallery(post,open)}
+      ${gallery(post)}
       <div class="feed-dish between">${btn(esc(name(d)),open,'plain')}${price}
         ${post.again ? '<span class="verdict">'+(post.again==='yes'?t('想再点','Order again'):t('不再点','Skip next time'))+'</span>' : ''}</div>
       <p>${esc(post.text)}</p>
@@ -236,7 +238,7 @@ const community = (() => {
     const logged=visits().find(m=>mealDishes(m).some(x=>x.id===d.id))
     const action=logged ? jump('F02',{dish:d.id,meal:logged.id}) : command('log',d.id)
     const label=logged?t('写短评','Write a review'):t('也吃过这道菜？','Tried this dish?')
-    return '<section class="dish-reviews"><div class="between"><h3>'+t('食友短评','Reviews')+'</h3>'+
+    return '<section class="dish-reviews"><div class="between"><h3>'+t('本机短评','Local reviews')+'</h3>'+
       btn(label,action,'plain')+'</div>'+reviews.map(post=>
         btn('<b>'+esc(author(post.who))+'</b><span>'+esc(post.text)+'</span>'+icon('comment'),command('comments',post.id),'review-line')).join('')+'</section>'
   }
@@ -310,7 +312,7 @@ const community = (() => {
           <small>${esc([alternatives?'':name(store(d.store)),meal?.date,meal?.time].filter(Boolean).join(' · '))}</small></div></div>
         ${alternatives}
         <div class="review-paper"><textarea aria-label="${label}" maxlength="800" placeholder="${t('味道怎么样？下次还会点吗？','How was it? Would you order it again?')}" oninput="community.edit(this)">${esc(draft.text)}</textarea>
-        <div class="review-photos">${draft.photos.map((src,i)=>'<div>'+pic(esc(src))+
+        <div class="review-photos">${draft.photos.map((src,i)=>'<div>'+mn.photo(src,t('短评照片 ','Review photo ')+(i+1))+
           ib('close',t('移除照片 ','Remove photo ')+(i+1),command('removePhoto',i))+'</div>').join('')}
           ${draft.photos.length<6 ? rehearsal ? btn(icon('camera')+t('添加照片','Add photos'),'community.pickPhoto()','photo-input') : `<label class="photo-input">${icon('camera')}${t('添加照片','Add photos')}
             <input type="file" accept="image/*" multiple onchange="community.addPhotos(this)" ${p.reading?'disabled':''}></label>`:''}
@@ -325,7 +327,7 @@ const community = (() => {
       <div class="sticky review-dock">
         <button class="plain" onclick="community.discard()">${t('放弃','Discard')}</button>
         <button class="primary grow" id="post-review" onclick="community.publish()" ${p.reading||!draft.text.trim()?'disabled':''}>
-        ${p.reading?t('读取照片…','Reading photos…'):t('发布到发现','Post to Discover')}</button>
+        ${p.reading?t('读取照片…','Reading photos…'):t('存到发现','Save to Discover')}</button>
       </div>`
   }
   const draftNow=()=>state.drafts[keyFor(current().p)]
@@ -415,14 +417,14 @@ const community = (() => {
       return
     }
     root('F01',{following:false},0)
-    toast(t('短评已发布','Review posted'))
+    toast(t('短评已存到本机','Review saved on this device'))
   }
   pages.F01=feed
   pages.F02=composer
   function reviewShare(id) {
     const post=get(id), d=publicDish(post?.dish)
     if(!post || !d)return
-    return {heading:name(d),lines:[name(store(d.store)),post.who==='self'?post.text:author(post.who)+' · '+post.text],photo:images(post)[0]}
+    return {heading:name(d),lines:[name(store(d.store)),post.who==='self'?post.text:t('样本短评 · ','Sample review · ')+author(post.who)+' · '+post.text],photo:images(post)[0],source:post.who==='self'?'':t('菜式示意','Illustration')}
   }
   return {mealParams,reviewShare,changeDish,track,restorePhotos,follow,comments,removeComment,manage,switchFeed,log,dishContext,mealAction,
     like:id=>flip(state.likes,id),want:id=>favorite('dish',id),edit,verdict,addPhotos,usePhoto,pickPhoto,removePhoto,discard,publish}

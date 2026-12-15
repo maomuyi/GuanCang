@@ -64,8 +64,8 @@ const rehearsal = window.enjoyRehearsal === true ? (() => {
       c && !c.placed ? t(['南岸','南岸小馆'],['South Bank','South Bank Kitchen']) :
       c?.intent === 'S02' ? t(['换家','换家店'],['Change','Change venue']) :
       c ? t(['两个人','两个人，预算60元'],['Two people','Two people, budget $60']) : t(
-      ['两个人', '两个人，预算60元', '两个人，预算60元，在南岸小馆帮我点菜'],
-      ['Two people', 'Two people, budget $60', 'Plan a meal for two people at South Bank Kitchen, budget $60'])
+      ['两个人', '两个人，预算60元', '两个人，预算60元，在南岸小馆滨海湾店帮我点菜'],
+      ['Two people', 'Two people, budget $60', 'Plan a meal for two people at South Bank Kitchen, 8 Bayfront Walk, budget $60'])
     window.enjoySpeech(id,'listening')
     timers.set(id, phrases.map((phrase,i) => setTimeout(() => {
       window.enjoySpeech(id, i === phrases.length-1 ? 'final' : 'partial', phrase)
@@ -182,7 +182,7 @@ const rehearsal = window.enjoyRehearsal === true ? (() => {
   // Local schematic, using the same place IDs and actions as the native map.
   function map(list, select, pinText) {
     const home = select === 'selectPin'
-    const selected = home ? s.selected : select === 'journal.selectVisit' ? current().p.filters?.store : ''
+    const selected = home ? s.selected : select === 'journal.selectVisit' ? journal.selectedVisit() : ''
     const coords = {bay:[63,79],jumbo:[18,59],song:[35,44],coconut:[51,24],
       din:[15,23],stall:[22,83],branch:[85,32],empty:[74,12]}
     return '<div class="rehearsal-map">'+
@@ -200,9 +200,12 @@ const rehearsal = window.enjoyRehearsal === true ? (() => {
         </g></svg><div class="rehearsal-pins">`+
       '<span>Singapore</span>'+list.map(v => {
         const [x,y] = coords[v.id] || [50,50]
+        const photo = select === 'journal.selectVisit' && v.img
+        const face = photo ? '<img alt="" src="'+esc(v.img)+'"><b>'+esc(name(v))+'</b>' +
+          (pinText(v).startsWith('★ ') && pinText(v) !== '★ 1' ? '<i>'+esc(pinText(v).slice(2))+'</i>' : '') : esc(pinText(v))
         return '<button data-rehearsal-pin="'+esc(v.id)+'" aria-pressed="'+(selected === v.id)+
           '" aria-label="'+esc(name(v)+' '+pinText(v))+'" style="left:'+x+'%;top:'+y+'%" onclick="'+
-          esc(select+'('+arg(v.id)+')')+'">'+esc(pinText(v))+'</button>'
+          esc(select+'('+arg(v.id)+')')+'">'+face+'</button>'
       }).join('')+'</div></div>'
   }
   return {populate, postMessage, camera, capture, controls, map, pickPhoto}

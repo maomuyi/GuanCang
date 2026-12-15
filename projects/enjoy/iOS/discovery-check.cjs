@@ -51,7 +51,11 @@ const { pathToFileURL } = require('node:url')
         !document.querySelector('.sheet-track').style.scrollSnapType, stop)
     }
     const initial = (await grip.boundingBox()).y
-    assert(initial > 230 && initial < 310)
+    // With no native map, collapse the unused space but keep the failure message visible.
+    const fallback = await p.locator('.map-unavailable').boundingBox()
+    const toolbar = await p.locator('.map-toolbar').boundingBox()
+    assert(fallback.y >= toolbar.y + toolbar.height && fallback.y + fallback.height <= initial)
+    assert(initial > 150 && initial < 210)
     await dragTo(595, 0)
     const peek = (await grip.boundingBox()).y
     assert(peek > 550)

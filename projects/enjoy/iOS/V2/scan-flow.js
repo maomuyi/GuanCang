@@ -68,7 +68,7 @@ const scanFlow = (() => {
   }
   async function present(q, ready, active) {
     const start = performance.now()
-    const duration = reduced.matches ? 100 : q.shots.some(x=>x.lines) ? 2700 : 1450
+    const duration = reduced.matches ? 0 : q.shots.some(x=>x.lines) ? 1550 : 320
     let lastKind = 'bowl'
     const kinds = Object.keys(drawings)
     while (active()) {
@@ -76,7 +76,7 @@ const scanFlow = (() => {
       if (!page) return
       const elapsed = performance.now()-start
       const done = ready() && elapsed >= duration
-      const fraction = elapsed / duration
+      const fraction = elapsed / Math.max(1,duration)
       const pct = done ? 100 : Math.min(94, Math.floor(4 + Math.min(1,fraction)*76 + 14*(1-Math.exp(-elapsed/5000))))
       const count = q.shots.reduce((sum,x)=>sum+x.rows.length,0)
       const kind = kinds[Math.floor(elapsed/3500)%kinds.length]
@@ -84,7 +84,9 @@ const scanFlow = (() => {
         page.querySelector('.scan-scene').innerHTML = drawing(kind)
         lastKind = kind
       }
-      const status = done ? (count ? t('可以开始选菜了','Ready to choose') : t('未读到菜品','No dishes found')) :
+      const review = q.shots.some(shot=>shot.rows.some(row=>row.uncertain && !row.verified))
+      const status = done ? review ? t('请核对菜单','Check the menu') :
+        count ? t('可以开始选菜了','Ready to choose') : t('未读到菜品','No dishes found') :
         !count || fraction < .35 ? t('正在读菜单','Reading your menu') :
         fraction < .7 ? t('正在匹配双语菜名','Matching dish names') : t('正在整理菜品','Organizing dishes')
       const heading = page.querySelector('h2')
@@ -107,8 +109,9 @@ const scanFlow = (() => {
   function thumbnail(d) {
     const src = d.img
     const id = d.id
-    const visible = src && loaded.has(id+src)
-    return `<span class="scan-art" ${src && !visible ? 'data-photo="'+esc(id)+'"' : ''}>
+    if (!src) return '<span class="scan-art blank-art">'+icon('camera')+'<small>'+t('暂无菜图','No dish photo')+'</small></span>'
+    const visible = loaded.has(id+src)
+    return `<span class="scan-art" ${src ? 'data-caption="'+esc(menuPhoto(d)?.label || t('菜式示意','Illustration'))+'"' : ''} ${src && !visible ? 'data-photo="'+esc(id)+'"' : ''}>
       ${visible ? '<img src="'+esc(src)+'" alt="">' : drawing(iconFor(d))}
       ${src && !visible ? '<small>'+t('配图中','Preparing')+'</small>' : ''}
     </span>`
@@ -124,7 +127,7 @@ const scanFlow = (() => {
       if (!d?.img || node.dataset.started) continue
       node.dataset.started = '1'
       const src = d.img
-      const delay = reduced.matches ? 0 : Math.min(1800, 550 + 380*index++)
+      const delay = reduced.matches ? 0 : Math.min(650, 100 + 115*index++)
       const image = new Image()
       image.src = src
       image.alt = ''
@@ -141,7 +144,27 @@ const scanFlow = (() => {
       })
     }
   },{rootMargin:'100px'})
+  let orb, slot
+  function syncDock() {
+    if (current().id!=='D03' && window.speechSynthesis?.speaking) speechSynthesis.cancel()
+    const next = document.querySelector('.scan-orb')
+    if (slot !== next) {
+      orb?.destroy()
+      slot = next
+      orb = slot ? createVoiceLight(slot,slot) : null
+    }
+    orb?.update('idle',true)
+  }
+  assistant.addEventListener('close',syncDock)
   function sync() {
+    syncDock()
+    const rows = document.querySelectorAll('.m-view:has(.scan-summary) .m-sheet-row')
+    if (!reduced.matches) Array.from(rows).slice(0,6).forEach((node,i)=>{
+      if (node.dataset.shown) return
+      node.dataset.shown='1'
+      node.animate([{opacity:.35,transform:'translateY(9px)'},{opacity:1,transform:'none'}],
+        {duration:300,delay:i*52,easing:'ease-out',fill:'backwards'})
+    })
     observer.disconnect()
     for (const node of document.querySelectorAll('[data-photo]')) observer.observe(node)
   }
@@ -154,5 +177,18 @@ const scanFlow = (() => {
     failed.delete(id+dish(id)?.img)
     render()
   }
-  return {drawing, loader, present, thumbnail, sync, retry, retryButton}
+  // Only describe recognised dishes. These are style references, not a recipe from the venue.
+  const guide = [
+    ['Seafood Laksa','海鲜叻沙','椰香微辣','Coconut & chilli','叻沙是东南亚常见的汤粉。椰浆版汤底浓郁，米粉挂汤，辣度因店而异。','Laksa is a Southeast Asian noodle soup. Coconut versions have a rich broth that clings to the noodles. Heat varies.'],
+    ['Nasi Lemak','椰浆鸡饭','椰香咸鲜','Fragrant coconut rice','马来风味的椰浆饭常配参巴酱。米饭带椰香，想少一点辣可以先问能否把酱分开放。','This Malay rice dish pairs coconut-scented rice with sambal. Ask for the sauce separately if you prefer less heat.'],
+    ['Chicken Satay','鸡肉沙爹','炭烤风味','Grilled skewers','沙爹是东南亚常见的烤串，常搭配花生蘸酱。','Satay is a Southeast Asian grilled skewer often served with peanut sauce.'],
+    ['Beef Rendang','仁当牛肉','香料浓郁','Rich spices','仁当源自印尼米南加保饮食传统，常用椰奶和香料慢炖收汁。','Rendang comes from the Minangkabau tradition of Indonesia. Meat is usually slow-cooked with coconut milk and spices.'],
+    ['Iced Lemon Tea','冰柠檬茶','清爽酸甜','Bright & tangy','柠檬的酸味能平衡浓郁的椰浆和香料，想少糖可以先问是否预调。','Citrus balances rich coconut dishes. Ask if the drink is premixed before requesting less sugar.']
+  ]
+  function style(d) {
+    if (!d.name && !d.en) return
+    const row=guide.find(([en,zh])=>[d.en,d.name].filter(Boolean).every(n=>[en.toLowerCase(),zh].includes(n.trim().toLowerCase())))
+    if (row) return {flavour:t(row[2],row[3]),story:t(row[4],row[5])}
+  }
+  return {drawing, loader, present, thumbnail, sync, syncDock, retry, retryButton, style}
 })()

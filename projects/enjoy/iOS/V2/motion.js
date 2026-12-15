@@ -5,21 +5,22 @@ const motion = (() => {
   const timing = { tap: 96, change: 160, travel: 230, ease: 'cubic-bezier(.2,.72,.22,1)' }
   for (const [k, v] of Object.entries(timing))
     document.documentElement.style.setProperty('--motion-' + k, typeof v === 'number' ? v + 'ms' : v)
-  const sheet = document.getElementById('picker')
-  let exitTimer
-  function clearExit() {
-    clearTimeout(exitTimer)
-    sheet.classList.remove('leaving')
-    sheet.inert = false
+  for (const sheet of document.querySelectorAll('#picker, #options')) {
+    let exitTimer
+    function clearExit() {
+      clearTimeout(exitTimer)
+      sheet.classList.remove('leaving')
+      sheet.inert = false
+    }
+    sheet.addEventListener('beforetoggle', (event) => {
+      clearExit()
+      if (event.newState !== 'closed' || reduce.matches || document.hidden) return
+      sheet.classList.add('leaving')
+      sheet.inert = true
+      exitTimer = setTimeout(clearExit, timing.change + 20)
+    })
+    reduce.addEventListener('change', clearExit)
   }
-  sheet.addEventListener('beforetoggle', (event) => {
-    clearExit()
-    if (event.newState !== 'closed' || reduce.matches || document.hidden) return
-    sheet.classList.add('leaving')
-    sheet.inert = true
-    exitTimer = setTimeout(clearExit, timing.change + 20)
-  })
-  reduce.addEventListener('change', clearExit)
   const active = new WeakMap()
   function play(el, frames, duration = timing.change) {
     if (!el || !el.isConnected || reduce.matches || document.hidden) return
@@ -178,6 +179,9 @@ const motion = (() => {
     const map = new Map()
     if (reduce.matches) return map
     for (const el of node.querySelectorAll(tracked)) {
+      // After sorting, the selected map pin must open the new first card immediately.
+      // Translating entire rows across each other leaves the old restaurant under the finger.
+      if (el.matches('.nearby-feed > .venue')) continue
       const r = el.getBoundingClientRect()
       if (visible(r)) map.set(el, r)
     }
@@ -240,7 +244,7 @@ const motion = (() => {
   function edgeState() {
     window.webkit?.messageHandlers?.edgeState?.postMessage({
       language: s.lang,
-      enabled: picker.open || assistant.open || historyV2.length > 1,
+      enabled: picker.open || optionsDialog.open || assistant.open || historyV2.length > 1,
       revision,
     })
   }
@@ -367,7 +371,7 @@ const motion = (() => {
       else if (target.textContent) tick(target)
     }
   })
-  for (const id of ['app', 'picker'])
+  for (const id of ['app', 'picker', 'options'])
     feedback.observe(document.getElementById(id), { subtree: true, childList: true, characterData: true })
   return { draw, sync, play, tick, pulse, reveal, reduce, timing, edgeBack }
 })()

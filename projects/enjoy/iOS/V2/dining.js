@@ -17,12 +17,6 @@ function diningEstimate(lines, people, rules = {}) {
   return { food, gap, minimum, extras, service, tax, total: base + service + tax, missing, uncertain }
 }
 
-// Illustrative cross-rates, deliberately frozen for design review.
-window.reviewRate = (from, to) => {
-  const perSGD = { SGD: 1, CNY: 5.2, USD: 0.74, JPY: 110, EUR: 0.69, THB: 25 }
-  return perSGD[from] && perSGD[to] ? { rate: perSGD[to] / perSGD[from], date: '2026-12-10' } : null
-}
-
 const diningSkin = `<style>
 .dining{overflow-wrap:anywhere;line-height:1.48;font-variant-numeric:tabular-nums}
 .dining *{box-sizing:border-box}
@@ -32,26 +26,28 @@ const diningSkin = `<style>
 .dining .d-actions{flex-wrap:wrap;gap:6px;margin:10px 0}
 .dining .d-row>div:first-of-type{flex:1;min-width:0}
 .dining .d-price{justify-content:space-between;padding:6px 0;align-items:baseline}
-.dining .d-price>strong{flex-shrink:0}
+.dining .d-price>strong{max-width:56%;overflow-wrap:anywhere}
 .dining .d-block{padding:16px 0;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
 .dining .d-hero{font-size:2rem;letter-spacing:-.035em;font-weight:720}
-.dining .d-photo{width:74px;height:80px;object-fit:cover;border-radius:12px;flex-shrink:0}
-.dining .d-tag{font-size:.78em;color:var(--blue);font-weight:650}
+.dining .d-photo-wrap{display:block;position:relative;flex:none;width:clamp(54px,18vw,74px)}
+.dining .d-photo{display:block;width:100%;height:80px;object-fit:cover;border-radius:12px}
+.dining .d-photo-wrap small{position:absolute;inset:auto 0 0;font-size:11px;text-align:center;color:white;background:#08080cce;border-radius:0 0 12px 12px;padding:2px 1px;line-height:1.25}
+.dining .d-tag{font-size:.78em;color:var(--ink);font-weight:650}
 .dining button.d-btn{font:inherit;font-weight:550;font-size:.91em;min-height:44px;min-width:44px;border:0;border-radius:13px;padding:9px 14px;color:inherit;background:color-mix(in srgb,currentColor 6%,transparent);line-height:1.25;white-space:normal}
 .dining button.d-selected{color:var(--on-action);background:var(--action)}
 .dining button.d-main{color:var(--on-action);background:var(--action);width:100%;font-weight:650;font-size:1em;margin:12px 0 4px;min-height:50px}
-.dining button.d-link{color:var(--blue);background:transparent;padding:5px}
+.dining button.d-link{color:var(--ink);background:transparent;padding:5px}
 .dining button.d-warn{color:#ff9587}
 .dining button:disabled{opacity:.45}
 .dining .d-note{border-inline-start:3px solid #ce883d;padding:5px 12px;margin:12px 0;font-size:.9em}
 .dining label.d-field{display:block;margin:12px 0;font-size:.91em;font-weight:600}
 .dining .d-field input,.dining .d-field select,.dining .d-field textarea{display:block;width:100%;min-height:46px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:12px;padding:10px;margin-top:5px;background:transparent;color:inherit;font:inherit;font-weight:400;font-size:max(16px,1rem)}
 .dining .d-check{display:flex;align-items:center;gap:10px;min-height:46px}
-.dining .d-check input{width:21px;height:21px;accent-color:var(--blue)}
+.dining .d-check input{width:21px;height:21px;accent-color:var(--action)}
 .dining .d-big{font-size:1.5rem;font-weight:650;line-height:1.35}
 .dining .d-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .dining .d-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
-.dining .d-tools .d-btn{padding:7px 5px;color:var(--blue);background:transparent}
+.dining .d-tools .d-btn{padding:7px 5px;color:var(--ink);background:transparent}
 .dining .d-controls{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .dining .d-controls .d-btn{padding:6px 9px}
 .dining .d-controls .d-link:first-of-type{margin-left:auto}
@@ -74,7 +70,7 @@ const diningSkin = `<style>
     `<label class="d-field">${esc(label)}<input id="dn-${key}" type="${type}" value="${esc(v ?? '')}" ${attr}></label>`
   const number = (label, k, v, min = 0) =>
     field(label, k, v, 'number', `min="${min}" step="any" inputmode="decimal"`)
-  const headcount = (label, k, n) =>
+  const headcount = (label, k, n, minimum = 0) =>
     '<div class="party-count"><label for="dn-' +
     k +
     '">' +
@@ -83,14 +79,14 @@ const diningSkin = `<style>
     ib('minus', t('减少', 'Remove ') + label, 'stepGuests(this,-1)') +
     '<input id="dn-' +
     k +
-    '" type="number" inputmode="numeric" min="0" max="1000" step="1" value="' +
+    '" type="number" inputmode="numeric" min="' + minimum + '" max="1000" step="1"' + (minimum ? ' required' : '') + ' value="' +
     n +
     '">' +
     ib('plus', t('增加', 'Add ') + label, 'stepGuests(this,1)') +
     '</div></div>'
   window.stepGuests = (el, delta) => {
     const input = el.parentElement.querySelector('input')
-    input.value = Math.min(1000, Math.max(0, Math.floor(+input.value || 0) + delta))
+    input.value = Math.min(+input.max, Math.max(+input.min, Math.floor(+input.value || 0) + delta))
     input.dispatchEvent(new Event('input', { bubbles: true }))
     motion.tick(input, delta)
   }
@@ -107,8 +103,8 @@ const diningSkin = `<style>
     `<div class="d-block"${k ? ' data-motion-key="' + esc(k) + '"' : ''}>${x}</div>`
   const actions = (...x) => `<div class="d-actions">${x.join('')}</div>`
   const pair = (a, b) => `<div class="d-pair">${a + b}</div>`
-  const button = (label, cmd, args = [], kind = '') =>
-    `<button aria-label="${esc(label === '+' ? t('增加一份', 'Add one serving') : label === '−' ? t('减少一份', 'Remove one serving') : label)}" class="d-btn d-${kind}"${['lang', 'pendingStaff', 'delta'].includes(cmd) ? ' aria-pressed="' + (kind === 'selected') + '"' : ''} onclick="diningAction(${esc(JSON.stringify([cmd, ...args]))})">${esc(label)}</button>`
+  const button = (label, cmd, args = [], kind = '', disabled = false) =>
+    `<button${disabled ? ' disabled' : ''} aria-label="${esc(label === '+' ? t('增加一份', 'Add one serving') : label === '−' ? t('减少一份', 'Remove one serving') : label)}" class="d-btn d-${kind}"${['lang', 'pendingStaff', 'delta'].includes(cmd) ? ' aria-pressed="' + (kind === 'selected') + '"' : ''} onclick="diningAction(${esc(JSON.stringify([cmd, ...args]))})">${esc(label)}</button>`
   const main = (l, c, ...a) => button(l, c, a, 'main')
   const link = (l, id, p = {}, kind = '') => button(l, 'go', [id, p], kind)
   const dock = html => '<div class="sticky d-bar">' + html + '</div>'
@@ -145,6 +141,29 @@ const diningSkin = `<style>
   const fmt = (a, v) => money(v, currency(a))
   const cost = (a, i) =>
     i.price == null ? t('待询价', 'Ask price') : (i.estimated ? '≈ ' : '') + fmt(a, i.price * i.qty)
+  // The same rows identify tables in the journal, invitation and assistant.
+  // A saved set has no fees or active order. Its amount is the saved food subtotal.
+  window.tablePreview = (a, template = false) => {
+    const items = a.items, first = items.find(i => i.img)
+    const title = template ? a.name : place(a)
+    const summary = diningSummary(template ? {...a,rules:{}} : a)
+    const heading = template && title !== place(a) ? place(a) : ''
+    const count = [partyText(a.count), items.length ? items.length+t(' 道菜',items.length===1?' dish':' dishes') : '',
+      heading, !template && tableIdentifier(a)].filter(Boolean).join(' · ')
+    const list = items.map(i=>name(i)+(i.qty>1 ? ' × '+i.qty : '')).join(' · ')
+    const value = summary.state === 'empty' ? (a.budget ? t('预算 ','Budget ')+fmt(a,a.budget) : '') :
+      (summary.state === 'partial' ? t('已知 ','Known ') : template && summary.state === 'estimate'
+        ? t('原小计 ','Saved ') : summary.state === 'estimate' ? t('预计 ','Est. ') : '') + summary.value
+    const priced = ['estimate','partial'].includes(summary.state)
+    const photo = menuThumbnail(first) || '<span class="table-thumb empty">'+icon('food')+'</span>'
+    return photo + '<span class="table-caption"><span class="table-identity"><b>'+esc(title)+'</b>'+
+      (template ? '' : '<span class="table-state '+(a.status==='dining'?'active':'')+'">'+state(a)+'</span>') +
+      '</span><small>'+esc(count)+'</small>' +
+      (list ? '<span class="table-dishes">'+esc(list)+'</span>' : '') +
+      (value ? '<span class="saved-cost">'+esc(value) +
+        (priced ? enjoyRates.hint(summary.total,currency(a),{a:template ? null : a}) : '') + '</span>' : '') +
+      '</span>'+icon('next')
+  }
   const rules = (a) => a.rules || store(a.store)?.rules || {}
   const estimate = (a) => diningEstimate(a.items, a.count, rules(a))
   window.bill = (a) => estimate(a).total / 100
@@ -177,6 +196,50 @@ const diningSkin = `<style>
     a.log.unshift(new Date().toTimeString().slice(0, 5) + '  ' + actor(a) + ' · ' + text)
     if (s.offline && a.shared) a.pending = (a.pending || 0) + 1
   }
+  const finishQuestion = a => a.shared
+    ? t('结束后所有成员都不能再改菜，这一桌将变为只读。确认结束？',
+        'Finish for everyone? The table will be read-only for all members.')
+    : t('结束后不能再改菜。结束这一桌？', 'Finish this table? It will become read-only.')
+  function markEnded(a) {
+    a.status = 'ended'
+    a.final = copy(a.items)
+    record(a, state(a))
+    return a
+  }
+  const mealReminder = a => ({
+    id: uid(), kind: 'plan', createdAt: Date.now(),
+    name: '确认这顿实际吃过的菜', en: 'Confirm what you ate',
+    route: 'S02', p: { table: a.id }, read: false, afterMeal: true,
+  })
+  // Personal tables stay editable until the journal and table can be saved together.
+  window.diningTableStamp = a => a && JSON.stringify([a.id, a.startedLocal, a.items])
+  window.finishedTable = a =>
+    a?.status === 'dining' && mutable(a) && isOwner(a) && !a.shared && !a.pending && a.items?.length
+      ? markEnded(copy(a)) : null
+  window.finishLater = id => {
+    const { id: page, p } = current()
+    if (!id || page !== 'S02' || !p.finish || p.table !== id) return
+    const a = table(id)
+    const ended = p.finishStamp === diningTableStamp(a) && finishedTable(a)
+    if (!ended || p.draft?.table !== id || s.meals.some(m => m.table === id))
+      return toast(t('这一桌已变化，请重新核对。', 'The table changed. Review it again.'))
+    if (!confirm(t('结束后不能再改菜。保留草稿，稍后在食旅星图补记？',
+      'Finish this table? You can no longer change the dishes. Keep your draft to finish in Journal later?'))) return
+    delete ended.journalDismissed
+    const next = {
+      ...s,
+      tables: s.tables.map(x => x === a ? ended : x),
+      messages: [mealReminder(a), ...s.messages.filter(m => !(m.afterMeal && m.p?.table === id))],
+    }
+    if (p.formKey && p.draft) {
+      next.formDrafts = (s.formDrafts || []).filter(x => x.id !== p.formKey)
+      if (JSON.stringify(p.draft) !== p.initial) next.formDrafts.push({ id: p.formKey, value: copy(p.draft) })
+    }
+    if (!save(next, 'finishLater(' + JSON.stringify(id) + ')')) return
+    Object.assign(s, next)
+    root('H01')
+    toast(t('这一桌已结束，可在食旅星图补记。', 'Table finished. Record it later in Journal.'))
+  }
   window.canFinishRecorded = (m) => {
     const a = m.table && table(m.table)
     return !!(a && mutable(a) && a.owner !== false && !a.guestView)
@@ -185,20 +248,8 @@ const diningSkin = `<style>
     if (!canFinishRecorded(m)) return
     const a = table(m.table)
     if (a.shared && (s.offline || a.pending)) return toast(t('请先同步这桌的修改', 'Sync changes first'))
-    if (
-      !confirm(
-        a.shared
-          ? t(
-              '结束后所有成员都不能再改菜。结束这一桌？',
-              'Finish for everyone? Nobody can edit afterwards.',
-            )
-          : t('结束后不能再改菜。结束这一桌？', 'Finish this table? It will become read-only.'),
-      )
-    )
-      return
-    a.status = 'ended'
-    a.final = copy(a.items)
-    record(a, state(a))
+    if (!confirm(finishQuestion(a))) return
+    markEnded(a)
     render()
     toast(t('这一桌已结束', 'Table finished'))
   }
@@ -233,7 +284,7 @@ const diningSkin = `<style>
 
   const companions = (a) => s.people.filter((x) => a.party?.includes(x.id))
   const restrictionRequest = (text) =>
-    /过敏|忌口|不能吃|不吃|不辣|免辣|不要辣|allerg|avoid|intoleran|no spice|not spicy/i.test(text || '')
+    /过敏|忌口|不能吃|不能碰|不吃|忌食|不要放|不加|不辣|免辣|不要辣|纯素|素食|清真|无麸质|vegan|vegetarian|halal|kosher|gluten[- ]free|allerg|avoid|intoleran|no |not spicy/i.test(text || '')
   const restrictions = (a) =>
     [
       ...new Set(
@@ -387,6 +438,11 @@ const diningSkin = `<style>
       /猪肉|pork/,
       /乳制品|牛奶|dairy|milk/,
     ]
+    const meat=/鸡肉|鸡饭|炸鸡|猪|排骨|牛肉|鱼|虾|蟹|海鲜|贝类|蛤蜊|pork|chicken|beef|fish|crab|prawn|shrimp|seafood|clams/
+    if (/纯素|素食|vegan|vegetarian/.test(limits) && meat.test(description)) return true
+    if (/纯素|vegan/.test(limits) && /鸡蛋|牛奶|奶酪|eggs?|cheese|dairy/.test(description)) return true
+    if (/清真|halal|kosher/.test(limits) && /猪|pork/.test(description)) return true
+    if (/无麸质|gluten[- ]free/.test(limits) && /小麦|wheat/.test(description)) return true
     return (
       groups.some((g) => g.test(limits) && g.test(description)) ||
       words(limits).some((k) => description.includes(k))
@@ -404,64 +460,51 @@ const diningSkin = `<style>
     )
   }
   const preferred = () => s.currency || 'SGD'
-  function conversion(a) {
-    if (preferred() === currency(a)) return null
-    if (a.rateCurrency === preferred() && a.rateManual)
-      return a.rate ? { rate: a.rate, date: a.rateDate, manual: true } : null
-    return reviewRate(currency(a), preferred())
+  const conversion = (a, to = preferred()) =>
+    currency(a) === to ? null : window.enjoyRates.get(currency(a), to, a)
+  const rateLabel = (a, to, fx) => (fx
+    ? '1 ' + currency(a) + ' ≈ ' + Number(fx.rate.toPrecision(7)) + ' ' + to + ' · '
+    : '') + window.enjoyRates.label(fx)
+  const converted = (a, n) => {
+    const fx = conversion(a)
+    return fx ? '<small>≈ ' + money(fx.rate * n, preferred()) + '</small>' : ''
   }
-  const convert = (a, n) =>
-    money(conversion(a).rate * n, preferred())
-  const converted = (a, n) => (conversion(a) ? '<small>≈ ' + convert(a, n) + '</small>' : '')
   // Divide integer cents before formatting half-cent estimates.
   const perPerson = (total, count) => Math.round(Math.round(total * 100) / count) / 100
-  const summary = (a) => {
-    const e = estimate(a),
-      sum = e.total / 100
-    if (!a.items.length) return note(t('选菜后可查看预计消费。', 'Choose dishes to see an estimate.'))
-    if (e.missing.length === a.items.length && !sum)
-      return note(
-        t(
-          '所有菜品均待询价，暂时无法计算总额和人均。',
-          'All prices are unknown. Total and per-person estimates are unavailable.',
-        ),
-      )
-    const budget = a.budget || 0
-    return (
-      `<small>${e.uncertain ? t('已知部分', 'Known subtotal') : t('预计消费', 'Estimate')} · ${a.count}${t(' 人', ' people')}</small><div class="d-hero">${fmt(a, sum)}</div>${converted(a, sum)}` +
-      (a.count && !e.uncertain
-        ? line(t('人均', 'Per person'), fmt(a, perPerson(sum, a.count)) + converted(a, sum / a.count))
-        : '') +
-      (budget
-        ? line(t('预算', 'Budget'), fmt(a, budget) + converted(a, budget)) +
-          (e.uncertain && sum > budget
-            ? line(t('已知费用超出预算', 'Known costs over budget'), fmt(a, sum - budget))
-            : e.uncertain
-              ? note(
-                  t(
-                    '还有费用未计入，暂时无法确定剩余预算。',
-                    'Missing charges. Budget comparison unavailable.',
-                  ),
-                )
-              : line(
-                  sum > budget ? t('超出', 'Over') : t('剩余', 'Remaining'),
-                  fmt(a, Math.abs(budget - sum)),
-                ))
-        : '') +
-      (e.missing.length ? note(t('尚未计入', 'Excluded') + ' · ' + e.missing.map(name).join('、')) : '')
-    )
-  }
   const stepper = (item, index, cmd) =>
     '<span class="d-qty" role="group" aria-label="' + esc([name(item),item.spec].filter(Boolean).join(' · ')) + '">' +
-      button('−', cmd, [index, -1]) + '<b data-value>' + item.qty + '</b>' + button('+', cmd, [index, 1]) +
+      button('−', cmd, [index, -1], '', cmd === 'scaleQty' && item.qty <= 1) +
+      '<b data-value>' + item.qty + '</b>' + button('+', cmd, [index, 1]) +
     '</span>'
-  function swapLabel(a, n, d, qty) {
-    const items = a.preview.map((item, i) => i === n ? { ...menuItem(d), qty } : item)
-    const proposed = bill({ ...a, items })
-    const price = d.price == null ? t('待询价', 'Ask price') : fmt(a, d.price)
-    const warning = dishConflict(a,d) ? t('可能涉及忌口','Check dietary restrictions')
-      : a.budget && proposed > a.budget ? t('超预算 ', 'Over budget by ') + fmt(a, proposed - a.budget) : ''
-    return [name(d), price, warning].filter(Boolean).join(' · ')
+  // Compare like-for-like alternatives on this branch. Never quote the base
+  // price of a weighed or configurable dish as the finished replacement.
+  function replacements(a,items,n,preview=false) {
+    const old=items[n]
+    const current=dish(old.dish)
+    const before=diningSummary({...a,items})
+    return dishes().filter(d=>d.store===a.store && !d.soldOut && (!preview || !d.kind) &&
+      !items.some(i=>i.dish===d.id)).map(d=>{
+      const conflict=dishConflict(a,d)
+      const exact=!d.kind && d.price!=null
+      const after=exact && diningSummary({...a,items:items.map((i,j)=>j===n ? {...menuItem(d),qty:old.qty} : i)})
+      const delta=after && !before.uncertain && !after.uncertain ? Math.round((after.total-before.total)*100)/100 : null
+      const over=after && a.budget && after.total>a.budget
+      const personal=!a.guestView && !a.shared
+      const skip=personal && (journal.affinity(d)<0 || agentTools.memory.preference(d)<0)
+      const same=current?.category===d.category
+      const caution=conflict ? t('可能涉及忌口','Possible conflict') :
+        restrictions(a) ? t('配料待核','Check ingredients') :
+        skip ? t('你标记过不喜欢','Disliked') : ''
+      const cost=exact ? fmt(a,d.price*old.qty) : d.price==null ? t('待询价','Ask price') :
+        t('先选规格','Choose options')
+      const diff=delta==null ? '' : delta===0 ? t('总价不变','Same total') :
+        (delta>0?t('多 ','Extra '):t('省 ','Save '))+fmt(a,Math.abs(delta))
+      const change=over ? t('超预算 ','Over by ')+fmt(a,after.total-a.budget) : diff
+      const reason=caution || (same ? t('同类','Same category') : '')
+      return {d,score:(conflict?32:0)+(skip?16:0)+(over?8:0)+(exact?0:4)+(same?0:2)+
+        (delta!=null && delta<=0 ? 0 : 1),
+        label:[name(d)+(exact && old.qty>1 ? ' × '+old.qty : ''),cost,change,reason].filter(Boolean).join(' · ')}
+    }).sort((a,b)=>a.score-b.score)
   }
   const mealOverview = (a) => {
     const bill = diningSummary(a)
@@ -479,13 +522,27 @@ const diningSkin = `<style>
         (bill.total > a.budget ? ' · <b class="over-budget">' + t('超出 ', 'Over by ') + fmt(a,bill.total-a.budget) + '</b>'
           : bill.uncertain ? '' : ' · ' + t('剩余 ', 'Left ') + fmt(a,a.budget-bill.total)) + '</small>' : '') + '</section>'
   }
+  const itemInfo = i => {
+    const other = t(i.en,i.name)
+    const original = other && other!==name(i) ? '<small class="d-original">'+esc(other)+'</small>' : ''
+    const label = i.pickedBy || (i.suggested ? t('推荐','Suggested') : t('自选','Your pick'))
+    const source = current().id==='T01' ?
+      '<small class="pick-origin">'+(i.locked!==false ? icon('lock') : '')+
+      esc(label+(i.locked!==false ? t(' · 已锁定',' · Locked') : ''))+'</small>' : ''
+    const notes = [i.spec,i.note].filter(Boolean).join(' · ')
+    return original+source+(notes?'<small>'+esc(notes)+'</small>':'')
+  }
+  const itemPhoto = i => i.img
+    ? `<span class="d-photo-wrap"><img alt="" class="d-photo" src="${esc(i.img)}"><small>${esc(itemPhotoLabel(i))}</small></span>` : ''
   const row = (a, i, extra = '', editable = false) =>
-    `<div class="d-row">${i.img ? `<img alt="" class="d-photo" src="${esc(i.img)}">` : ''}<div><strong>${esc(name(i))}</strong><small>${esc([i.spec, i.note].filter(Boolean).join(' · '))}</small></div><strong>${editable ? '' : '×' + +i.qty + '<br>'}${cost(a, i)}${i.price == null ? '' : converted(a, i.price * i.qty)}</strong></div>${extra}`
+    `<div class="d-row">${itemPhoto(i)}<div><strong>${esc(name(i))}</strong>${itemInfo(i)}</div><strong>${editable ? '' : '×' + +i.qty + '<br>'}${cost(a, i)}${i.price == null ? '' : converted(a, i.price * i.qty)}</strong></div>${extra}`
   const tableButtons = (a, totals) => {
     const p = { table: a.id }
     return (
-      '<div class="d-tools">' +
+      '<div class="d-tools'+(tableParty.active(a) ? ' party-live' : '')+'">' +
       tableBudget(a, totals) +
+      (a.items.length && isOwner(a) && !a.pending && !(a.shared && s.offline) ?
+        link(t('改人数','Resize'),'T01',{table:a.id,resize:true},'link') : '') +
       (a.shared || a.guestView ? link(t('成员与记录', 'Activity'), 'C02', p) : '') +
       button(t('更多', 'More'), 'tableMore') +
       '</div>'
@@ -505,33 +562,80 @@ const diningSkin = `<style>
       a.served,
       a.party,
     ])
-  const sizingReason = (a, i) => {
+  const fixedReason = (a, i) => {
     const d = dish(i.dish)
-    if (!d || d.soldOut)
-      return t('当前菜单不可用，保留原项待核对', 'Unavailable. Verify the original selection.')
-    if (i.price == null || i.estimated || d.kind || i.spec || i.note)
-      return t('需核对价格、规格或备注，保留原份数', 'Keep original. Check price, options or notes.')
-    if (quantity(a.told || [], i) || quantity(a.served || [], i))
-      return t(
-        '已沟通或已开始用餐，保留原份数',
-        'Already discussed or present at meal start. Quantity kept.',
-      )
-    if (i.locked !== false || !i.suggested)
-      return t('自选或锁定，默认不变', 'Your pick or locked. Kept by default.')
+    if (!d || d.soldOut) return t('菜单已变，需核对', 'Check availability')
+    if (i.price == null || i.estimated) return t('需核价', 'Verify price')
+    if (d.kind || i.spec) return t('需核对规格', 'Check options')
+    if (i.note) return t('需核对备注', 'Check note')
+    if (quantity(a.served || [], i)) return t('已开餐', 'Meal started')
+    if (quantity(a.told || [], i)) return t('已告知店员', 'Already shared')
     return ''
   }
-  const resizeSignature = (a, x) =>
+  const suggestedQty = (a, i, count) =>
+    i.locked !== false || !i.suggested || fixedReason(a, i)
+      ? i.qty : Math.max(1, Math.round(i.qty * count / a.count))
+  const minParty = a => Math.max(1, a.children || 0, a.party?.length || 0)
+  const resizeSignature = (a, x, review) =>
     JSON.stringify([
       sizingStamp(a),
-      x ? templateReview(x) : a.items.map((i) => [dish(i.dish)?.kind, dish(i.dish)?.soldOut]),
+      x ? review : a.items.map((i) => [dish(i.dish)?.kind, dish(i.dish)?.soldOut]),
     ])
   function resizeSource(p) {
     const x = p.template ? s.templates.find((y) => y.id === p.template) : null
     if (p.template && !x) return null
-    const review = x ? templateReview(x) : []
+    const review = x ? templateReview(x,p) : []
     const a = x ? { ...x, items: review.flatMap((y) => (y.next ? [y.next] : [])) } : table(p.table)
     if (!a || (!x && (!mutable(a) || !isOwner(a) || a.pending || (a.shared && s.offline)))) return null
     return { a, x, review }
+  }
+  const resized = (a,draft) => ({
+    ...a, count:draft.count,
+    items:a.items.map((i,n)=>({...i,qty:draft.qty[n]})),
+    budget:a.per ? (a.budget*draft.count)/a.count : a.budget,
+  })
+  // On a larger table, offer additions separately from quantity changes.
+  // Lock the current lines in the scratch copy. The user opts into any additions.
+  function additionsFor(a,draft) {
+    const next=resized(a,draft)
+    if (draft.count<=a.count || a.shared || a.guestView || a.status!=='draft' ||
+        a.told?.length || a.served?.length || s.offline || restrictions(a) ||
+        store(a.store)?.coverage==='old' || estimate(next).uncertain) return []
+    next.items.forEach(item=>item.locked=true)
+    next.preview=null
+    proposal(next)
+    return next.preview.slice(a.items.length).filter(i=>![dish(i.dish)?.menuRole,dish(i.dish)?.category].includes('饮品'))
+  }
+  // Prices share a zero baseline. A missing or partial price never becomes a per-person estimate.
+  function resizeCosts(a, next, bill) {
+    const before = diningSummary(a)
+    if (a.count === next.count && before.total === bill.total) return ''
+    const maximum = Math.max(before.total, bill.total)
+    const priceRow = (value, original) => {
+      const label = a.count !== next.count ? partyText(original ? a.count : next.count)
+        : original ? t('原来','Before') : t('调整后','After')
+      const bar = maximum ? '<i style="width:' + value.total / maximum * 100 + '%"></i>' : ''
+      return '<span>' + label + '</span><span aria-hidden="true">' + bar + '</span><strong data-value>' +
+        esc(value.value) + '</strong>'
+    }
+    return '<div class="resize-prices" role="status">' + priceRow(before, true) + priceRow(bill, false) + '</div>' +
+      '<div class="resize-share">' + (bill.state === 'unknown' ? '' : converted(next, bill.total)) +
+        (!bill.uncertain ? '<div class="bill-share"><span>' + t('人均', 'Per person') + '</span> <strong>' +
+          fmt(next, perPerson(bill.total, next.count)) + '</strong></div>' : '') + '</div>'
+  }
+  function resizeDish(a, i, n) {
+    const old = a.items[n]
+    const fixed = fixedReason(a, old)
+    const changed = old.qty !== i.qty
+    const info = [i.spec, i.note].filter(Boolean).join(' · ')
+    const lock = i.locked !== false ? '<span role="img" aria-label="' + t('已锁定', 'Locked') + '">' + icon('lock') + '</span>' : ''
+    const label = fixed ? (i.price == null ? '' : fixed) : changed ? lock + t('原 ' + old.qty + ' 份', 'Was ' + old.qty) :
+      lock ? icon('lock') + t('已锁定', 'Locked') : !i.suggested ? t('自选', 'Your pick') : ''
+    return '<div class="resize-dish' + (changed ? ' changed' : '') + '" data-motion-key="resize-' + n + '">' +
+      itemPhoto(i) + '<div><div class="resize-line"><strong>' + esc(name(i)) + '</strong><b data-value>' +
+      cost(a, i) + '</b></div>' + (info ? '<small>' + esc(info) + '</small>' : '') +
+      '<div class="resize-line"><small>' + label + '</small>' +
+      (fixed ? '<strong>× ' + i.qty + '</strong>' : stepper(i, n, 'scaleQty')) + '</div></div></div>'
   }
   function resizePanel(p) {
     const src = resizeSource(p)
@@ -541,115 +645,96 @@ const diningSkin = `<style>
         note(t('请由发起人在同步完成后调整。', 'The host can adjust once changes are synced.')),
       )
     const { a, x, review } = src
-    const signature = resizeSignature(a, x)
+    const signature = resizeSignature(a, x, review)
     if (p.scale?.signature !== signature)
       p.scale = { signature, count: a.count, qty: a.items.map((i) => i.qty) }
     const draft = p.scale
-    const next = {
-      ...a,
-      count: draft.count,
-      items: a.items.map((i, n) => ({ ...i, qty: draft.qty[n] })),
-      budget: a.per ? (a.budget * draft.count) / a.count : a.budget,
-    }
+    const next = resized(a,draft)
+    const extras = x ? [] : additionsFor(a,draft)
+    const delta = extras.length ? bill({...next,items:next.items.concat(extras)})-bill(next) : 0
+    if (draft.added && draft.added!==JSON.stringify(extras)) delete draft.added
+    if (draft.added) next.items.push(...extras)
+    const changed = next.items.filter((i,n) => i.qty !== a.items[n]?.qty).length
     const skipped = review.filter((y) => !y.next)
-    const compare = (b) =>
-      !b.items.length || (!bill(b) && estimate(b).missing.length === b.items.length)
-        ? '—'
-        : fmt(b, bill(b)) + (estimate(b).uncertain ? t('（已知）', ' known') : '')
-    const hint = t(
-      '只有未锁定的推荐单品会按人数调整，四舍五入，至少一份。自选菜默认保留，特殊规格需要单独核对。',
-      'Only unlocked suggestions scale with the party size, rounded to at least one serving. Your picks stay by default. Review special options separately.',
-    )
+    const status = changed ? t(changed + ' 道有变化', changed + ' changed')
+      : draft.count !== a.count ? t('份数不变', 'Unchanged') : ''
+    const minimum = minParty(a)
     return wrap(
       t('调整人数', 'Change party size'),
-      '<h2>' +
-        esc(place(a)) +
-        '</h2>' +
-        '<div class="d-pair" style="align-items:center">' +
-        number(t('新人数', 'New party size'), 'newCount', draft.count, 1) +
-        button(t('预览份数', 'Preview quantities'), 'scalePreview') +
-        '</div>' +
-        '<small>' +
-        hint +
-        '</small>' +
-        block(
-          line(a.count + t(' 人 · 当前价格', ' guests · current prices'), compare(a)) +
-            '<h3>' +
-            t('调整后', 'After adjustment') +
-            '</h3>' +
-            summary(next),
-        ) +
+      '<div class="resize-count">' + headcount(t('用餐人数', 'Guests'), 'newCount', draft.count, minimum) +
+        '<small role="alert">' + t('请输入 ' + minimum + ' 至 1000 的整数', 'Enter ' + minimum + '–1000 guests') +
+        (minimum > 1 ? t('，需包含儿童和同行人', ', including children and companions') : '') + '</small></div>' +
+      '<div class="resize-preview">' +
+        billCard(next, estimate(next), '', a) +
         (skipped.length
-          ? note(
-              t(
-                '以下菜未计入，请在新桌中重新选择或询价：',
-                'Not included. Review options or prices at the new table: ',
-              ) + skipped.map((y) => name(y.i)).join('、'),
-            )
-          : '') +
-        next.items
-          .map((i, n) => {
-            const old = a.items[n],
-              reason = sizingReason(a, i)
-            const fixed =
-              !dish(i.dish) ||
-              dish(i.dish).soldOut ||
-              i.price == null ||
-              i.estimated ||
-              dish(i.dish).kind ||
-              i.spec ||
-              i.note ||
-              quantity(a.told || [], i) ||
-              quantity(a.served || [], i)
-            return block(
-              row(next, i) +
-                line(t('原份数 → 新份数', 'Before → After'), old.qty + ' → ' + i.qty) +
-                '<small>' +
-                esc(reason || t('按人数估算，可手动修改', 'Scaled estimate. Adjust as needed.')) +
-                '</small>' +
-                (fixed ? '' : actions(button('−', 'scaleQty', [n, -1]), button('+', 'scaleQty', [n, 1]))),
-            )
-          })
-          .join('') +
-        (risk(next) ? note(risk(next)) : '') +
-        '<div class="sticky d-bar">' +
-        button(t('取消', 'Cancel'), 'scaleCancel') +
-        main(
-          x ? t('按预览新建一桌', 'Create from preview') : t('应用到这一桌', 'Apply to table'),
-          'scaleApply',
-        ) +
-        '</div>',
+          ? note(t('未计入，请重新选规格或询价 · ', 'Excluded. Check options or prices · ') +
+              skipped.map((y) => name(y.i)).join(t('、', ', '))) : '') +
+        (a.items.length ? '<details class="resize-rules"><summary aria-label="' +
+          esc(t('菜品份数与调整规则', 'Servings and adjustment rules') + ' ' + status) + '">' + t('菜品份数', 'Servings') +
+          '<span class="portion-delta">' + status + '</span>' + icon('info') + '</summary><small>' +
+          t('推荐菜按人数增减，四舍五入后至少保留 1 份。自选、锁定和手动改过的菜不变，特殊规格请单独核对。',
+            'Unlocked suggestions scale to the nearest serving, minimum one. Your picks, locked dishes and manual changes stay as set. Check special options separately.') +
+          '</small></details>' : '') +
+        a.items.map((_, n) => resizeDish(a, next.items[n], n)).join('') +
+        (extras.length ? '<section class="party-extra"><div><strong>' +
+          esc(extras.map(name).join(' · ')) + '</strong><small>' +
+          (extras.length === 1 ? t('1 份', '1 serving') : t('各 1 份', 'One each')) + ' · +' + esc(fmt(a,delta)) +
+          '<br>' + t('份量请向店员确认', 'Check portions with staff') + '</small></div>' +
+          button(draft.added?t('取消加菜','Undo additions'):t('加入预览','Add to preview'),'scaleExtra',[],'extra') +
+          '</section>' : '') +
+        (risk(next) ? note(risk(next)) : '') + '</div>' +
+        dock(button(t('取消', 'Cancel'), 'scaleCancel') +
+          main(x ? t('按预览新建一桌', 'Create from preview') : t('应用到这一桌', 'Apply to table'), 'scaleApply')),
     )
   }
+  document.addEventListener('input', ({ target }) => {
+    if (target.id !== 'dn-newCount') return
+    const invalid = !target.validity.valid
+    document.querySelector('.resize-preview').inert = invalid
+    document.querySelector('.d-bar .d-main').disabled = invalid
+    if (!invalid) diningAction(['scalePreview'])
+  })
   function resizeAction(cmd, n, v, p) {
     if (cmd === 'scaleCancel') return back()
     const src = resizeSource(p)
-    if (!src || p.scale?.signature !== resizeSignature(src.a, src.x)) {
+    if (!src || p.scale?.signature !== resizeSignature(src.a, src.x, src.review)) {
+      document.getElementById('dn-newCount')?.blur()
       render(0)
       return toast(t('原内容有变化，请重新核对', 'Selection changed. Review again.'))
     }
     const { a, x } = src,
       draft = p.scale,
       count = Number(val('newCount'))
-    if (
-      !Number.isInteger(count) ||
-      count < 1 ||
-      count > 1000 ||
-      count < (a.children || 0) ||
-      count < (a.party?.length || 0)
-    )
+    if (!Number.isInteger(count) || count < minParty(a) || count > 1000)
       return toast(t('请核对人数、儿童和同行人', 'Check party size, children and companions'))
-    if (cmd === 'scalePreview') {
-      draft.count = count
-      draft.qty = a.items.map((i) =>
-        sizingReason(a, i) ? i.qty : Math.max(1, Math.round((i.qty * count) / a.count)),
-      )
-      return render(0)
+    if (cmd === 'scalePreview' || cmd === 'scaleQty') {
+      const hadExtras = draft.added
+      if (cmd === 'scalePreview') {
+        if (count === draft.count) return
+        draft.count = count
+        draft.qty = a.items.map((i, n) => draft.manual?.[n] ? draft.qty[n] : suggestedQty(a, i, count))
+      } else {
+        if (!a.items[n] || fixedReason(a, a.items[n]) || count !== draft.count) return
+        draft.qty[n] = Math.max(1, draft.qty[n] + v)
+        draft.manual ??= {}
+        draft.manual[n] = draft.qty[n] !== suggestedQty(a, a.items[n], count)
+      }
+      render()
+      if (hadExtras && !draft.added)
+        toast(t('加菜建议已变，请重新选择', 'Additions changed. Review your selection.'))
+      return
     }
-    if (count !== draft.count) return toast(t('请先点预览份数', 'Preview the new party size first'))
-    if (cmd === 'scaleQty') {
-      draft.qty[n] = Math.max(1, draft.qty[n] + v)
+    if (count !== draft.count) return toast(t('请重新核对人数', 'Check the party size'))
+    if (cmd === 'scaleExtra') {
+      const extras=additionsFor(a,draft)
+      draft.added=!draft.added && extras.length ? JSON.stringify(extras) : ''
       return render()
+    }
+    const extra=draft.added ? additionsFor(a,draft) : []
+    if (draft.added && draft.added!==JSON.stringify(extra)) {
+      delete draft.added
+      render(0)
+      return toast(t('菜单或要求有变化，请重新核对','Menu or preferences changed. Review again.'))
     }
     const target = x ? newTable(x.store) : a
     if (!x) {
@@ -659,7 +744,7 @@ const diningSkin = `<style>
     }
     if (target.per) target.budget = (target.budget * count) / target.count
     target.count = count
-    target.items = a.items.map((i, j) => ({ ...i, qty: draft.qty[j] }))
+    target.items = a.items.map((i, j) => ({ ...i, qty: draft.qty[j] })).concat(extra)
     target.preview = null
     target.editing = target.swapping = null
     const plan = s.plans.find((y) => y.table === target.id)
@@ -671,7 +756,8 @@ const diningSkin = `<style>
 
   function tableBudget(a, totals) {
     if (!a.items.length) return ''
-    const parts = [a.count + t(' 人', ' guests')]
+    const qty = a.items.reduce((sum,i)=>sum+i.qty,0)
+    const parts = [partyText(a.count),a.items.length+t(' 道',' dishes'),qty+t(' 份',' servings')]
     if (a.budget) {
       parts.push(t('预算 ', 'Budget ') + fmt(a, a.budget))
       if (totals.total > a.budget) {
@@ -691,6 +777,24 @@ const diningSkin = `<style>
     if (!Array.isArray(last)) return t('撤销上次调整','Undo changes')
     return a.status === 'dining' ? t('撤销改菜','Undo edit') : t('撤销选菜','Undo selection')
   }
+  // Only show personal requests on the owner's side, never in the staff view by default.
+  function staffChoices(a) {
+    if (!isOwner(a) || a.shared) return []
+    return [...new Set([s.profile.avoid,a.localLimit ?? a.limit,
+      restrictionRequest(a.request) ? a.request : ''].filter(Boolean)
+      .flatMap(value => value.split(/ · |\n/)).map(x => x.trim()).filter(Boolean)
+      .map(x => restrictionRequest(x) ? x : t('忌口：','Avoid: ') + x))]
+  }
+  function staffOptionsPanel(a) {
+    const options = staffChoices(a)
+    if (!options.length) return ''
+    const lines = (a.staffNote || '').split('\n')
+    return '<fieldset class="staff-choices"><legend>' +
+      t('勾选要给店员看的要求','Select requests to show staff') + '</legend>' +
+      options.map((text,index) => '<label><input type="checkbox" onchange="diningAction([\'staffChoice\',' +
+        index + ',this.checked])" ' + (lines.includes(text) ? 'checked' : '') + '>' + esc(text) + '</label>').join('') +
+      '</fieldset>'
+  }
   pages.T01 = (p) => {
     if (p.resize) return resizePanel(p)
     const a = active(p)
@@ -698,13 +802,14 @@ const diningSkin = `<style>
     if (a.left)
       return wrap(t('这一桌', 'Table'), note(t('你已离开，无法继续编辑。', 'You left this table.')))
     p = { table: a.id }
+    const invite = mutable(a) && isOwner(a) ? btn(icon('people') + t('一起点菜','Group order'),jump('C01',p),'party-invite') : ''
     const showStaffFirst = a.status === 'draft' && !a.staffViewed && !a.told?.length && isOwner(a)
     const live = mutable(a),
       totals = diningSummary(a),
       owner = isOwner(a)
     if (live && !a.items.length && !a.told?.length && a.status === 'draft' && !a.pending && !a.shared && owner)
       return wrap(t('这一桌', 'Table'),
-        '<h2>' + esc(place(a)) + '</h2>' +
+        '<div class="table-heading"><h2>' + esc(place(a)) + '</h2>' + invite + '</div>' +
         '<p class="muted">' + esc([a.count + t(' 人', ' guests'),
           a.budget ? t('预算 ', 'Budget ') + fmt(a, a.budget) : '', a.date?.replace('T', ' ')]
           .filter(Boolean).join(' · ')) + '</p>' +
@@ -715,8 +820,10 @@ const diningSkin = `<style>
 
     return wrap(
       t('这一桌', 'Table'),
-      `<div class="table-heading"><h2>${esc(place(a))}</h2><span class="d-tag">${state(a)}${a.date ? ' · ' + esc(a.date) : ''}</span></div>` +
+      `<div class="table-heading${a.status === 'dining' ? ' dining-now' : ''}"><h2>${esc(place(a))}</h2><span class="d-tag">${state(a)}${a.date ? ' · ' + esc(a.date) : ''}</span>${invite}</div>` +
         (!live ? tableBudget(a, totals) : '') +
+        (a.requestedTime && !a.date ? '<small class="requested-time">'+esc(a.requestedTime)+
+          t(' · 请确认营业时间',' · Check opening hours')+'</small>' : '')+
         (live && (a.guestView || a.actor)
           ? '<div class="between"><small>' +
             t('当前署名', 'Editing as') +
@@ -757,21 +864,25 @@ const diningSkin = `<style>
                 ? link(t('继续选菜', 'Add dishes'), 'D01', { store: a.store, forTable: a.id })
                 : '',
               button(t('AI 帮我点', 'Suggest a meal'), 'planMeal'),
+              a.items.length && owner ? link(t('保存这一桌','Save set'),'T06',p) : '',
               a.undo?.length && (owner || Array.isArray(a.undo[0]))
                 ? button(undoTitle(a), 'undo')
                 : '',
             )
           : '') +
         (risk(a) ? note(risk(a)) : '') +
+        (live && a.items.length ? staffOptionsPanel(a) : '') +
         (live && a.items.length && a.status !== 'dining'
           ? '<small class="order-status">' +
             t('需向店员下单', 'Order with staff in person') +
             '</small>'
           : '') +
         '<div class="sticky d-bar"><button class="d-total" aria-label="' +
-          t('费用与营养明细', 'Costs and nutrition') + ' · ' + totals.label + ' ' + totals.value + '" onclick="go(\'T04\',{table:s.active})"><small>' +
+        t('费用与营养明细', 'Costs and nutrition') + ' · ' + totals.label + ' ' + totals.value +
+        (['estimate','partial'].includes(totals.state) ? ' ' + esc(enjoyRates.reference(totals.total,currency(a),{a})) : '') +
+        '" onclick="go(\'T04\',{table:s.active})"><small>' +
         totals.label + ' ›</small><strong>' + totals.value +
-        '</strong></button>' +
+        '</strong>' + (['estimate','partial'].includes(totals.state) ? enjoyRates.hint(totals.total,currency(a),{a}) : '') + '</button>' +
         (a.items.length || a.told?.length ? link(t('给店员看', 'Show staff'), 'T05', p, showStaffFirst ? 'main' : 'staff') : '') +
         (!live
           ? link(t('记录我吃过的菜', 'Record what I ate'), 'S02', { table: a.id }, 'main')
@@ -816,12 +927,14 @@ const diningSkin = `<style>
     )
   }
   function swapOptions(a, n) {
-    const options = dishes().filter((d) => d.store === a.store && d.id !== a.items[n].dish)
-    return (
-      `<small>${t('选择替代菜品，原规格不保留。', 'Choose a replacement. Options reset.')}</small>` +
-      actions(...options.map((d) => button(name(d), 'swapWith', [n, d.id]))) +
-      (options.length ? '' : t('暂无其他菜品', 'No alternatives'))
-    )
+    const options = replacements(a,a.items,n)
+    if (!options.length) return note(t('没有其他可替换的菜','No other dishes to swap in'))
+    const show = ({d,label}) => button(label,'swapWith',[n,d.id],'alternate')
+    return '<div class="swap-list"><small>'+
+      t('选一道核对，确认前保留原菜。','Choose a dish to review before replacing.')+'</small>'+
+      options.slice(0,3).map(show).join('')+
+      (options.length>3 ? '<details><summary>'+t('更多可选菜品','Other options')+
+        '</summary>'+options.slice(3).map(show).join('')+'</details>' : '')+'</div>'
   }
 
   // Keep only edited fields, scoped to this account, table and acting member.
@@ -851,10 +964,16 @@ const diningSkin = `<style>
       Object.assign(values, requestFields(a, values, current().p.request))
       delete current().p.request
     }
-    updatePartySummary(a)
     values[k] = el.type === 'checkbox' ? el.checked : el.value
+    // The default currency and basis can change before the draft is resumed.
+    if (['budget', 'budgetCurrency', 'basis'].includes(k)) {
+      values.budget = val('budget')
+      values.budgetCurrency = val('budgetCurrency') || currency(a)
+      values.basis = document.querySelector('[name=budget-basis]:checked').value
+    }
     clearDraft(a)
     s.formDrafts.unshift({ id: draftKey(a), value: values })
+    updatePartySummary(a)
     save()
   })
   // Keep assistant suggestions local to this form until the diner edits or applies them.
@@ -871,10 +990,10 @@ const diningSkin = `<style>
       fields.adults = r.count - kids
       fields.children = kids
     }
-    if (r.amount > 0 && currency(a) === 'SGD') {
+    if (r.amount > 0 && (!r.amountCurrency || r.amountCurrency === '?' || enjoyRates.codes.includes(r.amountCurrency))) {
       fields.budget = r.amount
       fields.basis = r.per ? 'each' : 'all'
-      fields.budgetCurrency = 'SGD'
+      fields.budgetCurrency = r.amountCurrency || currency(a)
     }
     const prior = draft.request ?? a.request ?? ''
     if (r.mild && !/不辣|免辣|not spicy/i.test(prior))
@@ -895,20 +1014,41 @@ const diningSkin = `<style>
     }
     updatePartySummary(a)
   }
-  function updatePartySummary(a) {
-    const output = document.getElementById('party-summary')
-    if (!output || !a) return
+  function budgetInput(a) {
     const count = num('adults') + num('children')
     const amount = num('budget')
     const each = document.querySelector('[name=budget-basis]:checked')?.value === 'each'
     const unit = val('budgetCurrency') || currency(a)
     const total = each ? amount * count : amount
+    const fx = conversion(a, unit)
+    let local = unit === currency(a) ? total : fx ? total / fx.rate : null
+    // A rounded foreign display is not a new budget. Preserve the original
+    // amount when reopening the form or editing only unrelated preferences.
+    if (a.budget && total && local != null && unit === a.budgetCurrency && !current().p.request?.amount &&
+        draftFor(a)?.value.budget == null && each === !!a.per) {
+      local = each ? a.budget * count / a.count : a.budget
+    }
+    return { count, each, unit, total, fx, local }
+  }
+  function updatePartySummary(a) {
+    const output = document.getElementById('party-summary')
+    if (!output || !a) return
+    const { count, each, unit, total, fx, local } = budgetInput(a)
+    const quote = document.getElementById('budget-rate')
+    if (quote) {
+      const to = unit === currency(a) ? preferred() : unit
+      quote.hidden = to === currency(a) || to === '?'
+      quote.textContent = quote.hidden ? '' : rateLabel(a, to, unit === to ? fx : conversion(a, to))
+      quote.dataset.rate = fx?.rate ?? ''
+    }
     const invalidParty = !count || count > 1000 || document.querySelector('.party-count input:invalid')
     const invalidBudget = document.getElementById('dn-budget').matches(':invalid') || +val('budget') > 9999999
     const summary = invalidParty ? t('用餐人数须为 1 至 1000 的整数','Enter a party size from 1 to 1000')
       : invalidBudget ? t('请检查预算金额','Check the budget amount')
+      : total && unit === '?' ? t('请确认预算币种','Confirm the budget currency')
       : count + t(' 人', count === 1 ? ' guest' : ' guests') +
         (total ? t(' · 整桌预算 ', ' · Total ') + money(total, unit) +
+          (fx ? ' ≈ ' + fmt(a, local) : '') +
           (!each && count > 1 ? t(' · 人均约 ', ' · ≈ ') + money(total/count, unit) + t('', ' each') : '')
           : t(' · 预算不限',' · No budget limit'))
     if (output.textContent === summary) return
@@ -943,12 +1083,15 @@ const diningSkin = `<style>
     const a = active(p)
     if (!mutable(a)) return empty()
     const profile = !isOwner(a) ? {} : s.profile
-    const fx = conversion(a)
-    const usual =
-      !a.budgetSet && !a.budget && (currency(a) === preferred() || fx)
-        ? Math.max(0, +profile.budget || 0)
-        : 0
-    const foreign = fx && (usual || a.budgetCurrency === preferred())
+    const usual = !a.budgetSet && !a.budget ? Math.max(0, +profile.budget || 0) : 0
+    const stored = usual ? profile.budgetCurrency || preferred() : a.budgetCurrency || currency(a)
+    const fx = conversion(a, stored)
+    // Saved table totals are always in the venue currency. A profile or draft
+    // instead contains the original amount, which must keep its own unit.
+    const unit = (usual || fx) ? stored : currency(a)
+    const pendingUnit = p.request?.amountCurrency || draftFor(a)?.value.budgetCurrency
+    const units = pendingUnit === '?' ? ['?',...enjoyRates.codes] :
+      [...new Set([currency(a),preferred(),unit,pendingUnit].filter(code=>enjoyRates.codes.includes(code)))]
     const hasRequest = p.request?.mild || draftFor(a)?.value.request || a.request
     const requestField = isOwner(a) ? field(t('其他要求', 'Other requests'), 'request', a.request) : ''
     return wrap(
@@ -963,10 +1106,10 @@ const diningSkin = `<style>
         ) +
         pair(
           field(
-            t('预算', 'Budget') + (fx ? '' : ' · ' + currency(a)),
+            t('预算', 'Budget') + (units.length > 1 ? '' : ' · ' + currency(a)),
             'budget',
             usual ||
-              +((a.per ? a.budget / a.count : a.budget) * (foreign ? fx.rate : 1)).toFixed(2) ||
+              +((a.per ? a.budget / a.count : a.budget) * (fx?.rate ?? 1)).toFixed(2) ||
               '',
             'number',
             'min="0" step="any" inputmode="decimal" placeholder="' + t('不限', 'No limit') + '"',
@@ -989,28 +1132,10 @@ const diningSkin = `<style>
             '</div></fieldset>',
         ) +
         '<div id="party-summary" role="status"></div>' +
-        (fx
-          ? select(
-              t('预算币种', 'Budget currency'),
-              'budgetCurrency',
-              foreign ? preferred() : currency(a),
-              [
-                [currency(a), currency(a)],
-                [preferred(), preferred()],
-              ],
-            ) +
-            note(
-              '1 ' +
-                currency(a) +
-                ' ≈ ' +
-                fx.rate.toFixed(4) +
-                ' ' +
-                preferred() +
-                ' · ' +
-                (fx.manual ? t('手填', 'Manual') : t('参考汇率', 'Reference rate')) +
-                ' ' +
-                fx.date,
-            )
+        (units.length > 1
+          ? select(t('预算币种', 'Budget currency'), 'budgetCurrency', unit,
+              units.map(code => [code, code === '?' ? t('请选择币种','Choose currency') : code])) +
+            '<small id="budget-rate"></small>'
           : '')
         ) : note(t('人数和预算由发起人设置。', 'The host sets party size and budget.'))) +
         field(
@@ -1085,17 +1210,29 @@ const diningSkin = `<style>
       return false
     }
     const people = s.people.filter((_, n) => yes('person' + n))
+    const { each, unit, total, fx, local } = budgetInput(a)
+    if (total && unit === '?') {
+      document.getElementById('dn-budgetCurrency')?.focus()
+      return toast(t('请确认预算币种','Confirm the budget currency'))
+    }
+    if (total && (local == null || !Number.isFinite(local))) {
+      updatePartySummary(a)
+      return toast(t('汇率不可用，请用 ', 'Rate unavailable. Enter your budget in ') + currency(a) +
+        t(' 填写预算。', '.'))
+    }
+    if (total && fx && +document.getElementById('budget-rate')?.dataset.rate !== fx.rate) {
+      updatePartySummary(a)
+      return toast(t('汇率已更新，请核对预算。', 'The exchange rate changed. Check the budget.'))
+    }
+    const budget = total ? +local.toFixed(2) : 0
+    if (total && !budget) return toast(t('预算换算后过小，请核对金额。', 'Budget too small after conversion. Check the amount.'))
     const values = {
       count,
       children: kids,
       budgetSet: true,
-      per: document.querySelector('[name=budget-basis]:checked')?.value === 'each',
-      budgetCurrency: val('budgetCurrency') || currency(a),
-      budget: +(
-        (num('budget') *
-          (document.querySelector('[name=budget-basis]:checked')?.value === 'each' ? count : 1)) /
-        (val('budgetCurrency') === preferred() ? conversion(a)?.rate || 1 : 1)
-      ).toFixed(2),
+      per: each,
+      budgetCurrency: unit === '?' ? currency(a) : unit,
+      budget,
       size: num('size'),
       occasion: val('occasion'),
       taste: val('taste'),
@@ -1166,8 +1303,11 @@ const diningSkin = `<style>
     if (likes.some((x) => text.includes(x))) add(8, '符合本桌口味', 'Matches a taste preference')
     if (words(request).some((x) => text.includes(x) && x.length > 1))
       add(12, '符合这次要求', 'Matches this request')
-    if (!a.guestView) {
+    if (!a.guestView && !a.shared) {
       const affinity = journal.affinity?.(d) || 0
+      const preference = agentTools.memory.preference(d)
+      if (preference<0) return null
+      if (preference>0) add(6,'符合口味选择','Matches taste selection')
       if (affinity < 0) return null
       if (affinity > 0) {
         score += affinity * 4
@@ -1194,9 +1334,13 @@ const diningSkin = `<style>
     return {
       d,
       score,
-      reason: reasons.slice(0, 2).join(' · ') || t('按现有菜单补足份数', 'Adds a serving from this menu'),
+      reason: reasons.slice(0, 2).join(' · ') || (store(d.store)?.scan && scanFlow.style(d)?.flavour) || t('按现有菜单补足份数', 'Adds a serving from this menu'),
     }
   }
+  // A deliberate unlock lets a new proposal replace a simple manual pick.
+  // Never lose a note, a configured dish or an item already discussed with staff.
+  const canReplan = (a,i) => i.locked===false && !i.note && !i.spec && i.price!=null &&
+    dish(i.dish) && !dish(i.dish).kind && !quantity(a.told || [],i) && !quantity(a.served || [],i)
   function proposal(a, request = '', review = false) {
     const cheaper = /便宜|省|cheap|less expensive/i.test(request)
     const more = /加一|再加|多一|more|another/i.test(request)
@@ -1211,7 +1355,7 @@ const diningSkin = `<style>
         ? a.items
         : excluded || restrictions(a)
           ? previous
-          : previous.filter((i) => i.locked !== false || !i.suggested || more || less || swap),
+          : previous.filter((i) => !canReplan(a,i) || more || less || swap),
     )
     const candidates = dishes()
       .filter(
@@ -1226,39 +1370,48 @@ const diningSkin = `<style>
       .filter(Boolean)
     const retry = !request && a.preview
     const priority = (x) => x.score - (retry && previous.some((i) => i.dish === x.d.id) ? 25 : 0)
-    const mainDish = d => ['主食','主菜','海鲜'].includes(d?.category)
+    const role = d => d?.menuRole || d?.category
+    const mainDish = d => ['主食','主菜','海鲜'].includes(role(d))
     const needsMain = !base.some(i => mainDish(dish(i.dish)))
     candidates.sort((x, y) =>
       cheaper
         ? x.d.price - y.d.price
-        : priority(y) - priority(x) || (needsMain ? Number(mainDish(y.d)) - Number(mainDish(x.d)) : 0) || (a.budget ? x.d.price - y.d.price : 0),
+        : priority(y) - priority(x) || (needsMain ? Number(mainDish(y.d)) - Number(mainDish(x.d)) : 0),
     )
+    // The budget is a ceiling. Break ties in menu order until the diner asks to spend less.
     // A low price alone should never turn a dinner for two into tea and soup.
     // Keep manual picks, promote a main first and leave drinks for explicit requests.
     if (!review && !more && !less && !/饮料|饮品|喝|drink|beverage/i.test(request)) {
-      const firstMain = needsMain && candidates.find(x => mainDish(x.d))
-      const tier = x => x === firstMain ? 0 : x.d.category === '饮品' ? 3 :
-        x.d.category === '汤品' && !x.d.signature ? 2 : 1
+      const firstMain = needsMain ? candidates.find(x => mainDish(x.d)) : null
+      const hasStaple=role(firstMain?.d)==='主食' || base.some(i=>role(dish(i.dish))==='主食')
+      const share=hasStaple && (a.count===2 || /约会|聚餐|date|group/i.test(a.occasion || '')) &&
+        !/一人一|各点|每人一|两份主食|separate mains|one main each/i.test(request)
+      const tier = x => x===firstMain ? 0 : role(x.d)==='饮品' ? 3 :
+        share && role(x.d)==='小食' ? .5 :
+        role(x.d)==='汤品' && !x.d.signature ? 2 :
+        share && role(x.d)==='主食' && ![x.d.name,x.d.en].filter(Boolean).some(n=>request.toLowerCase().includes(n.toLowerCase())) ? 2 : 1
       candidates.sort((x,y) => tier(x) - tier(y))
     }
     const portions = (arr) => arr.reduce((n, i) => n + i.qty, 0)
     if (less && !review && !excluded) {
-      const i = base.findLastIndex((x) => x.locked === false && x.suggested)
+      const i = base.findLastIndex(x=>canReplan(a,x))
       if (i >= 0) base.splice(i, 1)
     }
     // Replace just one suggested line, preserving its position and quantity.
     // If nothing fits, keep the original rather than silently removing it.
-    const index = swap ? base.findLastIndex(i=>i.suggested && i.locked === false) : -1
+    const index = swap ? base.findLastIndex(i=>canReplan(a,i)) : -1
     const desired = more ? portions(base) + 1 : target(a)
     if (!review && !restrictions(a) && !excluded && !less)
       for (const { d, reason } of candidates) {
         if (swap ? index < 0 : portions(base) >= desired) break
-        if (swap && d.category === '饮品') continue
+        if (swap && role(d) === '饮品') continue
         const item = {
           ...menuItem(d),
           locked: false,
           suggested: true,
-          reason: cheaper ? t('优先选择低价单品', 'Prioritised lower prices') : reason,
+          reason: cheaper ? t('优先选择低价单品', 'Prioritised lower prices') :
+            role(d)==='小食' && base.some(i=>role(dish(i.dish))==='主食')
+              ? t('已有主食，配一道小食','A side to complement your main') : reason,
         }
         const items = [...base]
         if (swap) item.qty = base[index].qty
@@ -1280,7 +1433,8 @@ const diningSkin = `<style>
     const {venue, a, request} = task
     if (!venue || (a && (!canManageTable(a) || hasDiningDraft(a)))) return
     const working = a ? copy(a) : tableDraft(venue.id)
-    if (restrictions(working) || restrictionRequest(text) || request.mild) return
+    if (enjoyRates.budgetValue(request,currency(working),working) == null) return
+    if (restrictions(working) || restrictionRequest(text) || request.mild || request.restriction) return
     applyMealRequest(working, request)
     if (request.children != null) working.children = Math.min(working.count, request.children)
     if ((working.children || 0) > working.count || working.party?.length > working.count) return
@@ -1294,15 +1448,22 @@ const diningSkin = `<style>
     if (!working.preview.length) return
     const unchanged = (swap || retry) && prior && samePicks(working.preview,prior)
     const summary = diningSummary({...working, items:working.preview})
+    const snapshot = a && guardState(a)
     const show = () => {
+      if (a && (table(a.id)!==a || guardState(a)!==snapshot || !canManageTable(a)))
+        return toast(t('餐桌已变化，请重新搭配。','The table changed. Request a new suggestion.'))
       const source = a || newTable(venue.id)
       working.id = source.id
       working.chatRequest = request
       working.pendingPrefs = {count:working.count, children:working.children || 0, budget:working.budget, per:!!working.per,
-        budgetSet:!!working.budgetSet, budgetCurrency:currency(working)}
+        ...(working.occasion ? {occasion:working.occasion} : {}),
+        ...(working.requestedTime ? {requestedTime:working.requestedTime} : {}),
+        budgetSet:!!working.budgetSet, budgetCurrency:working.budgetCurrency || currency(working)}
       showPreview(source,working)
     }
-    return {store:working.store, preview:working.preview, summary, show, unchanged}
+    const excess=working.budget ? Math.max(0,summary.total-working.budget) : 0
+    const short=working.preview.reduce((n,i)=>n+i.qty,0)<target(working)
+    return {store:working.store, tableId:a?.id, preview:working.preview, count:working.count, summary, show, unchanged, excess, short}
   }
   pages.T03 = (p) => {
     const source = active(p)
@@ -1395,7 +1556,8 @@ const diningSkin = `<style>
         (portions < target(a)
           ? note(t('还未配足。可调整预算、手选规格或补菜。', 'Below target. Adjust budget or add dishes.'))
           : '') +
-        '<small class="portion-note">' + t('份量和特殊要求请向店员确认。','Check portions and requests with staff.') + '</small>' +
+        '<small class="portion-note">' + esc(energyFor(temp.items,temp.count).label)+' · '+
+          t('份量请向店员确认。','Confirm portions with staff.') + '</small>' +
         field(t('还想怎么调整？', 'What would you change?'), 'adjust') +
         actions(
           button(t('调整', 'Adjust'), 'adjust'),
@@ -1409,63 +1571,178 @@ const diningSkin = `<style>
           main(t('用这套搭配', 'Use this selection'), 'apply') + '</div>',
     )
   }
-  function nutrition(a, resultsOnly = false) {
-    const keys = ['kcal', 'protein', 'fat', 'carbs'],
-      totals = [0, 0, 0, 0],
-      own = [0, 0, 0, 0],
-      missing = [0, 0, 0, 0]
-    const labels = [t('热量', 'Energy'), t('蛋白质', 'Protein'), t('脂肪', 'Fat'), t('碳水', 'Carbs')]
-    const knownOwn = [false, false, false, false]
-    const fields = a.items
-      .map((i, n) => {
-        const d = dish(i.dish) || {},
-          mine = Math.min(i.qty, (a.guestView ? a.guestPortions : a.portions)?.[key(i)] ?? 0)
-        keys.forEach((k, j) => {
-          const v = i[k] ?? d[k]
-          if (v == null) missing[j]++
-          else {
-            totals[j] += v * i.qty
-            own[j] += v * mine
-            if (mine > 0) knownOwn[j] = true
-          }
-        })
-        return field(name(i) + ' · ' + t('最多', 'max') + ' ' + i.qty, 'portion' + n, mine,
-          'number', 'min="0" max="'+i.qty+'" step="any" inputmode="decimal"')
-      })
-      .join('')
-    const results =
-      (resultsOnly ? '<small>'+t('已更新个人估算','Personal estimate updated')+'</small>' : '') +
-      labels
-        .map((l, j) =>
-          line(
-            l,
-            missing[j] === a.items.length
-              ? '—'
-              : totals[j].toFixed(1) +
-                  ' / ' +
-                  (knownOwn[j] ? own[j].toFixed(1) : '—') +
-                  (j ? ' g' : ' kcal'),
-          ),
-        )
-        .join('') +
-      (missing.some(Boolean) ? note(t('部分营养数据缺失。', 'Some nutrition values are missing.')) : '')
-    if (resultsOnly) return results
-    return (
-      '<h2>' +
-      t('整桌 / 我的摄入', 'Table / My intake') +
-      '</h2><small>' +
-      t(
-        '按菜单和基础份量估算，未含额外加料。只汇总已知项目，未填食用量或缺数据时显示 —。',
-        'Estimates for standard servings. Extras excluded. A dash means no portion entered or data unavailable.',
-      ) +
-      '</small><div class="intake-result" role="status">' +
-      results +
-      '</div><h3>' +
-      t('我实际吃了几份？', 'How many servings did I eat?') +
-      '</h3>' +
-      fields +
-      main(t('更新个人估算', 'Update my estimate'), 'portions')
-    )
+  function billCard(a, e, breakdown, previous = null) {
+    const bill = diningSummary(a)
+    const priced = bill.state === 'estimate' || bill.state === 'partial'
+    const fx = conversion(a)
+    const budget = a.budget || 0
+    const remaining = Math.round((budget - bill.total) * 100) / 100
+    const comparison = previous && priced && resizeCosts(previous, a, bill)
+    const amount = comparison || '<div class="bill-amounts"><div><strong class="d-hero">' + esc(bill.value) +
+      '</strong>' + (priced ? converted(a, bill.total) : '') + '</div>' +
+      (priced && !bill.uncertain && a.count
+        ? '<div class="bill-share"><span>' + t('人均', 'Per person') + '</span> <strong>' +
+          fmt(a, perPerson(bill.total, a.count)) + '</strong>' + converted(a, bill.total / a.count) + '</div>' : '') + '</div>'
+    const compare = !budget || !priced ? '' : '<div class="bill-budget">' +
+      '<span>' + t('预算 ', 'Budget ') + fmt(a, budget) + '</span>' +
+      (remaining < 0 ? '<strong class="over-budget">' +
+        (bill.uncertain ? t('已知费用超出预算 ', 'Known costs over budget by ') : t('超出 ', 'Over by ')) +
+        fmt(a, -remaining) + '</strong>' : bill.uncertain ? t('剩余待核实', 'Balance unknown') :
+        '<strong>' + t('剩余 ', 'Left ') + fmt(a, remaining) + '</strong>') +
+      (!bill.uncertain ? '<span class="budget-bar" aria-hidden="true"><i style="width:' +
+        Math.min(100, bill.total / budget * 100) + '%"></i></span>' : '') + '</div>'
+    const photos = previous ? '' : a.items.filter(i => i.img).slice(0,3).map(i =>
+      '<img alt="' + esc(itemPhotoLabel(i)) + '" src="' + esc(i.img) + '">').join('')
+    return '<section class="cost-overview' + (previous ? ' resize-overview' : '') + '"><header class="metric-header"><h2>' +
+      icon('wallet') + (priced ? bill.label : t('预计消费','Estimate')) + '</h2><small>' +
+      esc(place(a)) + (previous ? '' : ' · ' + partyText(a.count)) + '</small></header>' +
+      (a.items.length ? amount : note(t('选菜后可查看预计消费。', 'Choose dishes to see an estimate.'))) + compare +
+      (e.missing.length ? '<small class="bill-missing">' +
+        esc(t('尚未计入 · ','Excluded · ') + e.missing.map(name).join(t('、',', '))) + '</small>' : '') +
+      (e.gap && !e.minimum ? '<small class="bill-missing">' +
+        t('已知菜价距低消还差 ', 'Known food total below minimum by ') + fmt(a, e.gap/100) + '</small>' : '') +
+      (priced && !previous && fx ? '<small>' + esc(rateLabel(a, preferred(), fx)) + '</small>' : '') +
+      (preferred() !== currency(a) && !fx
+        ? note(t('汇率不可用，仅显示原币。', 'No rate available. Original currency only.')) : '') +
+      (!previous && a.items.length ? '<details class="bill-details"><summary>' +
+        (photos ? '<span class="bill-photos">' + photos + '</span>' : '') +
+        '<span>' + a.items.length + t(' 道菜',a.items.length===1 ? ' dish' : ' dishes') + '</span>' +
+        '<span>' + t('费用明细','Breakdown') + '</span></summary>' + breakdown + '</details>' : '') + '</section>'
+  }
+
+  // The ring counts dishes with a usable energy estimate, never a daily target.
+  function coverageRing(known, count) {
+    return '<div class="coverage-ring"><svg viewBox="0 0 100 100" aria-hidden="true">' +
+      '<circle cx="50" cy="50" r="44"/>' +
+      (known ? '<circle cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="' +
+        (known / count * 100) + ' 100" transform="rotate(-90 50 50)"/>' : '') +
+      '</svg><strong>' + known + '/' + count + '</strong><span>' + t('已计菜品','Counted') + '</span></div>'
+  }
+
+  const nutrients = ['protein', 'fat', 'carbs']
+  function grams(items, nutrient) {
+    let total = 0, known = 0
+    for (const item of items) {
+      const amount = item[nutrient]
+      if (!hasNutritionBasis(item) || !Number.isFinite(amount) || amount < 0) continue
+      total += amount * item.qty
+      known++
+    }
+    return {value: known ? total : null, missing: known !== items.length}
+  }
+  const compactNumber = n => n.toFixed(1).replace(/\.0$/, '')
+  function nutritionResult(a, portions) {
+    const personal = !!portions
+    const items = personal ? a.items.flatMap((i, n) => portions[n] > 0 ? [{...i,qty:portions[n]}] : []) : a.items
+    if (!items.length) return '<div class="intake-empty"><div class="energy-value"><strong>—</strong> kcal</div><small>' +
+      t('填入吃过的份数，半份填 0.5。', 'Enter the servings you ate. Use 0.5 for half a serving.') + '</small></div>'
+    const energy = energyFor(items, personal ? 1 : a.count)
+    const total = energy.format(1, 1).replace(/\.0$/, '')
+    const caption = !energy.known ? t('营养数据不足','Nutrition unavailable') :
+      personal ? t('按填写份数估算','Estimated from your portions') :
+      a.count ? t('均分约 ', 'Shared equally ≈ ') + energy.format(a.count) + t(' kcal/人', ' kcal each') : ''
+    const title = energy.omitted.length ? t('已计热量','Known energy') :
+      personal ? t('我的热量','My energy') : t('整桌热量','Table energy')
+    const macros = nutrients.map(k => grams(items, k))
+    // All three bars use the same zero baseline and scale, even when switching views.
+    const maximum = Math.max(0, ...(personal ? nutrients.map(k => grams(a.items, k)) : macros).map(x => x.value || 0))
+    const names = [t('蛋白质','Protein'),t('脂肪','Fat'),t('碳水','Carbs')]
+    const chart = macros.every(m => m.value == null) ? '' :
+      '<div class="macro-chart">' + macros.map(({value}, j) =>
+        '<div class="macro-row ' + nutrients[j] + '"><span>' + names[j] + '</span>' +
+        '<span class="gram-bar" aria-hidden="true"><i style="width:' +
+          (value && maximum ? value / maximum * 100 : 0) + '%"></i></span>' +
+        '<strong>' + (value == null ? '—' : compactNumber(value) + ' <span>g</span>') + '</strong></div>',
+      ).join('') + '</div>'
+    const missing = energy.omitted.length
+      ? t('热量未计入 · ', 'Calories excluded · ') + energy.omitted.map(name).join(t('、', ', '))
+      : macros.some(m => m.missing) ? t('部分营养数据缺失', 'Some nutrients unavailable') : ''
+    const explanation = t('只统计份量和营养数据明确的菜品，不含加料。现场菜单按你填写的数值计算。',
+      'Only known servings and nutrient values count. Extras are excluded. Scanned menus use your entries.')
+    return '<div class="energy-summary"><div><span class="energy-title">' + title + '</span>' +
+      '<div class="energy-value"><strong data-value>' + total + '</strong> kcal</div>' +
+      '<small>' + caption + '</small></div>' + coverageRing(energy.known, items.length) + '</div>' + chart +
+      '<details class="nutrition-source"><summary>' + icon('info') + '<span>' +
+      esc(missing || t('估算说明','About these estimates')) + '</span></summary>' +
+      '<small>' + explanation + (energy.omitted.length && macros.some(m => m.missing)
+        ? t('部分营养数据缺失。', ' Some nutrients are unavailable.') : '') + '</small></details>'
+  }
+
+  // A scan can keep two lines with the same dish, options and note at different
+  // prices. Preserve existing keys for ordinary meals; distinguish repeated lines.
+  window.portionFor = (a, item) => {
+    const saved = a.guestView ? a.guestPortions : a.portions
+    return saved?.['line:' + item.motionId] ?? (item.partyMember ? undefined : saved?.[key(item)])
+  }
+  function savePortions(a) {
+    const keys = a.items.map(key)
+    const unique = new Set(), duplicates = new Set()
+    for (const k of keys) {
+      if (unique.has(k)) duplicates.add(k)
+      unique.add(k)
+    }
+    a[a.guestView ? 'guestPortions' : 'portions'] = Object.fromEntries(a.items.map((item, n) => [
+      duplicates.has(keys[n]) || item.partyMember ? 'line:' + (item.motionId ??= uid()) : keys[n],
+      Math.min(item.qty, num('portion' + n)),
+    ]))
+  }
+  function nutrition(a, personal) {
+    const portions = a.items.map(i => Math.min(i.qty, portionFor(a, i) ?? 0))
+    const fields = a.items.map((i,n) => {
+      const label = [name(i), i.spec].filter(Boolean).join(' · ')
+      const step = delta => ib(delta < 0 ? 'minus' : 'plus',
+        (delta < 0 ? t('减少半份 ', 'Remove half a serving of ') : t('增加半份 ', 'Add half a serving of ')) + label,
+        'diningAction(["stepPortion",' + n + ',' + delta + '])')
+      return '<div class="portion-row" data-motion-key="portion-' + esc(i.motionId ??= uid()) +
+        '"><label class="d-field"><span>' + esc(label) +
+        '<small>' + t('最多 ' + i.qty + ' 份', 'Up to ' + i.qty + ' servings') + '</small></span>' +
+        '<input id="dn-portion' + n + '" type="number" min="0" max="' + i.qty +
+        '" step="any" inputmode="decimal" value="' + portions[n] + '"></label>' + step(-0.5) + step(0.5) + '</div>'
+    }).join('')
+    const toggle = (mine, title) => '<button aria-pressed="' + (mine === personal) +
+      '" onclick="diningAction([&quot;intakeView&quot;,' + mine + '])">' + title + '</button>'
+    return '<section class="portion-options"><header class="metric-header">' +
+      '<h2>' + icon('flame') + t('营养','Nutrition') + '</h2><div class="intake-switch" role="group" aria-label="' +
+      t('统计范围','Nutrition view') + '">' + toggle(false,t('整桌','Table')) + toggle(true,t('我的摄入','My intake')) +
+      '</div></header><div class="intake-result" role="status">' + nutritionResult(a, personal ? portions : null) +
+      '</div><div class="portion-fields"' + (personal ? '' : ' hidden') + '><h3>' +
+      t('我吃了几份？','My servings') + '</h3>' + fields +
+      main(t('更新个人估算', 'Update my estimate'), 'portions') + '</div></section>'
+  }
+  function displayIntake(a, personal, keepPosition = false) {
+    const panel = document.querySelector('.portion-options')
+    if (!panel) return
+    const fields = panel.querySelector('.portion-fields')
+    const top = keepPosition && fields.getBoundingClientRect().top
+    fields.hidden = !personal
+    panel.querySelectorAll('.intake-switch button').forEach((el,n) => el.setAttribute('aria-pressed', String(!!n === personal)))
+    const invalid = personal && invalidInput(panel)
+    const amounts = personal && !invalid ? a.items.map((i,n) => num('portion' + n)) : null
+    const html = invalid ? '<p class="amount-error">' + t('请检查填写的份数','Check your servings') + '</p>' :
+      nutritionResult(a, amounts)
+    motion.sync(panel.querySelector('.intake-result'), html)
+    // A first serving can reveal three bars above the active control. On tall
+    // screens leave just enough scroll room to keep that control under the finger.
+    const page = panel.parentElement
+    if (keepPosition) {
+      const delta = fields.getBoundingClientRect().top - top
+      if (Math.abs(delta) > 0.5) {
+        const target = Math.max(0, scrollY + delta)
+        const origin = page.getBoundingClientRect().top + scrollY
+        page.style.minHeight = target ? Math.ceil(innerHeight + target - origin) + 'px' : ''
+        scrollTo(0, target)
+      }
+    } else page.style.minHeight = ''
+  }
+  // A guest may remove an earlier row while the host is typing a serving. Match by line, not position.
+  window.refreshSharedBill = a => {
+    const values = new Map([...document.querySelectorAll('.portion-row')].map(row =>
+      [row.dataset.motionKey, row.querySelector('input').value]))
+    render()
+    for (const row of document.querySelectorAll('.portion-row')) {
+      if (values.has(row.dataset.motionKey)) row.querySelector('input').value = values.get(row.dataset.motionKey)
+    }
+    displayIntake(a, !!current().p.personal)
   }
   function chargeValues() {
     return {
@@ -1480,6 +1757,21 @@ const diningSkin = `<style>
       extra: num('extra'),
     }
   }
+  // Rate changes are staged separately from charges. A new automatic quote,
+  // or an unavailable quote, must never pin a rate when only taxes were edited.
+  function rateEditor(a, p) {
+    const unit = preferred()
+    const edit = p.rateEdit?.unit === unit ? p.rateEdit : null
+    const manual = edit ? !edit.auto :
+      a.rateManual && a.rateCurrency === unit && (!a.rateBase || a.rateBase === currency(a))
+    const fx = edit?.auto ? window.enjoyRates.get(currency(a), unit) : conversion(a)
+    const value = manual ? edit?.value ?? a.rate : fx ? +fx.rate.toPrecision(8) : ''
+    const source = (edit && manual ? t('手动', 'Manual')
+      : (manual && !fx ? t('手动 · ', 'Manual · ') : '') + window.enjoyRates.label(fx)) +
+      (edit ? t(' · 重新计算后生效', ' · Recalculate to apply') : '')
+    return { value, controls: '<small>' + esc(source) + '</small>' +
+      (manual ? button(t('恢复自动汇率', 'Use automatic rate'), 'resetRate', [], 'link') : '') }
+  }
   function invalidInput(panel) {
     return [...panel.querySelectorAll('input[type=number]')].find(el=>!el.validity.valid || el.valueAsNumber>9999999)
   }
@@ -1493,7 +1785,8 @@ const diningSkin = `<style>
     const error = document.createElement('small')
     error.className = 'amount-error'
     error.role = 'alert'
-    error.textContent = bad.max ? t('请输入 0 到 '+bad.max+' 份','Enter 0 to '+bad.max+' servings')
+    error.textContent = bad.id === 'dn-rate' && bad.valueAsNumber <= 0 ? t('汇率须大于 0','Enter a rate above zero')
+      : bad.max ? t('请输入 0 到 '+bad.max+' 份','Enter 0 to '+bad.max+' servings')
       : bad.valueAsNumber > 9999999 ? t('数值过大','Value too large')
       : t('请输入零或正数','Enter zero or a positive value')
     panel.querySelector('.amount-error')?.remove()
@@ -1504,13 +1797,18 @@ const diningSkin = `<style>
     if (current().id !== 'T04') return
     event.target.closest('label')?.querySelector('.amount-error')?.remove()
     if (event.target.closest('.portion-options')) {
-      document.querySelector('.intake-result > small')?.remove()
+      displayIntake(table(current().p.table), true, true)
       return
     }
     const panel = event.target.closest('.charge-options')
     if (!panel) return
     const a = table(current().p.table)
     if (!a) return
+    if (event.target.id === 'dn-rate') {
+      const p = current().p
+      p.rateEdit = {unit:preferred(), value:event.target.value, auto:event.target.value === ''}
+      panel.querySelector('.rate-controls').innerHTML = rateEditor(a, p).controls
+    }
     const output = panel.querySelector('output')
     const result = diningSummary({...a,rules:chargeValues()})
     output.textContent = invalidInput(panel) ? t('请检查输入的数值','Check the values')
@@ -1523,14 +1821,13 @@ const diningSkin = `<style>
     const e = estimate(a),
       r = rules(a),
       moneyLine = (l, n) => line(l, fmt(a, n / 100))
-    const fx = conversion(a),
-      rate = fx?.rate || 0
+    const fx = conversion(a)
+    const editor = preferred() !== currency(a) && mutable(a) && isOwner(a) ? rateEditor(a,p) : null
     return wrap(
       t('费用与营养', 'Costs and nutrition'),
-      '<section class="meal-overview cost-overview"><b>'+esc(place(a))+'</b>'+summary(a)+'</section>' +
-        block(
+      billCard(a, e,
           '<div class="cost-items">'+a.items.map(i=>line(esc(name(i)) + ' × ' + i.qty +
-            (i.spec?'<small>'+esc(i.spec)+'</small>':''),cost(a,i))).join('')+'</div>' +
+            (i.spec?'<small>'+esc(i.spec)+'</small>':''),e.missing.includes(i) ? t('待询价','Ask price') : cost(a,i))).join('')+'</div>' +
             (a.items.length && e.missing.length===a.items.length
               ? line(t('菜品小计','Food'),t('待询价','Ask price'))
               : moneyLine(e.missing.length?t('已知菜品小计','Known food subtotal'):t('菜品小计', 'Food'), e.food)) +
@@ -1543,34 +1840,14 @@ const diningSkin = `<style>
                 : t('税', 'Tax') + ' ' + (r.tax || 0) + '%',
               e.tax,
             ) : '') +
-            (e.gap && !e.minimum
-              ? note(t('已知菜价距低消还差 ', 'Known food total below minimum by ') + fmt(a, e.gap / 100))
-              : '') +
             '<small>' +
             t(
               '费用按当前设置估算，请向门店核实。',
               'Estimated from current settings. Confirm charges with the restaurant.',
             ) +
-            '</small>',
-        ) +
-        (preferred() !== currency(a)
-          ? block(
-              rate
-                ? line(t('参考换算', 'Approximate'), convert(a, e.total / 100)) +
-                    '<small>' +
-                    (fx.manual ? t('手填汇率', 'Entered rate') : t('参考汇率', 'Reference rate')) +
-                    ' · 1 ' +
-                    currency(a) +
-                    ' ≈ ' +
-                    rate.toFixed(4) +
-                    ' ' +
-                    preferred() +
-                    ' · ' +
-                    esc(fx.date) +
-                    '</small>'
-                : note(t('汇率不可用，仅显示原币。', 'No rate available. Original currency only.')),
-            )
-          : '') +
+            '</small>' +
+            (fx && a.budget ? line(t('预算换算', 'Converted budget'), money(fx.rate * a.budget, preferred())) : '')) +
+        (a.items.length ? nutrition(a, !!p.personal) : '') +
         (mutable(a) && isOwner(a)
           ? '<details class="charge-options"><summary>' + icon('filter') +
             t('调整本桌收费与汇率', 'Edit charges and exchange rate') +
@@ -1592,15 +1869,14 @@ const diningSkin = `<style>
             ) +
             number(t('最低消费', 'Minimum'), 'minimum', r.minimum || 0) +
             check(t('不足时收取差额', 'Charge shortfall'), 'topUp', r.topUp) +
-            (preferred() !== currency(a)
-              ? number('1 ' + currency(a) + ' → ' + preferred(), 'rate', rate)
+            (editor
+              ? number('1 ' + currency(a) + ' → ' + preferred(), 'rate', editor.value, 0.00000001) +
+                '<div class="d-actions rate-controls">' + editor.controls + '</div>'
               : '') +
             '<div class="charge-apply"><output aria-live="polite"></output>' +
             main(t('重新计算', 'Recalculate'), 'fees') +
             '</div></details>'
-          : '') +
-        (a.items.length ? '<details class="meal-extras portion-options"><summary>' + icon('food') +
-          t('营养与个人摄入', 'Nutrition and my portions') + '</summary>' + nutrition(a) + '</details>' : ''),
+          : ''),
     )
   }
   // The dining-start snapshot is only for additions. It does not imply that
@@ -1840,15 +2116,19 @@ const diningSkin = `<style>
         dock(link(t('回到这一桌', 'Return to table'), 'T01', { table: a.id }, 'main')),
     )
   }
-  function templateReview(x) {
-    return x.items.map((i) => {
+  // Reconfirm volatile prices and options in this preview only. Never rewrite the saved set.
+  const setVersion = d => d && JSON.stringify([d.id,d.store,d.name,d.kind,d.spec,d.price,store(d.store)?.currency])
+  function templateReview(x,p) {
+    return x.items.map((i,index) => {
       const d = dish(i.dish)
-      if (!d || d.soldOut) return { i, issue: t('已失效，不加入', 'Unavailable, skipped') }
-      if (d.kind || d.price == null)
-        return {
-          i,
-          issue: t('请在新桌中重新选规格或询价', 'Choose options or price again in the new table'),
-        }
+      if (!d || d.soldOut || (d.store !== x.store && store(d.store)?.publicId !== x.store) ||
+          store(d.store)?.currency !== currency(x) || store(x.store)?.currency !== currency(x))
+        return { i, issue: t('已失效，不加入', 'Unavailable, skipped') }
+      if (d.kind || d.price == null) {
+        const choice = p.setChoices?.[index]
+        const next = choice?.version === setVersion(d) ? choice.item : null
+        return {i, next, configure:true, issue:next ? '' : t('上次所选 · 未计入','Previous choice · Excluded')}
+      }
       const next = {
         ...menuItem(d),
         qty: i.qty,
@@ -1860,9 +2140,8 @@ const diningSkin = `<style>
         i,
         next,
         issue:
-          d.price !== i.price
-            ? t('现价 ', 'Now ') + fmt(x, d.price)
-            : t('按当前菜单加入', 'Use current menu'),
+          d.price !== i.price ? t('上次单价 ', 'Previous unit price ') +
+            (i.price == null ? t('未知','Unknown') : fmt(x,i.price)) + ' · ' + t('现价 ', 'Now ') + fmt(x,d.price) : '',
       }
     })
   }
@@ -1870,26 +2149,32 @@ const diningSkin = `<style>
     if (p.resize) return resizePanel(p)
     const a = p.table ? active(p) : null,
       x = s.templates.find((y) => y.id === p.template)
-    if (x)
+    if (x) {
+      const review = templateReview(x,p)
+      const items = review.flatMap(y=>y.next ? [y.next] : [])
+      const total = diningSummary({...x,items})
+      const pending = review.filter(y=>!y.next).length
+      const firstOption = review.findIndex(y=>y.configure && !y.next)
+      const singleOption = !items.length && review.filter(y=>y.configure).length === 1
       return wrap(
         t('复用前核对', 'Review before reuse'),
-        '<h2>' +
-          esc(x.name) +
-          '</h2>' +
-          esc(place(x)) +
-          templateReview(x)
-            .map(({ i, issue }) => block(row(x, i) + '<small>' + esc(issue) + '</small>'))
-            .join('') +
-          note(
-            t(
-              '保留原方案。新桌需重新核对规格、价格和本次忌口。',
-              'Original stays unchanged. Check options, prices and restrictions for this meal.',
-            ),
-          ) +
-          link(t('换人数再用', 'Adjust for a different party'), 'T06', { template: x.id, resize: true }) +
-          main(t('创建新的一桌', 'Start a new table'), 'reuse', x.id) +
-          link(t('分享方案', 'Share set'), 'P01', { kind: 'table', id: x.id }),
+        '<section class="set-heading"><div><h2>'+esc(x.name)+'</h2><small>'+
+          esc([x.name!==place(x) && place(x),partyText(x.count),items.length+t(' 道已选',' selected'),
+            pending && pending+t(' 道未计入',' excluded')].filter(Boolean).join(' · '))+'</small></div>'+
+          ib('share',t('分享原方案','Share saved set'),jump('P01',{kind:'table',id:x.id}))+'</section>' +
+          review.map(({i,next,issue,configure},index) => block(row(x,next || i) +
+            (issue || configure ? '<div class="set-actions"><small>'+esc(issue)+'</small>' +
+              (configure && !singleOption ? button(next ? t('修改规格','Edit options') : t('重新选规格或询价','Review options or price'),
+                'setOptions',[index],'link') : '')+'</div>' : ''))).join('') +
+          '<div class="set-actions"><small>'+t('新桌按当前菜单计算，请核对忌口。','Current menu prices. Check dietary needs.')+'</small>' +
+          (items.length ? button(t('换人数再用', 'Adjust for a different party'), 'resizeSet', [], 'link') : '')+'</div>' +
+          dock('<div class="set-amount"><small>'+total.label+'</small><strong>'+esc(total.value)+'</strong>'+
+            (['estimate','partial'].includes(total.state) ? enjoyRates.hint(total.total,currency(x)) : '')+'</div>' +
+            (items.length ? main(t('创建新的一桌', 'Start a new table'), 'reuse', x.id) :
+              firstOption >= 0 ? main(t('选择规格或询价','Review options or price'),'setOptions',firstOption) :
+              link(t('去选菜','Choose dishes'),'D01',{store:x.store},'main'))),
       )
+    }
     return wrap(
       t('搭配方案', 'Saved sets'),
       (a?.items.length
@@ -1901,13 +2186,7 @@ const diningSkin = `<style>
         (s.templates.length ? '<h2>' + t('我的方案', 'My sets') + '</h2>' : '') +
         (s.templates.length
           ? s.templates
-              .map((y) =>
-                block(
-                  link(y.name + ' · ' + y.items.length + t(' 道菜', ' dishes'), 'T06', {
-                    template: y.id,
-                  }),
-                ),
-              )
+              .map(y => btn(tablePreview(y,true), jump('T06',{template:y.id}), 'table-preview'))
               .join('')
           : a?.items.length ? '' : t('暂无已保存的搭配', 'No saved meals yet')),
     )
@@ -1919,15 +2198,15 @@ const diningSkin = `<style>
   const groupParams = (a) => (a.items ? { table: a.id } : { list: a.id })
   pages.C01 = (p) => {
     if (!p.table && !p.list) return wrap(t('一起点菜', 'Choose together'),
-      s.tables.filter(mutable).map(x => block(link(tableLabel(x), 'C01', { table:x.id }))).join('') +
-        link(t('先选一家店', 'Choose a restaurant'), 'H01', {}, 'main'))
+      activeTables().filter(isOwner).map(x => btn(tablePreview(x),jump('C01',{table:x.id}),'table-preview')).join('') +
+        btn(t('选门店发起邀请','Choose a restaurant to invite friends'), "pickVenue('C01')", 'primary'))
     const a = group(p)
     if (!a || a.left) return empty()
-    return wrap(t('一起点菜', 'Choose together'),
+    if (a.items) return wrap(t('一起点菜','Group order'), tableParty.invitation(a))
+    return wrap(t('清单同行人', 'List members'),
       '<h2>' + esc(groupName(a)) + '</h2>' +
       (isOwner(a) && mutable(a)
-        ? '<p class="muted">' + t('把手机交给下一位，填个称呼就能接着选菜。', 'Pass the phone. Enter a name to take a turn.') + '</p>' +
-          field(t('称呼', 'Name'), 'member')
+        ? field(t('称呼', 'Name'), 'member')
         : '') +
       link(t('成员和操作记录', 'Members and activity'), 'C02', p, 'link') +
       (isOwner(a) && mutable(a) ? dock(main(t('添加同行人', 'Add companion'), 'member')) : ''))
@@ -1935,6 +2214,7 @@ const diningSkin = `<style>
   pages.C02 = (p) => {
     const a = group(p)
     if (!a || a.left) return wrap(t('成员', 'Members'), note(t('无法访问', 'Unavailable')))
+    if (a.items) return wrap(t('成员与记录','Members and activity'),tableParty.activity(a))
     a.members ??= []
     a.log ??= []
     return wrap(
@@ -1967,7 +2247,7 @@ const diningSkin = `<style>
             ),
           )
           .join('') +
-        (isOwner(a) && a.shared && a.members.length ? button(t('结束轮流点菜', 'Finish taking turns'), 'disband', [], 'warn') : '') +
+        (isOwner(a) && a.shared && a.members.length ? button(t('结束清单协作', 'Stop sharing list'), 'disband', [], 'warn') : '') +
         (a.log.length ? '<h3>' + t('操作记录', 'Activity') + '</h3>' : '') +
         a.log.map((x) => block(esc(typeof x === 'string' ? x : x.name || x.text))).join(''),
     )
@@ -1989,6 +2269,9 @@ const diningSkin = `<style>
     ['一份不辣', 'One serving without spice, please.'],
     ['不要辣', 'Please make it non-spicy.'],
     ['不辣', 'Not spicy, please.'],
+    ['不吃花生', 'No peanuts, please.'],
+    ['不吃香菜', 'No coriander, please.'],
+    ['花生过敏', 'Peanut allergy. Please check ingredients and cross-contact.'],
     ['少辣', 'Mild, please.'],
     ['里面有花生吗？', 'Does this contain peanuts?'],
     ['请问有交叉接触的风险吗？', 'Could there be any cross-contact?'],
@@ -2003,6 +2286,26 @@ const diningSkin = `<style>
     delete p.phrase
     document.querySelector('.phrase-result')?.remove()
   }
+  window.translatePhrase = async () => {
+    const page=current(), p=page.p, text=val('phrase').trim()
+    if (!text || p.translating) return
+    if (!confirm(t('仅将这句话发给千问翻译，可能产生费用。继续吗？','Send only this phrase to Qwen? Charges may apply.'))) return
+    p.raw=text
+    p.translating=true
+    render()
+    try {
+      const pair=await agentTools.translate(text)
+      if (current()===page && val('phrase').trim()===text) {
+        p.phrase=pair
+        p.machine=true
+      }
+    } catch {
+      if (current()===page) toast(t('翻译暂不可用，已保留原文。','Translation unavailable. Original kept.'))
+    } finally {
+      p.translating=false
+      if (current()===page) render()
+    }
+  }
   pages.X05 = (p) =>
     wrap(
       t('和店员沟通', 'Talk to staff'),
@@ -2010,11 +2313,13 @@ const diningSkin = `<style>
           '<div><b>'+esc(name(dish(p.dish)))+'</b><small>'+esc(place({store:dish(p.dish).store}))+'</small></div></div>' : '') +
       (p.phrase ? '<section class="phrase-result" role="status"><div class="d-big">'+esc(p.phrase[1])+
         '</div><p>'+esc(p.phrase[0])+'</p>'+
+        (p.machine ? note(t('机器翻译，请核对原文后再展示。','Machine translation. Verify before showing.')) : '')+
         (p.table ? main(t('加入店员展示', 'Add to staff view'), 'phraseNote') : '')+'</section>' : '') +
         '<form class="phrase-form" onsubmit="event.preventDefault();diningAction([&quot;translate&quot;])">' +
         field(t('输入想说的话', 'What would you like to say?'), 'phrase', p.raw,'text',
           'autocomplete="off" enterkeyhint="go" placeholder="'+t('如：少辣','e.g. Mild, please')+'" oninput="editStaffPhrase(this)"') +
         '<button class="d-btn d-main">'+t('查看双语表达', 'Show both languages')+'</button></form>' +
+        (window.enjoyCloud && !s.offline ? btn(p.translating?t('翻译中…','Translating…'):t('用千问翻译','Translate with Qwen'),'translatePhrase()','plain cloud-action') : '')+
         // Keep alternate wordings for exact input matching, not as duplicate shortcuts.
         [
           [t('食材与过敏', 'Ingredients and allergies'), [0, 1, 2, 11, 12]],
@@ -2081,13 +2386,23 @@ const diningSkin = `<style>
       offline = () => toast(t('请联网后重试', 'Reconnect to continue'))
     const missing = () => toast(t('请先填写内容', 'Enter a value first'))
     switch (cmd) {
+      case 'intakeView':
+        if (current().id !== 'T04' || !a || a.left) return
+        p.personal = !!n
+        return displayIntake(a, p.personal)
+      case 'stepPortion': {
+        const input = document.getElementById('dn-portion' + n)
+        if (!input || !p.personal) return
+        input.value = Math.max(0, Math.min(+input.max, Math.round((Number(input.value) + v) * 1000) / 1000))
+        input.dispatchEvent(new Event('input', {bubbles:true}))
+        return
+      }
       case 'planMeal':
         return s.offline ? go('T02',{table:a.id}) : openMealAssistant(a.store,a)
       case 'tableMore':
         return choose(t('这一桌', 'Table'), [
           ...(isOwner(a) && mutable(a) ? [
             ...(a.items.length ? [[t('按人数调整份数', 'Adjust for party size'), () => go('T01', { table: a.id, resize: true })]] : []),
-            [t('一起点菜', 'Choose together'), () => go('C01', { table: a.id })],
           ] : []),
           ...(!a.shared && !a.guestView
             ? [[t('操作记录', 'Activity'), () => go('C02', { table: a.id })]]
@@ -2118,9 +2433,11 @@ const diningSkin = `<style>
       }
       case 'phrase':
         p.raw = val('phrase')
+        p.machine=false
         p.phrase = phrases[n]
         return render(0)
       case 'translate': {
+        p.machine=false
         const q = val('phrase')
         if (!q) return missing()
         p.raw = q
@@ -2167,17 +2484,40 @@ const diningSkin = `<style>
           return
         }
         return
+      case 'scaleExtra':
       case 'scalePreview':
       case 'scaleQty':
       case 'scaleApply':
       case 'scaleCancel':
         return resizeAction(cmd, n, v, p)
+      case 'setOptions': {
+        const x = s.templates.find(y=>y.id===p.template)
+        if (!x) return
+        const entry = templateReview(x,p)[n]
+        if (!entry?.configure) return
+        const line = entry.next || entry.i
+        const d = dish(line.dish)
+        const version = setVersion(d)
+        const choices = {...line.optionsChosen}
+        if (!entry.next) delete choices.market
+        return mn.openOptions({...choices,store:d.store,dish:d.id,qty:line.qty,note:line.note,forSet:true},item=>{
+          if (current().p !== p || x.items[n] !== entry.i || setVersion(dish(d.id)) !== version)
+            return toast(t('菜单已变化，请重新核对','The menu changed. Review again.'))
+          p.setChoices ??= {}
+          p.setChoices[n] = {version,item}
+          render()
+        })
+      }
+      case 'resizeSet':
+        return go('T06', {template:p.template,resize:true,setChoices:p.setChoices})
       case 'reuse': {
         const x = s.templates.find((y) => y.id === n)
         if (!x) return
+        const items = templateReview(x,p).flatMap(y=>y.next ? [copy(y.next)] : [])
+        if (!items.length) return render()
         const created = newTable(x.store)
         created.count = x.count
-        created.items = templateReview(x).flatMap((y) => (y.next ? [y.next] : []))
+        created.items = items
         return go('T01', { table: created.id })
       }
       case 'template': {
@@ -2196,7 +2536,7 @@ const diningSkin = `<style>
         return go('T06', { template: saved.id })
       }
       case 'member': {
-        if (!a || !isOwner(a) || !mutable(a)) return
+        if (!a || a.items || !isOwner(a) || !mutable(a)) return
         const nick = val('member')
         if (!nick) return missing()
         a.members ??= []
@@ -2233,7 +2573,37 @@ const diningSkin = `<style>
     render()
   }
 
-  function handleTable(cmd, n, v, a) {
+  function removedNotice(a, message, refresh) {
+    const snapshot = a.undo[0]
+    toast(message, () => {
+      if (a.undo[0] === snapshot && mutable(a)) handleTable('undo', null, null, a, refresh)
+    })
+  }
+
+  // The menu may be pinned to a different table from s.active. Keep its edits
+  // on the same history as the review page, including one undo for a full clear.
+  window.diningCart = {
+    cost,
+    editable: a => canManageTable(a) && a.status === 'draft' && !a.shared &&
+      !a.pending && !a.told?.length && !a.served?.length,
+    step(a, item, delta, refresh) {
+      const n = a.items.indexOf(item)
+      if (!this.editable(a) || n < 0 || (delta !== 1 && delta !== -1)) return
+      if (delta > 0 && dish(item.dish)?.soldOut) return
+      handleTable('qty', n, delta, a, refresh)
+    },
+    clear(a, refresh) {
+      if (!this.editable(a) || !a.items.length || !edit(a, t('清空已选菜品', 'Cleared cart'))) return
+      a.items = []
+      a.editing = a.swapping = null
+      refresh()
+      removedNotice(a, t('已清空购物车', 'Cart cleared'), refresh)
+    },
+    undo(a, snapshot, refresh) {
+      if (this.editable(a) && snapshot && a.undo?.[0] === snapshot) handleTable('undo', null, null, a, refresh)
+    },
+  }
+  function handleTable(cmd, n, v, a, refresh = render) {
     if (!a || a.left) return
     const hostOnly = [
       'advance',
@@ -2277,10 +2647,7 @@ const diningSkin = `<style>
         i.qty = cmd === 'remove' ? 0 : i.qty + v
         if (i.qty <= 0) {
           a.items.splice(n, 1)
-          const snapshot = a.undo[0]
-          toast(t('已移除 ', 'Removed ') + name(i), () => {
-            if (a.undo[0]===snapshot && mutable(a)) handleTable('undo',null,null,a)
-          })
+          removedNotice(a, t('已移除 ', 'Removed ') + name(i), refresh)
         }
         document.getElementById('announcement').textContent =
           name(i) + (i.qty > 0 ? t('，共 ' + i.qty + ' 份', ', ' + i.qty + ' total') : t('，已移除', ', removed'))
@@ -2300,20 +2667,17 @@ const diningSkin = `<style>
       case 'swapWith': {
         const d = dish(v)
         if (!i || !d || d.store !== a.store || d.soldOut) return toast(t('暂不可选', 'Unavailable'))
-        a.swapping = null
-        if (d.kind) return go('D04', { table: a.id, store: a.store, dish: v, replace: n })
-        edit(a, t('换成 ', 'Swapped for ') + name(d))
-        a.items[n] = { ...menuItem(d), qty: i.qty }
-        break
+        return mn.openOptions({ table:a.id, store:a.store, dish:v, replace:n, replaceLine:i })
       }
       case 'configure':
         if (!i?.optionsChosen || dish(i.dish)?.store!==a.store) return
-        return go('D04', {...i.optionsChosen,table:a.id,store:a.store,dish:i.dish,
+        return mn.openOptions({...i.optionsChosen,table:a.id,store:a.store,dish:i.dish,
           qty:i.qty, note:i.note,replace:n,editLine:i})
       case 'editSave':
         if (val('unit') !== '' && +val('unit') < 0)
           return toast(t('价格不能为负', 'Enter a nonnegative price'))
         if (!i || !edit(a, t('调整规格或价格', 'Edited options or price'))) return
+        if (val('spec') !== i.spec) i.noServing = true
         if (val('spec') !== i.spec || (val('unit') === '' ? null : num('unit')) !== i.price) {
           delete i.optionsChosen
           delete i.bilingual
@@ -2360,18 +2724,17 @@ const diningSkin = `<style>
         record(a, t('撤销上次调整', 'Undid a change'))
         break
       case 'finishEmpty':
-        if (a.status !== 'dining' || a.items.length || a.pending) return
+        if (a.status !== 'dining' || a.items.length) return
+        if (a.pending || (a.shared && s.offline)) return toast(t('请先同步这桌的修改', 'Sync changes first'))
         if (!confirm((a.told?.length ? t('请先向店员确认取消。', 'Confirm cancellations with staff first. ') : '') +
-          t('结束这桌？不会记入吃过的菜。', 'Finish without recording a meal?'))) return
-        a.status = 'ended'
+          (a.shared ? finishQuestion(a) : t('结束这桌？不会记入吃过的菜。', 'Finish without recording a meal?')))) return
         a.journalDismissed = true
-        a.final = []
-        record(a, state(a))
+        markEnded(a)
         root('H01')
         return toast(t('已结束这桌', 'Table finished'))
       case 'advance':
         if (!a.items.length) return
-        if (a.shared && (s.offline || a.pending))
+        if (a.pending || (a.shared && s.offline))
           return toast(t('先同步再确认', 'Sync before confirming'))
         if (
           risk(a) &&
@@ -2405,24 +2768,12 @@ const diningSkin = `<style>
             })
           }
         } else if (a.status === 'dining') {
-          if (
-            !confirm(t('结束后不能再改菜。结束这次用餐？', 'Finish this table? The selection becomes read-only.'))
-          )
-            return
-          a.status = 'ended'
-          a.final = copy(a.items)
-          s.messages.unshift({
-            id: uid(),
-            kind: 'plan',
-            createdAt: Date.now(),
-            name: '确认这顿实际吃过的菜',
-            en: 'Confirm what you ate',
-            route: 'S02',
-            p: { table: a.id },
-            read: false,
-            afterMeal: true,
-          })
-          record(a, state(a))
+          const saved = s.meals.find(m => m.table === a.id)
+          if (!a.shared && !saved) return go('S02', { table: a.id, finish: true })
+          if (!confirm(finishQuestion(a))) return
+          markEnded(a)
+          if (saved) return go('S03', { meal: saved.id })
+          s.messages.unshift(mealReminder(a))
           return go('S02', { table: a.id })
         }
         record(a, state(a))
@@ -2454,9 +2805,7 @@ const diningSkin = `<style>
       }
       case 'previewSwap': {
         if (!r) return
-        const alternatives = dishes().filter(
-          (d) => d.store === a.store && !d.kind && !d.soldOut && !a.preview.some((i) => i.dish === d.id),
-        )
+        const alternatives = replacements(a,a.preview,n,true)
         if (!alternatives.length)
           return toast(
             t(
@@ -2466,8 +2815,8 @@ const diningSkin = `<style>
           )
         return choose(
           t('替换', 'Replace') + ' · ' + name(r),
-          alternatives.map((d) => [
-            swapLabel(a, n, d, r.qty),
+          alternatives.map(({d,label}) => [
+            label,
             () => {
               a.preview[n] = { ...menuItem(d), qty: r.qty, locked: true }
               render()
@@ -2524,15 +2873,40 @@ const diningSkin = `<style>
         original.items = copy(a.preview)
         original.preview = null
         return returnToTable(original)
-      case 'fees':
+      case 'resetRate': {
+        if (current().id !== 'T04' || !mutable(a) || !isOwner(a) || preferred() === currency(a)) return
+        const p = current().p
+        p.rateEdit = {unit:preferred(), auto:true}
+        const editor = rateEditor(a,p)
+        const input = document.getElementById('dn-rate')
+        input.value = editor.value
+        input.closest('label').querySelector('.amount-error')?.remove()
+        document.querySelector('.rate-controls').innerHTML = editor.controls
+        return
+      }
+      case 'fees': {
         if (!mutable(a) || !isOwner(a) || !validInputs('.charge-options')) return
+        const p = current().p
+        const pending = [...document.querySelectorAll('.portion-fields input')].map(el => el.value)
         a.rules = chargeValues()
-        if (preferred() !== currency(a) && num('rate') !== conversion(a)?.rate) {
-          a.rate = num('rate')
-          a.rateCurrency = preferred()
-          a.rateManual = true
-          a.rateDate = new Date().toLocaleDateString()
+        if (preferred() !== currency(a) && p.rateEdit?.unit === preferred()) {
+          if (p.rateEdit.auto) {
+            if (a.rateCurrency === preferred()) {
+              delete a.rate
+              delete a.rateBase
+              delete a.rateCurrency
+              delete a.rateManual
+              delete a.rateDate
+            }
+          } else {
+            a.rate = num('rate')
+            a.rateBase = currency(a)
+            a.rateCurrency = preferred()
+            a.rateManual = true
+            a.rateDate = localPlanDay()
+          }
         }
+        delete p.rateEdit
         if (a.status === 'confirmed') {
           a.status = 'draft'
           a.recheck = true
@@ -2540,18 +2914,20 @@ const diningSkin = `<style>
         record(a, t('更新费用', 'Updated charges'))
         document.querySelector('.charge-options').open = false
         render(0)
+        document.querySelectorAll('.portion-fields input').forEach((el,n) => { el.value = pending[n] })
+        if (current().p.personal) displayIntake(a, true)
         return toast(t('已更新本桌费用','Charges updated'))
-      case 'portions':
+      }
+      case 'portions': {
         if (!validInputs('.portion-options')) return
-        a[a.guestView ? 'guestPortions' : 'portions'] = Object.fromEntries(
-          a.items.map((x, j) => [key(x), Math.min(x.qty, num('portion' + j))]),
-        )
-        // Keep unsubmitted charges and the other disclosure's controls intact.
-        save()
-        const result = document.querySelector('.intake-result')
-        result.innerHTML = nutrition(a, true)
-        result.scrollIntoView({block:'nearest'})
+        savePortions(a)
+        // The charge editor may have unsubmitted changes.
+        const saved = save()
+        displayIntake(a, true)
+        document.querySelector('.intake-result').scrollIntoView({block:'nearest'})
+        if (saved) toast(t('已更新个人估算', 'Personal estimate updated'))
         return
+      }
       case 'lang':
         a.staffLanguage = n
         break
@@ -2563,6 +2939,17 @@ const diningSkin = `<style>
         current().p.onlyPending = false
         current().p.delta = !current().p.delta
         break
+      case 'staffChoice': {
+        if (current().id !== 'T01' || !mutable(a)) return
+        const text = staffChoices(a)[n]
+        if (!text) return
+        const lines = (a.staffNote || '').split('\n').filter(x => x && x !== text)
+        if (v) lines.push(text)
+        a.staffNote = lines.join('\n')
+        a.phraseLines = (a.phraseLines || []).filter(line => lines.includes(line))
+        render()
+        return
+      }
       case 'removeStaffNote':
       case 'restoreStaffNote':
       case 'staffNote': {
@@ -2616,7 +3003,7 @@ const diningSkin = `<style>
         a.inviteVersion = (a.inviteVersion || 1) + 1
         break
       case 'disband':
-        if (!confirm(t('结束轮流点菜？已选的菜会保留。', 'Finish taking turns and keep these dishes?'))) return
+        if (!confirm(t('结束清单协作？已选内容会保留。', 'Stop sharing and keep this list?'))) return
         a.members = []
         a.memberLimits = {}
         a.actor = ''
@@ -2626,6 +3013,6 @@ const diningSkin = `<style>
         record(a, t('解散协作', 'Ended collaboration'))
         break
     }
-    render()
+    refresh()
   }
 })()

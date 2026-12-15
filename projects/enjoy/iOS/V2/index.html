@@ -9,6 +9,7 @@
     />
     <title>ENJOY</title>
     <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="table-party.css" />
     <link rel="stylesheet" href="menu.css" />
     <link rel="stylesheet" href="camera.css" />
     <link rel="stylesheet" href="motion.css" />
@@ -22,27 +23,42 @@
     <nav id="tabs" aria-label="ENJOY"></nav>
     <div id="notice" role="status"></div><span id="announcement" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
     <dialog id="assistant"></dialog>
+    <dialog id="options"></dialog>
     <dialog id="picker"></dialog>
     <script src="motion.js"></script>
     <script src="rehearsal.js"></script>
     <script src="core.js"></script>
+    <script src="exchange.js"></script>
+    <script src="scan-money.js"></script>
     <script src="maps.js"></script>
     <script src="map-sheet.js"></script>
     <script src="camera.js"></script>
     <script src="scan-flow.js"></script>
     <script src="menu.js"></script>
     <script src="dining.js"></script>
+    <script src="table-party.js"></script>
+    <script src="services.js"></script>
+    <script src="journal-input.js"></script>
     <script src="personal.js"></script>
     <script src="discover.js"></script>
     <script src="saved.js"></script>
     <script src="compare.js"></script>
     <script src="collections.js"></script>
     <script src="community.js"></script>
+    <script src="agent-tools.js"></script>
+    <script src="agent-plan.js"></script>
+    <script src="agent.js"></script>
+    <script src="voice-light.js"></script>
     <script src="assistant.js"></script>
     <script>
       rehearsal?.populate()
       render()
+      if (window.enjoyApp && document.getElementById('app').childElementCount) {
+        requestAnimationFrame(() => requestAnimationFrame(() =>
+          window.webkit.messageHandlers.enjoyMedia.postMessage({action:'firstFrame'})))
+      }
       startDiscoveryLocation()
+      enjoyRates.start()
     </script>
   </body>
 </html>

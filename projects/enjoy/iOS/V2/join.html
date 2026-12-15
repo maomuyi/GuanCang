@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#151515">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+  <title>ENJOY</title>
+  <style>
+    :root {
+      color-scheme:dark; --bg:#151515; --paper:#202022; --soft:#2b2b2e; --action:#2447d0;
+      --muted:#b1b0b6; --line:#ffffff1c; --safe:env(safe-area-inset-top,0px);
+      --bottom:env(safe-area-inset-bottom,0px); --pad:18px;
+      font-size:max(16px,100%); font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+    }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; min-width:0 }
+    [hidden] { display:none !important }
+    html:has(dialog[open]) { overflow:hidden }
+    body { margin:0 auto; max-width:660px; background:var(--bg); color:#f8f8f7; line-height:1.4; overflow-wrap:anywhere }
+    button,input { font:inherit; color:inherit; min-height:44px; max-width:100%; border:0; border-radius:13px; background:var(--soft) }
+    button { padding:9px 13px; font-weight:600; cursor:pointer; touch-action:manipulation }
+    input { padding:12px; font-size:max(16px,1rem); width:100%; border:1px solid var(--line) }
+    :focus-visible { outline:2px solid #acbdff; outline-offset:2px }
+    button:disabled { opacity:.46; cursor:default }
+    button:active { opacity:.68 }
+    svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8; flex:none }
+    h1,h2,p { margin:0 }
+    h1 { font-size:1.58rem; line-height:1.24; letter-spacing:-.02em }
+    h2 { font-size:1.2rem }
+    small,.muted { display:block; color:var(--muted); font-size:.875rem; font-weight:400 }
+    .row { display:flex; gap:12px; align-items:center }
+    .grow { flex:1 }
+    .plain { background:none; padding:0; color:var(--muted) }
+    .primary { background:var(--action); color:white; min-height:48px; padding-inline:20px }
+    .price,.qty { font-variant-numeric:tabular-nums }
+    .price { font-weight:680 }
+    header { padding:calc(var(--safe) + 6px) var(--pad) 10px; flex-wrap:wrap }
+    header b { font-size:1rem; font-weight:800; letter-spacing:.085em }
+    header button { min-width:44px; font-size:.9rem }
+    #currency {
+      appearance:none; min-height:44px; font:inherit; font-weight:550; color:inherit;
+      background:var(--paper); border:0; border-radius:12px; padding:6px 26px 6px 11px;
+    }
+    .unit-select { position:relative }
+    .unit-select::after {
+      content:''; position:absolute; top:calc(50% - 5px); right:11px; width:6px; height:6px;
+      border:solid var(--muted); border-width:0 1.6px 1.6px 0; transform:rotate(45deg); pointer-events:none;
+    }
+    .context { display:flex; gap:3px 12px; flex-wrap:wrap; margin-top:7px }
+    .fx { font-variant-numeric:tabular-nums; font-size:.8rem; margin-top:2px }
+    .fx:empty, #fx-date:empty { display:none }
+    #lang { color:#f8f8f7 }
+    main { padding:0 var(--pad) }
+    #shop { margin-top:6px }
+    body:not(.joined) main { max-width:430px; margin:clamp(16px,13vh,140px) auto 24px }
+    #welcome { width:62px; height:62px; border-radius:21px; background:#233261; color:#c3ceff; display:grid; place-items:center; margin-bottom:20px }
+    #welcome svg { width:36px; height:36px; stroke-width:1.55 }
+    .joined #welcome { display:none }
+    #entry { margin-top:30px }
+    #entry label { font-weight:550 }
+    #nick { margin:9px 0 14px; background:var(--paper); border-radius:14px; min-height:50px }
+    #entry #nick-error:not(:empty) { margin:-6px 0 12px; color:#ffada5 }
+    #join { width:100%; margin-bottom:12px }
+    #entry small { line-height:1.6 }
+    #members,#categories { display:flex; overflow:auto; scrollbar-width:none; gap:8px; padding-inline:var(--pad); margin-inline:calc(-1 * var(--pad)) }
+    #members { padding-block:14px 16px }
+    #members span { flex:none; background:var(--soft); border-radius:16px; padding:6px 11px; font-size:.84rem; max-width:90% }
+    #members .me { background:#233261; color:#e0e6ff }
+    #categories { position:sticky; z-index:1; top:0; padding-top:var(--safe); border-bottom:1px solid var(--line); background:var(--bg); gap:18px }
+    #categories button { flex:none; background:none; border-radius:0; border-bottom:2px solid transparent; padding:6px 1px; color:var(--muted); font-weight:450 }
+    #categories [aria-pressed=true] { border-color:#5273ff; color:white; font-weight:650 }
+    #menu { padding-bottom:24px; scroll-margin-top:calc(46px + var(--safe)) }
+    article { display:flex; align-items:flex-start; gap:13px; padding:16px 0; border-bottom:1px solid var(--line) }
+    article:last-child { border-bottom:0 }
+    article strong { display:block; font-size:1.04rem; line-height:1.3 }
+    article small { margin-top:3px }
+    .photo { position:relative; flex:none; width:min(24vw,96px); aspect-ratio:1; padding:0; overflow:hidden; border-radius:15px; background:var(--soft) }
+    .photo img { width:100%; height:100%; object-fit:cover; display:block }
+    .photo small { position:absolute; inset:auto 0 0; font-size:.69rem; text-align:center; background:#000a; color:white; padding:2px 4px }
+    .meta { justify-content:space-between; margin-top:7px; flex-wrap:wrap; gap:4px 8px; min-height:44px }
+    .meta .amount { flex:1 0 auto; max-width:100% }
+    .meta .amount .fx { text-wrap:balance }
+    .meta button { font-size:.9rem; border-radius:24px }
+    .meta .qty { display:flex; align-items:center; margin-left:auto; margin-right:-6px; gap:1px }
+    .qty b { min-width:20px; text-align:center }
+    .qty button { padding:0; width:44px; background:none; display:grid; place-items:center }
+    .qty button span { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--action); font-size:22px; line-height:1; color:white; font-weight:450 }
+    .qty button.minus span { background:none; border:1.5px solid #8499ff; color:#acbdff }
+    .mine { font-weight:550; color:#c3ceff }
+    .bar { display:flex; gap:14px; align-items:center; justify-content:space-between; background:#19191b; border-top:1px solid var(--line); padding:11px var(--pad) calc(11px + var(--bottom)) }
+    .bar .price { display:block; font-size:1.16rem; letter-spacing:-.015em }
+    .bar button { flex:none; max-width:52% }
+    #dock { position:sticky; bottom:0; z-index:2; margin-top:auto }
+    body { display:flex; flex-direction:column; min-height:100vh; min-height:100dvh }
+    .cart-icon { display:grid; place-items:center; position:relative; width:44px; height:44px; flex:none; background:var(--action); border-radius:50% }
+    #badge { position:absolute; top:-5px; right:-5px; font-size:.75rem; font-weight:700; padding:2px 5px; min-width:21px; background:#eb4747; color:white; border-radius:20px; text-align:center; box-shadow:0 0 0 2px #19191b }
+    #badge:empty { display:none }
+    .cart-icon:has(#badge:empty) { color:var(--muted); background:var(--soft) }
+    #cart-open { display:flex; width:100%; background:none; text-align:start; padding:0; max-width:none; align-items:center; gap:14px }
+    #cart-open .primary { display:grid; place-items:center; border-radius:13px; max-width:46% }
+    dialog { background:var(--paper); color:inherit; margin:auto auto 0; padding:0; border:none; width:min(100%,660px); max-width:none; max-height:92vh; max-height:min(88dvh,calc(100dvh - var(--safe) - 12px)); border-radius:24px 24px 0 0; overflow:hidden }
+    dialog[open],#choose { display:flex; flex-direction:column; min-height:0 }
+    dialog::backdrop { background:#0009 }
+    dialog .heading { padding:12px var(--pad) 8px; flex:none }
+    dialog .close { display:grid; place-items:center; width:44px; margin-right:-6px; flex:none; border-radius:50%; font-size:1.15rem }
+    #photo-view { width:100%; height:100%; max-height:none; max-width:none; background:#0a0a0a; border-radius:0 }
+    #photo-view .heading { padding-top:calc(var(--safe) + 8px) }
+    #photo-view .close { background:var(--paper); color:white }
+    #photo-frame { flex:1; overflow:auto; overscroll-behavior:contain; margin-bottom:calc(var(--bottom) + 12px) }
+    #zoom { display:block; width:100%; height:100%; padding:0; background:none; cursor:zoom-in; border-radius:0; outline-offset:-3px }
+    #zoom[aria-pressed=true] { max-width:none; width:200%; height:200%; cursor:zoom-out }
+    #zoom img { display:block; object-fit:contain; width:100%; height:100% }
+    .scroll { padding:0 var(--pad) 16px; overflow:auto; overscroll-behavior:contain; min-height:0 }
+    #lines .photo { width:min(19vw,72px); border-radius:12px }
+    #lines article { padding:13px 0 }
+    #lines p { text-align:center; padding:40px 0 }
+    #filters { background:#151515; border-radius:12px; gap:4px; margin:0 var(--pad) 6px; padding:3px }
+    #filters button { flex:1; color:var(--muted); background:none; font-size:.93rem; padding:6px }
+    #filters button[aria-pressed=true] { background:#363639; color:white; border-radius:10px }
+    .bar,#filters { flex-shrink:0 }
+    #fields { padding-top:6px }
+    fieldset { border:0; margin:0; padding:0 }
+    legend { padding:0; margin-bottom:9px; font-weight:600 }
+    legend small { display:inline; margin-left:10px }
+    .choices { display:flex; flex-wrap:wrap; gap:9px }
+    .choices label { position:relative; display:flex }
+    .choices span { background:var(--soft); display:flex; gap:6px; align-items:center; padding:10px 12px; border:1px solid transparent; border-radius:12px; min-height:44px; font-size:.94rem }
+    .choices span:has(.fx:not(:empty)) { display:block }
+    .choices input { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; cursor:pointer }
+    .choices input:checked + span { background:#233261; border-color:#acbdff }
+    .choices input:focus-visible + span { outline:2px solid white }
+    #fields > * { display:block; margin:0 0 18px }
+    #fields input[type=number] { margin-top:7px }
+    .notice { color:#ffd1ac; font-size:.9rem; padding:9px var(--pad); background:#39281b; flex:none }
+    .notice:empty { display:none }
+    #status { position:sticky; top:0; z-index:3 }
+    #retry { margin-top:14px }
+    @media (max-width:360px) {
+      :root { --pad:14px }
+      article { gap:10px }
+      .bar { gap:8px }
+      .primary,#cart-open .primary { padding-inline:12px }
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      dialog[open] { animation:rise .2s ease-out }
+      @keyframes rise { from { transform:translateY(32px); opacity:.55 } }
+    }
+  </style>
+</head>
+<body>
+  <header class="row">
+    <b class="grow">ENJOY</b>
+    <label class="unit-select" hidden><select id="currency" data-label="换算货币|Convert prices to"></select></label>
+    <button class="plain" id="lang" type="button">EN</button>
+    <button class="plain" id="leave" type="button" data-i18n="退出|Leave" hidden></button>
+  </header>
+  <div class="notice" id="status" role="status"></div>
+  <main>
+    <div id="welcome" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M13.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 3.5a4 4 0 0 1 0 7.5M21 21v-2a4 4 0 0 0-3-3.8"/></svg>
+    </div>
+    <h1 id="shop" aria-live="polite"></h1>
+    <div class="context"><p id="info" class="muted"></p><small id="fx-date"></small></div>
+    <form id="entry" hidden>
+      <label for="nick" data-i18n="你的昵称|Your nickname"></label>
+      <input id="nick" name="nick" required maxlength="16" autocomplete="nickname" enterkeyhint="go" aria-describedby="nick-error">
+      <small id="nick-error" role="status"></small>
+      <button class="primary" id="join" type="submit" data-i18n="加入这一桌|Join table"></button>
+      <small data-i18n="同桌的人能看到你的昵称和选菜。选好后由发起人向店员下单。|Everyone at the table can see your name and picks. The host orders with staff."></small>
+    </form>
+    <button id="retry" type="button" data-i18n="重新连接|Reconnect" hidden></button>
+    <section id="room" hidden>
+      <div id="members"></div>
+      <nav id="categories"></nav>
+      <div id="menu"></div>
+    </section>
+  </main>
+  <footer id="dock" class="bar" hidden>
+    <button id="cart-open" type="button" aria-haspopup="dialog" data-label="已选菜品|View cart" aria-describedby="summary total total-fx">
+      <span class="cart-icon">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 3h2.6l2.6 12h11.5l2.8-9H5.4M10 20a1.3 1.3 0 1 1-2.6 0 1.3 1.3 0 0 1 2.6 0Zm9 0a1.3 1.3 0 1 1-2.6 0 1.3 1.3 0 0 1 2.6 0Z"/></svg>
+        <span id="badge"></span>
+      </span>
+      <span class="grow" aria-live="polite"><small id="summary"></small><span class="price" id="total"></span><small id="total-fx" class="fx"></small></span>
+      <span class="primary" data-i18n="已选菜品|View cart"></span>
+    </button>
+  </footer>
+  <dialog id="cart" aria-labelledby="cart-title">
+    <div class="row heading">
+      <h2 class="grow" id="cart-title" data-i18n="已选菜品|Your table"></h2>
+      <button class="plain close" type="button" data-label="关闭清单|Close cart">✕</button>
+    </div>
+    <div id="filters" class="row"><button id="all" type="button" data-label="整桌|Table"></button><button id="mine" type="button" data-label="我的|Mine"></button></div>
+    <div class="notice" role="status"></div>
+    <div id="lines" class="scroll"></div>
+    <footer class="bar">
+      <div aria-live="polite"><small id="cart-label"></small><strong class="price" id="cart-total"></strong><small id="cart-fx" class="fx"></small></div>
+      <button id="continue" type="button" class="primary" data-i18n="继续选菜|Back to menu"></button>
+    </footer>
+  </dialog>
+  <dialog id="options" aria-labelledby="option-title">
+    <form id="choose">
+      <div class="row heading">
+        <h2 id="option-title" class="grow"></h2>
+        <button class="plain close" type="button" data-label="关闭规格|Close options">✕</button>
+      </div>
+      <div id="fields" class="scroll"></div>
+      <div class="notice" role="status"></div>
+      <footer class="bar">
+        <div aria-live="polite"><strong id="m-cost" class="price"></strong><small id="m-fx" class="fx"></small></div>
+        <button id="m-submit" class="primary" type="submit" data-i18n="加入这一桌|Add to table"></button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="photo-view" aria-labelledby="photo-name">
+    <div class="row heading">
+      <div class="grow"><h2 id="photo-name"></h2><small id="photo-source"></small></div>
+      <button class="plain close" type="button" data-label="关闭预览|Close preview">✕</button>
+    </div>
+    <div id="photo-frame">
+      <button id="zoom" type="button" data-label="放大照片|Zoom in" aria-pressed="false"><img alt=""></button>
+    </div>
+  </dialog>
+  <script>
+  'use strict'
+  const $ = s => document.querySelector(s)
+  const hex = /^[a-f0-9]{32}$/
+  const key = new URLSearchParams(location.hash.slice(1)).get('key') || ''
+  const storageKey = 'enjoy.table.' + key
+  // The host expires invitations after two hours. Bound retries even if a LAN host disappears.
+  const retryUntil = Date.now() + 2 * 60 * 60 * 1000
+  const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,'0')).join('')
+  const cart = $('#cart'), options = $('#options'), viewer = $('#photo-view')
+  let english = !navigator.language.toLowerCase().startsWith('zh')
+  const t = (zh,en) => english ? en : zh
+  const element = (tag, text, cls) => {
+    const el = document.createElement(tag)
+    if (text != null) el.textContent = text
+    if (cls) el.className = cls
+    return el
+  }
+  const button = (label, action, cls) => {
+    const el = element('button',label,cls)
+    el.type = 'button'
+    el.onclick = action
+    return el
+  }
+  let session = {}
+  try { session = JSON.parse(sessionStorage.getItem(storageKey)) || {} } catch {}
+  if (!hex.test(session.token)) session = {}
+  function remember(value) {
+    session = value
+    try { sessionStorage.setItem(storageKey, JSON.stringify(value)) } catch {}
+  }
+  let preview, table, category = '', mine = false, selected
+  let timer, controller, pending, stopped = false, retries = 0, noticeTimer
+  const categoryNames = {
+    主食:'Mains', 小食:'Sides', 主菜:'Plates', 汤品:'Soups', 海鲜:'Seafood', 饮品:'Drinks',
+    套餐:'Sets', 甜品:'Desserts', 其他:'Other', 菜式示意:'Sample', 'AI 生成':'AI image',
+    商家图片:'Merchant', 授权实拍:'Guest',
+  }
+  const translate = text => english && Object.hasOwn(categoryNames,text) ? categoryNames[text] : text
+  const nameOf = d => english && d.en ? d.en : d.name
+  const qty = rows => rows.reduce((sum,i) => sum + i.qty, 0)
+  const unit = n => t(n+' 份', n+(n === 1 ? ' serving' : ' servings'))
+  const digits = code => ['JPY','KRW'].includes(code) ? 0 : 2
+  function money(value, estimated = false) {
+    if (value == null) return t('待询价','Ask price')
+    const c = table.currency || 'SGD'
+    return (estimated ? '≈ ' : '') + (c === 'SGD' ? '$' : c+' ') + value.toFixed(digits(c))
+  }
+  // Only an explicit browser region is a currency hint. Language changes never change prices.
+  function regionalCurrency() {
+    let region
+    try { region = new Intl.Locale(navigator.language).region } catch {}
+    if (region && 'AT BE BG CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK'.split(' ').includes(region))
+      return 'EUR'
+    return ({CN:'CNY', SG:'SGD', US:'USD', JP:'JPY', TH:'THB', MY:'MYR', HK:'HKD', GB:'GBP', KR:'KRW'})[region] || ''
+  }
+  const localCurrency = regionalCurrency()
+  const currency = $('#currency')
+  function reference(el, value, unit = '') {
+    if (Number.isFinite(value)) el.dataset.amount = value
+    else delete el.dataset.amount
+    if (unit) el.dataset.unit = unit
+    const code = currency.value
+    const rate = table?.fx?.rates?.[code]
+    el.textContent = code && Number.isFinite(value) && Number.isFinite(value * rate) && rate > 0
+      ? '≈ ' + code + ' ' + (value * rate).toFixed(digits(code)) + unit : ''
+    return el
+  }
+  function amount(value, estimated = false, unit = '') {
+    const box = element('span',null,'amount')
+    box.append(element('span',money(value,estimated) + unit,'price'),
+      reference(element('small',null,'fx'),value,unit))
+    return box
+  }
+  function displayCurrency() {
+    const fx = table.fx
+    const codes = Object.keys(fx?.rates || {}).filter(c =>
+      /^[A-Z]{3}$/.test(c) && c !== table.currency && Number.isFinite(fx.rates[c]) && fx.rates[c] > 0)
+    const choice = session.currency ?? localCurrency
+    const signature = [english,...codes].join(',')
+    if (signature !== currency.dataset.codes) {
+      currency.replaceChildren(new Option(t('仅原币','Original'),''),...codes.map(c=>new Option(c,c)))
+      currency.dataset.codes = signature
+    }
+    currency.parentElement.hidden = !codes.length
+    currency.value = codes.includes(choice) ? choice : ''
+    $('#fx-date').textContent = currency.value ?
+      (fx.cached ? t('缓存汇率 ','Cached rate ') : t('参考汇率 ','Reference rate ')) + fx.date : ''
+    // Refresh only converted text, including any open sheet. Keep scroll and draft selections.
+    for (const el of document.querySelectorAll('.fx[data-amount]'))
+      reference(el,Number(el.dataset.amount),el.dataset.unit)
+  }
+  currency.onchange = () => {
+    remember({...session, currency:currency.value})
+    displayCurrency()
+  }
+  function message(text, temporary = false) {
+    clearTimeout(noticeTimer)
+    for (const el of document.querySelectorAll('.notice')) el.textContent = text
+    if (temporary) noticeTimer = setTimeout(() => message(''),4500)
+  }
+  function clearRoom() {
+    viewer.close()
+    cart.close()
+    options.close()
+    document.body.classList.remove('joined')
+    for (const id of ['#entry','#room','#dock','#leave','.unit-select']) $(id).hidden = true
+    delete currency.dataset.codes
+    for (const el of document.querySelectorAll(
+      '#members,#categories,#menu,#badge,#summary,#total,#lines,#cart-label,#cart-total,#all,#mine,#fields,#option-title,#m-cost,#nick-error,#currency,#fx-date'
+    )) el.replaceChildren()
+    for (const el of document.querySelectorAll('.fx')) reference(el,null)
+    $('#nick').value = ''
+    rows.clear()
+    table = preview = selected = null
+    mine = false
+    category = ''
+    message('')
+  }
+  function finish(reason) {
+    stopped = true
+    clearTimeout(timer)
+    pending = null
+    session = {}
+    try { sessionStorage.removeItem(storageKey) } catch {}
+    clearRoom()
+    $('#retry').hidden = $('#lang').hidden = true
+    $('#shop').textContent = reason
+    $('#info').textContent = t('请联系发起人获取新的邀请。','Ask the host for a new invitation.')
+  }
+  function nickProblem(value) {
+    if (value !== value.trim()) return t('昵称开头和结尾不能有空格。','Remove spaces at the start or end.')
+    if (/[\x00-\x1f\x7f-\x9f\u200b\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/u.test(value))
+      return t('昵称不能包含控制字符。','Remove control characters from your nickname.')
+    if (value.length > 16) return t('昵称最多 16 个字。','Use up to 16 characters.')
+    if (/^(我|发起人|me|host)$/i.test(value)) return t('请换一个昵称。','Choose another nickname.')
+    return ''
+  }
+  function controls() {
+    const locked = !!pending || retries > 0
+    const nick = $('#nick'), issue = nickProblem(nick.value)
+    nick.disabled = locked
+    nick.setAttribute('aria-invalid',String(!!issue))
+    $('#nick-error').textContent = issue
+    $('#join').disabled = locked || !nick.value || !!issue
+    $('#leave').disabled = locked
+    for (const el of document.querySelectorAll('[data-add],[data-step]')) el.disabled = locked
+    if (options.open) updateOptions()
+    $('#retry').hidden = !retries || stopped
+  }
+  // A write supersedes an in-flight poll. Reconnects replay only the same requestId.
+  function write(op, data = {}) {
+    if (stopped || pending || retries) return
+    pending = {op, ...data}
+    if (op === 'add' || op === 'change') pending.requestId = randomId()
+    if (controller) controller.abort()
+    controller = null
+    message('')
+    sync()
+  }
+  function schedule() {
+    clearTimeout(timer)
+    if (stopped || document.hidden || (preview && !table && !retries && !pending)) return
+    timer = setTimeout(sync, retries ? Math.min(12000, 1500 * 2 ** (retries-1)) : 1500)
+  }
+  async function sync() {
+    if (controller || stopped || document.hidden) return
+    if (Date.now() >= retryUntil) return finish(t('邀请已失效','This invitation has expired'))
+    clearTimeout(timer)
+    // Only an in-memory menu can accept a revision-only reply.
+    const request = pending || (session.joined ? {op:'view',revision:table?.revision} : {op:'preview'})
+    const op = request.op
+    const job = new AbortController()
+    controller = job
+    const timeout = setTimeout(() => job.abort(), 8000)
+    if (pending) controls()
+    try {
+      const response = await fetch('/table', {
+        method:'POST', mode:'same-origin', cache:'no-store', credentials:'omit', redirect:'error',
+        referrerPolicy:'same-origin', signal:job.signal, headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({key, ...request, ...(op === 'preview' ? {} : {token:session.token})}),
+      })
+      const data = await response.json().catch(() => null)
+      if (controller !== job) return
+      if (response.status === 403 || response.status === 410 || ['closed','removed'].includes(data?.code)) {
+        return finish(data?.code === 'removed' ? t('你已离开这一桌','You are no longer at this table') :
+          t('邀请已失效','This invitation has expired'))
+      }
+      if (response.status >= 500 || response.status === 429 || (!data && op !== 'leave')) throw Error()
+      if (retries) message('')
+      retries = 0
+      if (!response.ok || data?.error) {
+        pending = null
+        if (op === 'view' || op === 'preview') return finish(data?.error || t('无法加入','Unable to join'))
+        if (!table && !preview) heading()
+        message(data?.error || t('操作未完成，请重试','Please try again'), true)
+        return
+      }
+      if (op === 'leave') {
+        return finish(t('已退出这一桌','You left the table'))
+      }
+      if (op === 'preview') {
+        preview = data
+        $('#nick').value ||= session.nick || ''
+        $('#entry').hidden = false
+        heading()
+        return
+      }
+      if (op === 'join') remember({...session,joined:true})
+      if (op === 'add') options.close()
+      pending = null
+      if (!table || table.revision !== data.revision || op !== 'view') {
+        const changed = !table || table.currency !== data.currency || JSON.stringify(table.menu) !== JSON.stringify(data.menu)
+        const cartChanged = changed || table.total !== data.total || table.uncertain !== data.uncertain ||
+          table.estimated !== data.estimated || JSON.stringify(table.items) !== JSON.stringify(data.items)
+        table = data
+        render(changed,cartChanged)
+      }
+    } catch {
+      if (controller !== job) return
+      retries++
+      if (retries >= 3) {
+        // Keep only the session and the outstanding command until the host responds.
+        if (retries === 3) clearRoom()
+        heading()
+        return
+      }
+      message(location.protocol === 'https:' ? t('连接中断，正在重连…','Reconnecting…') :
+        t('连接中断，正在重连。请和发起人使用同一 Wi-Fi。','Reconnecting. Stay on the same Wi-Fi as the host.'))
+    } finally {
+      clearTimeout(timeout)
+      if (controller === job) {
+        controller = null
+        if (!stopped) { controls(); schedule() }
+      }
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearTimeout(timer)
+    else sync()
+  })
+  addEventListener('online', sync)
+  addEventListener('hashchange', () => location.reload())
+  $('#retry').onclick = sync
+  $('#nick').value = session.nick || ''
+  $('#nick').oninput = controls
+  $('#entry').onsubmit = event => {
+    event.preventDefault()
+    const nick = $('#nick').value
+    if (!nick || nickProblem(nick) || pending || retries) return
+    remember({nick, token:session.token || randomId()})
+    write('join',{nick})
+  }
+  $('#leave').onclick = () => {
+    if (confirm(t('退出后，已选的菜仍会保留。退出这一桌？','Leave this table? Your picks will stay on it.'))) write('leave')
+  }
+  function heading() {
+    if (retries >= 3) {
+      $('#shop').textContent = t('连接中断，邀请可能已结束','Connection lost. The invitation may have ended.')
+      $('#info').textContent = t('正在重连，请联系发起人确认。','Reconnecting. Check with the host.')
+      return
+    }
+    const data = table || preview
+    $('#shop').textContent = data?.shop || t('正在连接…','Connecting…')
+    $('#info').textContent = data ?
+      [table ? t(table.members.length+' 人已加入', table.members.length+' joined') :
+        t('预计 '+data.count+' 人用餐', 'Planned for '+data.count), data.currency].join(' · ') : ''
+  }
+  function language() {
+    document.documentElement.lang = t('zh','en')
+    document.title = t('一起点菜','Order together') + ' · ENJOY'
+    $('#lang').textContent = t('EN','中文')
+    $('#lang').setAttribute('aria-label',t('English','中文'))
+    for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(...el.dataset.i18n.split('|'))
+    for (const el of document.querySelectorAll('[data-label]')) el.setAttribute('aria-label',t(...el.dataset.label.split('|')))
+    $('#nick').placeholder = t('大家怎么称呼你？','What should we call you?')
+    if (table) render(true)
+    else { heading(); controls() }
+  }
+  $('#lang').onclick = () => { english = !english; language() }
+
+  const frame = $('#photo-frame'), zoom = $('#zoom')
+  function magnify(large) {
+    zoom.setAttribute('aria-pressed', String(large))
+    frame.scrollLeft = (frame.scrollWidth-frame.clientWidth)/2
+    frame.scrollTop = (frame.scrollHeight-frame.clientHeight)/2
+  }
+  zoom.onclick = () => magnify(zoom.getAttribute('aria-pressed')!=='true')
+  function picture(d) {
+    if (!/^\/images\/[a-z0-9-]{1,64}\.jpg$/.test(d?.img)) return document.createDocumentFragment()
+    const source = translate(d.photoLabel) || t('菜式示意','Sample')
+    const photo = button('', () => {
+      $('#photo-name').textContent = nameOf(d)
+      $('#photo-source').textContent = source
+      $('#zoom img').src = d.img
+      viewer.showModal()
+      magnify(false)
+    }, 'photo')
+    photo.setAttribute('aria-label', t('查看大图 · ','View photo · ')+nameOf(d)+' · '+source)
+    photo.setAttribute('aria-haspopup','dialog')
+    const img = element('img')
+    img.alt = ''
+    img.loading = 'lazy'
+    img.onerror = () => photo.remove()
+    img.src = d.img
+    photo.append(img,element('small',source))
+    return photo
+  }
+  function stepper(dish, line, inCart = false) {
+    const group = element('div',null,'qty')
+    function step(delta) {
+      const plus = delta === 1
+      const control = button('', () => {
+        if (line) write('change',{id:line.id,delta})
+        else write('add',{dish:dish.id,options:{}})
+      },plus ? 'plus' : 'minus')
+      control.setAttribute('aria-label',(plus ? t('增加 ','Add ') : t('减少 ','Remove ')) +
+        (dish ? nameOf(dish) : line.name) + (line?.spec ? ' '+line.spec : ''))
+      if (line) control.dataset.step = delta
+      if (plus && !inCart) control.dataset.add = dish.id
+      control.append(element('span',plus ? '+' : '−'))
+      return control
+    }
+    if (line) group.append(step(-1),element('b',line.qty))
+    group.append(step(1))
+    return group
+  }
+  function optionButton(d) {
+    const el = button(t('选规格','Options'), () => openOptions(d))
+    el.dataset.add = d.id
+    el.setAttribute('aria-label', t('选规格 ','Choose options for ')+nameOf(d))
+    el.setAttribute('aria-haspopup','dialog')
+    return el
+  }
+  const rows = new Map()
+  function menu() {
+    const categories = [...new Set(table.menu.map(d=>d.category).filter(Boolean))]
+    if (!categories.includes(category)) category = ''
+    $('#categories').hidden = categories.length < 2
+    $('#categories').replaceChildren(...['',...categories].map(c => {
+      const el = button(c ? translate(c) : t('全部','All'), () => {
+        category = c
+        filter()
+        el.scrollIntoView({block:'nearest',inline:'nearest'})
+        $('#menu').scrollIntoView({block:'start'})
+      })
+      el.dataset.category = c
+      return el
+    }))
+    rows.clear()
+    const list = $('#menu')
+    list.replaceChildren()
+    if (!table.menu.length) list.append(element('p',t('等待发起人添加菜品','Waiting for the host to add dishes'),'muted'))
+    for (const d of table.menu) {
+      const article = element('article')
+      const body = element('div',null,'grow')
+      const meta = element('div',null,'row meta')
+      const count = element('small',null,'mine')
+      body.append(element('strong',nameOf(d)))
+      const sub = english ? d.name : d.en
+      if (sub && sub !== nameOf(d)) body.append(element('small',sub))
+      if (d.spec) body.append(element('small',d.spec))
+      const suffix = d.kind === 'weight' ? t(' / 100 克',' / 100 g') : d.kind === 'buffet' ? t(' / 成人',' / adult') : ''
+      meta.append(amount(d.price,false,suffix), d.kind ? optionButton(d) : stepper(d))
+      body.append(count,meta)
+      article.append(picture(d),body)
+      list.append(article)
+      rows.set(d.id,{article,count,meta})
+    }
+    filter()
+  }
+  function filter() {
+    for (const el of $('#categories').children) el.setAttribute('aria-pressed', String(el.dataset.category === category))
+    for (const d of table.menu) rows.get(d.id).article.hidden = !!category && category !== d.category
+  }
+  function render(rebuild,cartChanged = true) {
+    heading()
+    displayCurrency()
+    document.body.classList.add('joined')
+    $('#entry').hidden = true
+    $('#room').hidden = $('#dock').hidden = $('#leave').hidden = false
+    $('#members').replaceChildren(...table.members.map((nick,index) => {
+      const self = nick === session.nick
+      if (!index && ['发起人','Host'].includes(nick)) return element('span',t('发起人','Host'))
+      const tag = !index ? t(' · 发起人',' · Host') : self ? t(' · 我',' · Me') : ''
+      return element('span',nick + tag,self ? 'me' : '')
+    }))
+    if (rebuild) {
+      if (options.open && JSON.stringify(selected) !== JSON.stringify(table.menu.find(d=>d.id===selected.id))) {
+        options.close()
+        message(t('菜品有变化，请重新选择。','The dish changed. Choose your options again.'),true)
+      }
+      menu()
+    }
+    const grouped = new Map()
+    for (const item of table.items) {
+      if (!grouped.has(item.dish)) grouped.set(item.dish,[])
+      grouped.get(item.dish).push(item)
+    }
+    for (const d of table.menu) {
+      const row = rows.get(d.id)
+      const items = grouped.get(d.id) || []
+      const own = items.filter(i=>i.mine)
+      let label = items.length ? t('整桌 '+qty(items)+' 份','Table '+qty(items)) +
+        (own.length ? t(' · 我选 '+qty(own)+' 份',' · Mine '+qty(own)) : '') : ''
+      if (items.some(i=>i.estimated)) {
+        const subtotal = items.every(i=>i.price != null) ? items.reduce((sum,i)=>sum+i.qty*i.price,0) : null
+        label += ' · '+money(subtotal,true)
+      }
+      if (row.count.textContent === label) continue
+      row.count.textContent = label
+      if (!d.kind) row.meta.lastElementChild.replaceWith(stepper(d,own[0]))
+    }
+    const sum = qty(table.items)
+    $('#badge').textContent = sum || ''
+    $('#summary').textContent = sum ? t('整桌 ','Table ') + unit(sum) +
+      (table.uncertain && table.total != null ? t(' · 已知小计',' · Known subtotal') : '') : t('还没选菜','No dishes yet')
+    $('#total').textContent = sum ? money(table.total,table.estimated) : ''
+    reference($('#total-fx'),sum ? table.total : null)
+    if (cart.open && cartChanged) showItems()
+    controls()
+  }
+  function showItems() {
+    const own = table.items.filter(i=>i.mine)
+    const items = mine ? own : table.items
+    $('#all').textContent = t('整桌 ','Table ') + qty(table.items)
+    $('#mine').textContent = t('我的 ','Mine ') + qty(own)
+    $('#all').setAttribute('aria-pressed', String(!mine))
+    $('#mine').setAttribute('aria-pressed', String(mine))
+    const list = $('#lines')
+    const dishes = new Map(table.menu.map(d=>[d.id,d]))
+    const scroll = list.scrollTop
+    list.replaceChildren(...items.map(i => {
+      const d = dishes.get(i.dish)
+      const row = element('article')
+      row.dataset.id = i.id
+      const body = element('div',null,'grow')
+      const meta = element('div',null,'row meta')
+      body.append(element('strong',english && d?.en ? d.en : i.name))
+      if (i.spec) body.append(element('small',i.spec))
+      body.append(element('small',i.by + (i.mine ? t(' · 我',' · Me') : ''),i.mine ? 'mine' : ''))
+      meta.append(amount(i.price == null ? null : i.price*i.qty,i.estimated),
+        i.mine ? stepper(d,i,true) : element('b','× '+i.qty))
+      body.append(meta)
+      row.append(picture(d),body)
+      return row
+    }))
+    if (!items.length) list.append(element('p',t('还没选菜','No dishes yet'),'muted'))
+    list.scrollTop = scroll
+    const known = own.filter(i=>i.price != null)
+    const subtotal = known.length ? known.reduce((sum,i)=>sum+i.qty*i.price,0) : null
+    const partial = mine ? known.length !== own.length : table.uncertain
+    $('#cart-label').textContent = partial ? t('已知小计','Known subtotal') :
+      mine ? t('我的小计','My subtotal') : t('整桌合计','Table total')
+    const estimated = mine ? known.some(i=>i.estimated) : table.estimated
+    const value = mine ? subtotal : table.total
+    $('#cart-total').textContent = items.length ? money(value,estimated) : '—'
+    reference($('#cart-fx'),items.length ? value : null)
+  }
+  $('#cart-open').onclick = () => { mine = false; showItems(); cart.showModal(); controls() }
+  for (const id of ['all','mine']) $('#'+id).onclick = () => {
+    mine = id === 'mine'
+    $('#lines').scrollTop = 0
+    showItems()
+    controls()
+  }
+  $('#continue').onclick = () => cart.close()
+  for (const close of document.querySelectorAll('.close')) close.onclick = () => close.closest('dialog').close()
+  for (const layer of [cart,options]) layer.onclick = e => {
+    if (e.target !== layer) return
+    const rect = layer.getBoundingClientRect()
+    if (e.clientY < rect.top || e.clientX < rect.left || e.clientX > rect.right) layer.close()
+  }
+  // Send option indices, never a client-supplied price.
+  function openOptions(d) {
+    selected = d
+    $('#option-title').textContent = nameOf(d)
+    const fields = $('#fields')
+    fields.replaceChildren()
+    function group(name,title,choices) {
+      const multi = name === 'extra'
+      const set = element('fieldset')
+      const legend = element('legend',title)
+      legend.append(element('small',multi ? t('可多选','Optional') : t('必选','Required')))
+      const row = element('div',null,'choices')
+      choices.forEach(([zh,en,fee],index) => {
+        const label = element('label')
+        const input = element('input')
+        input.type = multi ? 'checkbox' : 'radio'
+        input.required = !multi
+        input.name = name
+        input.value = index
+        input.dataset.fee = fee
+        const option = element('span',t(zh,en) + (fee ? ' +'+money(fee) : ''))
+        if (fee) option.append(reference(element('small',null,'fx'),fee))
+        label.append(input,option)
+        row.append(label)
+      })
+      set.append(legend,row)
+      fields.append(set)
+    }
+    function number(name,title,value,min,max,price) {
+      const label = element('label',title)
+      if (price != null) label.append(reference(element('small',null,'fx'),price))
+      const input = element('input')
+      input.type = 'number'
+      input.inputMode = 'numeric'
+      input.required = true
+      Object.assign(input,{name,value,min,max,step:1})
+      label.append(input)
+      fields.append(label)
+    }
+    switch(d.kind) {
+      case 'custom':
+        fields.append(element('p',d.spec))
+        break
+      case 'size': group('size',t('份量','Size'),[['小份','Small',0],['中份','Medium',2],['大份','Large',4]]); break
+      case 'extras': group('extra',t('加料','Extras'),[['加蛋','Egg',1],['加鸡肉','Extra chicken',3],['加饭','Extra rice',1]]); break
+      case 'cook': group('cook',t('做法','Preparation'),[['清炒','Plain',0],['蒜蓉','Garlic',0],['虾酱','Shrimp paste',2]]); break
+      case 'set':
+        group('main',t('主食','Main'),[['椰浆鸡饭','Nasi Lemak',0],['牛肉面','Beef noodles',0],['海鲜叻沙','Seafood laksa',3]])
+        group('drink',t('饮品','Drink'),[['茶','Tea',0],['咖啡','Coffee',1]])
+        break
+      case 'weight': number('grams',t('预计重量（克）','Estimated grams'),500,1,100000); break
+      case 'buffet':
+        number('adults',t('成人','Adults')+' · '+money(d.price),1,0,99,d.price)
+        number('children',t('儿童','Children')+' · '+money(19),0,0,99,19)
+        break
+      case 'market':
+        fields.append(element('p',t('请向店员确认时价，暂不计入小计。','Ask staff for today’s price. Excluded from the subtotal.'),'muted'))
+        break
+    }
+    options.showModal()
+    updateOptions()
+  }
+  function updateOptions() {
+    const values = {}
+    let price = selected.kind === 'market' ? null : selected.price
+    for (const input of $('#fields').querySelectorAll('input:checked,input[type=number]')) {
+      if (input.name === 'extra') values['extra'+input.value] = true
+      else values[input.name] = Number(input.value)
+      if (price != null && input.dataset.fee) price += Number(input.dataset.fee)
+    }
+    if (price != null && selected.kind === 'weight') price = Math.round(price*values.grams)/100
+    const buffet = selected.kind === 'buffet'
+    if (price != null && buffet) price = price*values.adults + 19*values.children
+    const valid = $('#choose').checkValidity() && (!buffet || values.adults + values.children > 0)
+    $('#m-cost').textContent = valid ? money(price,selected.kind === 'weight') : '—'
+    reference($('#m-fx'),valid ? price : null)
+    $('#m-submit').disabled = !valid || !!pending || retries > 0
+    return valid ? values : null
+  }
+  $('#choose').oninput = updateOptions
+  $('#choose').onsubmit = event => {
+    event.preventDefault()
+    const values = updateOptions()
+    if (values) write('add',{dish:selected.id,options:values})
+  }
+  language()
+  if (hex.test(key)) sync()
+  else finish(t('邀请链接无效','Invalid invitation'))
+  </script>
+</body>
+</html>

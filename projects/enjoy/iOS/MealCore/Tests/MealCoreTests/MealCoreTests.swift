@@ -53,6 +53,17 @@ final class MealCoreTests: XCTestCase {
     XCTAssertEqual(MealCore.lines(blocks), "Chicken 12\nRice")
     XCTAssertEqual(MealCore.lines([]), "")
   }
+  func testReadingConfidenceFollowsTheLeastCertainBlock() {
+    let readings = MealCore.readings([
+      .init(text: "Tea", x: 0, y: 0.3, height: 0.04, confidence: 0.95),
+      .init(text: "$19", x: 0.8, y: 0.81, height: 0.04, confidence: 0.45),
+      .init(text: "Rice", x: 0, y: 0.8, height: 0.04, confidence: 0.99),
+      .init(text: "$4", x: 0.8, y: 0.29, height: 0.04),
+      .init(text: "Soup $12", x: 0, y: 0.1, height: 0.04, confidence: 0.97),
+    ])
+    XCTAssertEqual(readings.map(\.text), ["Rice $19", "Tea $4", "Soup $12"])
+    XCTAssertEqual(readings.map(\.confidence), [0.45, nil, 0.97])
+  }
   func testExactPriceMatching() throws {
     let dishes: [MealCore.Candidate] = [
       .init(id: 1, names: ["Chicken Rice", "鸡饭"], multipleSizes: false),

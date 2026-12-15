@@ -16,6 +16,10 @@ const record = !!process.env.ENJOY_RECORD, out = process.argv[3]
     const tap = name=>page.getByRole('button',{name,exact:true}).first().tap()
     const text = name=>page.getByText(name,{exact:true}).first().tap()
     const receipt = page.locator('.table-receipt')
+    const reviewTable = async () => {
+      await receipt.tap()
+      await page.locator('#picker .cart-review').tap()
+    }
     const shot = async name=>{
       await page.waitForTimeout(380)
       if(out)await page.screenshot({path:out+'/'+name+'.png'})
@@ -46,7 +50,7 @@ const record = !!process.env.ENJOY_RECORD, out = process.argv[3]
     await tap('加入或选择规格 海鲜叻沙')
     await shot('06-over')
     assert.match(await receipt.innerText(),/超预算 \$8/)
-    await receipt.tap()
+    await reviewTable()
     await shot('07-table')
     await page.locator('.d-qty').first().getByRole('button',{name:'减少一份'}).tap()
     await shot('08-undo')
@@ -72,7 +76,7 @@ const record = !!process.env.ENJOY_RECORD, out = process.argv[3]
       assert(await run(()=>!!store(s.selected).open))
       await tap('发现')
       await page.locator('.feed-dish button').first().tap()
-      await receipt.tap()
+      await reviewTable()
       assert.equal(await run(()=>table().store),'bay')
       await page.setViewportSize({width:320,height:568})
       for(const lang of ['zh','en']){
@@ -88,7 +92,7 @@ const record = !!process.env.ENJOY_RECORD, out = process.argv[3]
         return a.id
       })
       await text('椰浆鸡饭')
-      await receipt.tap()
+      await reviewTable()
       assert.equal(await run(()=>current().p.table),target)
       await run(()=>{
         s.extraStores.push({...store('bay'),id:'scan-demo',private:true,publicId:'bay'})

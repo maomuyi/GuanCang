@@ -94,7 +94,7 @@ const record=!!process.env.ENJOY_RECORD, out=process.argv[3]
       await p.locator('.rehearsal-photos button').filter({has:p.locator('img[src*="satay"]')}).first().tap()
       await tap('想再点')
       await shot('08-review')
-      await tap('发布到发现')
+      await tap('存到发现')
       await shot('09-discover')
       await tap('分享短评')
       await p.getByLabel('短评首图').check()
