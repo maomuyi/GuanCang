@@ -23,7 +23,7 @@ const record=!!process.env.ENJOY_RECORD, out=process.argv[3]
     }
     await p.goto(pathToFileURL(process.argv[2]+'/V2/index.html').href)
     await shot('01-home')
-    await tap('南岸小馆')
+    await p.evaluate(() => go('D01', {store:'bay'}))
     await tap('加入或选择规格 椰浆鸡饭')
     await shot('02-menu')
     await tap('套餐')
@@ -114,7 +114,7 @@ const record=!!process.env.ENJOY_RECORD, out=process.argv[3]
     assert.equal(await run(()=>s.meals[0].items[1].note || ''),'')
     assert.doesNotMatch(await p.innerText('main'),/酱汁单独放/)
     if(!record){
-      await tap('分享这一顿')
+      assert.equal(await p.getByRole('button',{name:/分享/}).count(),0)
       assert.equal(await p.getByLabel('私人评价').count(),0)
       await p.reload()
       await tap('我的')

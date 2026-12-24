@@ -26,7 +26,8 @@ const out = process.argv[3], record = !!process.env.ENJOY_RECORD
       await tap('发送')
     }
     await p.goto(pathToFileURL(process.argv[2]+'/V2/index.html').href)
-    await tap('南岸小馆')
+    await require('./sample-catalog.cjs')(p)
+    await p.evaluate(() => go('D01', {store:'bay'}))
     await shot('01-menu')
     await tap('AI 帮我点')
     await shot('02-voice')

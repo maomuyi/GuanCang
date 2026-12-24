@@ -1,7 +1,7 @@
 /* Journal typography and controls. Leave the tab roots untouched. */
-#app :is(.jr[data-page=S02],.jr[data-page=P01],.jr:has(.taste-cover)) > .sticky,
+#app :is(.jr[data-page=S02],.jr:has(.taste-cover)) > .sticky,
 #app .review-dock { background:#151515f7; border-top:1px solid #ffffff0d; padding-top:12px }
-#app :is(.jr[data-page=S02],.jr[data-page=P01],.jr:has(.taste-cover)) > .sticky button,
+#app :is(.jr[data-page=S02],.jr:has(.taste-cover)) > .sticky button,
 #app .review-dock button { min-height:50px; border-radius:26px; font-weight:650 }
 #app :is(.taste-cover,.visit-heading,.list-heading,.review-origin,.meal-when) :is(h2,b) {
   margin:0; font-size:clamp(1.65rem,7.4vw,2.25rem); line-height:1.22; font-weight:730; letter-spacing:-.03em
@@ -48,6 +48,18 @@
 #app .jr .meal-review { border-radius:16px; background:#6487ff1c; gap:12px; padding:12px 16px; font-weight:600 }
 #app .jr[data-page=S03] .jblock:has(.meal-item)>:is(h3,.jcaption) { display:inline-block; margin:0 10px 10px 0 }
 
+/* Standalone meal entry shares the existing venue and date controls. */
+#app .jr .meal-import { color:var(--focus); font-size:.91rem; max-width:44%; padding-inline:4px }
+#app .jr .meal-where { padding-block:8px }
+#app .jr .meal-where .jfield {
+  display:grid; align-items:center; grid-template-columns:4em minmax(0,1fr);
+  margin:0; padding-block:4px; gap:10px
+}
+#app .jr .meal-where .jfield :is(input,select) { margin:0; min-width:0 }
+.meal-date { display:flex; align-items:center; flex-wrap:wrap; gap:0 10px }
+#app .jr .meal-date .jfield { flex:1 1 13.5rem }
+#app .jr .meal-date .precision-switch { color:var(--focus); padding-inline:2px; margin-left:auto }
+
 /* A meal uses the same dish pictures and order while choosing and after saving. */
 #app .jr[data-page=S02] .meal-when { gap:8px; margin:4px 0 10px; padding:0; border:0 }
 #app .jr[data-page=S02] .meal-when b { flex:1 1 auto }
@@ -71,7 +83,7 @@
   display:flex; flex-direction:column; min-width:0; margin:0; padding:10px; background:var(--paper);
   border-radius:18px; position:relative;
 }
-#app .jr .eaten-list .jbox:has(input:checked) { box-shadow:inset 0 0 0 2px #7197ff; background:#1d263c }
+#app .jr .eaten-list .jbox:has(input:checked) { box-shadow:0 0 0 1.5px #ffffffad; background:var(--soft) }
 #app .jr .eaten-list .jtick { align-items:center; min-height:58px; gap:10px; font-size:1rem }
 .meal-name { display:block; flex:1; min-width:0; line-height:1.33 }
 .meal-name b { font-weight:630 }
@@ -94,7 +106,6 @@
 .meal-picture.no-picture { background:#312923 url(taste.svg) center / auto 72% no-repeat }
 .meal-picture.no-picture > * { visibility:hidden }
 .eaten-list:not(.gallery) .no-picture { display:none }
-.gallery .jbox:has(input:checked) .meal-picture { border:2px solid #7197ff; border-bottom:0 }
 .gallery .meal-name { padding:10px 12px 7px }
 .gallery .meal-item > .ic { display:none }
 .gallery .jtick input { position:absolute; right:9px; top:9px }
@@ -190,20 +201,6 @@
 #app .compose-body>.chips [aria-pressed=true]:before { content:'✓'; margin-right:6px }
 #app .compose-body>.muted { font-size:.83rem; line-height:1.6 }
 
-/* Share preview as a printed dining card */
-#app .jr[data-page=P01] .jpreview { overflow:hidden; margin:8px 0 26px; padding:0 18px 12px; background:#f6ecda; color:#2c201a; border:0; border-radius:8px; box-shadow:0 8px 22px #0003; flex:none }
-.print-head { display:flex; justify-content:space-between; align-items:center; padding:14px 0 }
-#app .print-head .jbrand { font:900 1.5rem/1 'Avenir Next',sans-serif; letter-spacing:-.055em; color:#392318; margin:0 }
-.print-mark { display:grid; place-items:center; width:32px; height:32px; border:1.5px solid; border-radius:50%; color:#ae4721; transform:rotate(12deg) }
-.print-mark svg { width:19px }
-#app .jr[data-page=P01] .jpreview img { height:clamp(154px,24vh,258px); border-radius:4px; margin:0 }
-.jpreview .share-copy { padding:16px 0 10px }
-.jpreview .share-copy h2 { color:#261f19; font-size:1.66rem; letter-spacing:-.03em; margin:0 0 10px; line-height:1.3 }
-#app .jpreview .share-copy p { padding:8px 0; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; color:#453e35; font-size:1rem; line-height:1.55; font-weight:500; border-top:1px dashed #5841274d }
-#app .jr[data-page=P01] .jblock>h3 { margin-bottom:6px; color:var(--muted); font-size:.9rem; font-weight:500 }
-#app .jr[data-page=P01] .jbox:has(.share-option) { background:none; padding:0 }
-#app .jr[data-page=P01] .share-option { gap:14px; min-height:56px }
-
 .visit-cover:not(:has(img)) { background:url(taste.svg) right 16px center / 30% auto no-repeat; min-height:118px; align-items:center }
 .visit-cover:not(:has(img)) .visit-heading { max-width:65%; padding-block:18px }
 .visit-paid { font-variant-numeric:tabular-nums }
@@ -211,17 +208,6 @@
   html:lang(en) #app .jr[data-page=M03] .profile-limits .jfield { display:grid; grid-template-columns:minmax(0,1fr); padding:12px 0 2px; gap:0 }
   html:lang(en) #app .jr[data-page=M03] .profile-limits input { text-align:start }
 }
-#app .jr[data-page=P01] .jpreview[data-kind=review] .share-copy p:first-of-type {
-  display:flex; align-items:center; gap:6px; font-size:.91rem; border:0; padding:0 0 14px; color:#7a4b32;
-}
-.share-copy p svg { width:17px; height:17px; flex:none }
-#app .jpreview[data-kind=review] .share-copy p:last-child { padding:16px 0 9px; font-size:1.12rem; font-weight:550; position:relative }
-.jpreview[data-kind=review] .share-copy p:last-child:before,.jpreview[data-kind=review] .share-copy p:last-child:after {
-  position:absolute; top:-9px; width:18px; height:18px; border-radius:50%; background:var(--bg); content:""
-}
-.jpreview[data-kind=review] .share-copy p:last-child:before { left:-27px }
-.jpreview[data-kind=review] .share-copy p:last-child:after { right:-27px }
-
 /* iOS identity and app information */
 .jr[data-page=M04] .jrow img { width:44px; height:44px; border-radius:11px; margin:0 }
 .rate-settings { gap:8px; font-variant-numeric:tabular-nums }
@@ -233,10 +219,8 @@
 .about-brand span { color:var(--muted); font-size:.9rem; font-variant-numeric:tabular-nums }
 .jr[data-page=M06] .jcaption + .jcaption { margin-top:12px }
 #app #feedback-text { min-height:9em; resize:vertical; line-height:1.45 }
-#app #feedback-share { width:100%; min-height:50px; border-radius:25px }
-#app #feedback-share:disabled { opacity:.5 }
-.print-head .jbrand { display:inline-flex; align-items:center; gap:6px }
-.print-head .jbrand::before { content:''; width:1.3em; height:1.3em; background:url(mark.png) center/contain no-repeat }
+#app #feedback-copy { width:100%; min-height:50px; border-radius:25px }
+#app #feedback-copy:disabled { opacity:.5 }
 
 .system-group { padding:0 16px; margin:0 0 16px; background:var(--paper); border-radius:18px }
 #app .system-group .jrow { min-height:54px }
@@ -259,14 +243,14 @@
 .release-notes p, .release-notes li { line-height:1.65; font-size:.96rem; color:#d2cfcd; margin:10px 0 0 }
 .release-notes ul { margin:0; padding-inline-start:1.2em }
 .release-notes li::marker { color:var(--ink) }
-.jr[data-page=M15] .release-notes { padding:14px 0 26px }
-.jr[data-page=M15] .release-notes + .release-notes { border-top:1px solid var(--line) }
-.jr[data-page=M15] .release-notes b { font-size:1.3rem }
-#app .jr[data-page=M11] > .jbox {
+.release-history .release-notes { padding:14px 0 26px }
+.release-history .release-notes + .release-notes { border-top:1px solid var(--line) }
+.release-history summary { font-weight:600 }
+#app .jr:is([data-page=M11],[data-page=M15]) > .jbox {
   display:flex; align-items:center; justify-content:space-between; gap:4px 12px; flex-wrap:wrap;
 }
-#app .jr[data-page=M11] > .jbox .plain { color:var(--ink); font-weight:600; min-height:44px; padding:0 }
-#app .jr[data-page=M11] > .jbox .jcaption { order:1; flex-basis:100% }
+#app .jr:is([data-page=M11],[data-page=M15]) > .jbox .plain { color:var(--ink); font-weight:600; min-height:44px; padding:0 }
+#app .jr:is([data-page=M11],[data-page=M15]) > .jbox .jcaption { order:1; flex-basis:100% }
 
 /* Food map */
 
@@ -352,6 +336,22 @@
 #app .jr[data-page=S05] .jhero { display:block; height:clamp(128px,21svh,210px); border-radius:0; object-fit:cover }
 #app .jr[data-page=S05] .year-picture+h2 { position:absolute; top:0; margin:0; padding:14px; width:100%; background:linear-gradient(#0009,transparent); text-shadow:0 1px 4px #000; pointer-events:none }
 #app .jr[data-page=S05]>.jbox:has(.jhero) .jcaption { padding:0 14px 14px; text-align:center }
+.saved-tools { display:flex; align-items:center; gap:6px 10px; flex-wrap:wrap }
+.saved-tools>details { margin-right:auto; min-width:0 }
+.saved-tools>details[open], .saved-tools>details:has(small) { width:100% }
+.saved-tools summary { display:flex; gap:8px; align-items:center; cursor:pointer; min-height:44px; font-weight:550; list-style:none }
+.saved-tools summary::-webkit-details-marker { display:none }
+.saved-tools summary::after {
+  content:''; width:8px; height:8px; border:solid var(--muted); border-width:0 1.5px 1.5px 0;
+  transform:rotate(45deg); margin:0 5px 4px 0; flex:none
+}
+.saved-tools details[open] summary::after { transform:rotate(225deg); margin-bottom:-4px }
+.saved-tools summary small { margin-left:10px; color:var(--muted); font-weight:400 }
+.saved-tools details[open] small { display:none }
+.saved-tools .chips { margin-bottom:10px }
+.saved-tools .plain { padding-inline:5px }
+.saved-tools .plain:first-of-type { color:var(--focus) }
+.saved-tools + .between { padding-top:8px; border-top:1px solid var(--line) }
 .savedRules>.between { flex-wrap:wrap; gap:6px }
 .savedRules>.between small { flex:1; min-width:110px }
 .savedRules>.between .plain { color:var(--ink); padding-inline:4px }
@@ -394,19 +394,9 @@
 .duplicate-visit small { grid-column:2 }
 .duplicate-visit button { width:100%; margin-top:4px }
 .duplicate-visit .merge-visit { color:var(--ink); background:#6487ff1a }
-.jpreview { scroll-margin-top:calc(var(--safe) + 72px) }
-.share-settings h3 { margin:0 }
-.share-settings>.between { min-height:48px }
-.share-settings .plain,.check-preview { color:var(--ink) }
-.share-settings .share-option span { min-width:0; flex:1 }
-.share-settings .share-option small { display:block; font-weight:400; margin:4px 0 }
-.share-settings .share-option input { flex:none }
-#app .jr[data-page=P01] .sticky .primary { flex:1 }
 #picker .pick-options .line>.ic:last-child { width:22px; height:22px; padding:1px; color:var(--ink) }
 #picker .pick-options [aria-pressed=false]>.ic:last-child { color:transparent }
 #picker .pick-options [aria-pressed=true]>.ic:last-child { color:var(--on-action) }
-#app .jr[data-page=P01] .sticky { display:flex; align-items:center; gap:10px }
-#app .jr[data-page=P01] .sticky .check-preview { flex:0 1 40%; padding-inline:4px }
 .journal-offline .map-unavailable { display:flex; align-items:center; justify-content:center; gap:8px; padding:8px 10px; min-height:46px; font-size:.9rem }
 .journal-offline p { margin:0 }
 .journal-offline .plain { color:var(--ink) }

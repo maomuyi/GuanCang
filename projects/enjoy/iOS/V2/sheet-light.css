@@ -1,0 +1,137 @@
+/* Keep an edited object on the same surface as its parent. The photo viewer,
+   presenter, live scan and assistant still use their own dark stage. */
+:root[data-skin=day] body dialog#picker:has(>.task-sheet,>.back-trail,>.line-editor,>.swap-panel,>.cart-sheet,>.inline-edit),
+:root[data-skin=day] body dialog#options:has(>.option-sheet) {
+  color-scheme:light;
+  --bg:var(--milk); --paper:white; --soft:#eeeef0; --selection:#e6f6d1;
+  --ink:#151518; --muted:#595962; --cool:#195985; --warm:#8c4210;
+  --cut:#14141914; --line:#14141919; --quiet-copy:#5d5d67; --focus:#235d89;
+  --action:var(--carbon); --on-action:white; --warn-text:#ac3125;
+  --stripe:#f0f0f2; --edge:inset 0 1px 0 #fff9; --panel-surface:white;
+  --rim:inset 0 0 0 1px #1313150c; --accent-blue:#195985;
+  color:var(--ink); background:white; border-color:transparent;
+  box-shadow:0 16px 58px #11141a23,0 0 2px #0f11161a
+}
+:root[data-skin=day] body dialog#picker:not(:has(.presenter,.menu-viewer))::backdrop,
+:root[data-skin=day] body dialog#options::backdrop { background:#0f10154a; -webkit-backdrop-filter:none; backdrop-filter:none }
+:root[data-skin=day] body dialog#picker:has(>.task-sheet)::before,
+:root[data-skin=day] #picker :is(.cart-sheet,.swap-panel,.line-editor:not(:has(.pictured)))::before,
+:root[data-skin=day] #options .option-sheet:not([data-photo])::before { background:#d3d3d7 }
+:root[data-skin=day] body dialog#picker .task-sheet>header .ic,
+:root[data-skin=day] #picker :is(.swap-panel header,.back-trail header) button .ic,
+:root[data-skin=day] #picker .cart-sheet header .plain:last-child svg {
+  background:var(--soft); color:var(--ink); border-color:transparent
+}
+:root[data-skin=day] body #picker :is(.task-sheet,.line-editor,.cart-sheet,.swap-panel,.inline-edit) :is(input,textarea)::placeholder,
+:root[data-skin=day] #options .option-body input::placeholder { color:#6a6a73; opacity:1 }
+:root[data-skin=day] body #picker .task-sheet :is(h2,b,strong) { text-shadow:none }
+:root[data-skin=day] #picker .task-sheet>footer { background:white }
+:root[data-skin=day] #picker .back-trail header { background:#ffffffed }
+:root[data-skin=day] #picker .back-trail :is(h2,small) { color:var(--quiet-copy) }
+:root[data-skin=day] #picker .trail-thumbnail { background:var(--soft) }
+:root[data-skin=day] #picker .trail-thumbnail .ic { color:var(--ink) }
+:root[data-skin=day] #picker .back-trail .trail-row { border-color:var(--cut) }
+:root[data-skin=day] #picker .back-trail .trail-row:active { background:var(--soft) }
+:root[data-skin=day] #picker .task-sheet.menu-sections button[data-section] { background:var(--soft); color:var(--ink) }
+:root[data-skin=day] #picker .task-sheet.menu-sections button[aria-current=true] { background:var(--carbon); color:white }
+:root[data-skin=day] #picker .menu-sections button[aria-current=true] svg { color:var(--lime) }
+:root[data-skin=day] #picker .route-sheet :is(p,small,.directions-intro span) { color:var(--quiet-copy) }
+:root[data-skin=day] #picker .route-sheet :is(.maps-link,.copy-address) { color:var(--ink); background:var(--soft) }
+:root[data-skin=day] #picker .route-sheet .maps-link:first-of-type { background:var(--lime); color:var(--carbon) }
+:root[data-skin=day] #picker .inline-edit :is(textarea,input) { color:var(--ink); background:var(--soft) }
+:root[data-skin=day] #picker .inline-edit .plain { color:var(--ink) }
+
+/* Menu choices and the receipt share an image header and a quiet footer. */
+:root[data-skin=day] #picker :is(.line-editor,.swap-panel) { background:white; color:var(--ink) }
+:root[data-skin=day] #picker .line-editor .line-hero:not(.pictured) small { color:var(--muted) }
+:root[data-skin=day] #picker:not(.sheet-keyboard) .line-hero.pictured { color:white; --ink:white; background:#19191c }
+:root[data-skin=day] #picker .line-editor .line-hero .poster-art::after {
+  background:linear-gradient(0deg,#110c0cda,#15131768 41%,#11111309 85%),linear-gradient(90deg,#130f0d45,transparent)
+}
+:root[data-skin=day] #picker .line-editor .line-form { padding-top:15px }
+:root[data-skin=day] #picker .line-editor .edit-fields { background:#f4f4f5 }
+:root[data-skin=day] #picker .line-editor :is(.d-field,.d-check) { color:var(--ink) }
+:root[data-skin=day] #picker .line-editor .edit-fields input:focus { color:var(--cool); caret-color:var(--cool) }
+:root[data-skin=day] #picker .edit-fields .d-check input { background:#d0d1d5 }
+:root[data-skin=day] #picker .edit-fields .d-check input:checked { background:#31803f }
+:root[data-skin=day] body #picker .line-editor .edit-fields .d-check input:focus-visible { outline:2px solid var(--focus) }
+:root[data-skin=day] #picker .line-editor .line-tools button { color:var(--ink); background:var(--soft) }
+:root[data-skin=day] #picker .line-editor .line-tools .line-remove { color:var(--warn-text); background:#fff1ef }
+:root[data-skin=day] #picker .line-editor .line-footer, :root[data-skin=day] #options .option-total,
+:root[data-skin=day] #picker .cart-sheet :is(header,footer) { color:var(--ink); background:white; border-color:var(--line) }
+:root[data-skin=day] body #picker .line-editor :is(.line-footer small,.swap-results small,.swap-results p,.swap-results .d-alternate>.ic),
+:root[data-skin=day] #picker .swap-panel :is(.swap-query .ic,.swap-results small,.swap-results p) { color:var(--muted) }
+:root[data-skin=day] #picker .swap-panel .swap-price { color:var(--ink) }
+:root[data-skin=day] #picker .swap-panel .swap-results .swap-price small { color:var(--cool) }
+:root[data-skin=day] #picker .swap-panel .swap-results .swap-price small.risk-text { color:var(--warm) }
+:root[data-skin=day] #picker .swap-panel .swap-query { color:var(--ink); background:#f0f0f1 }
+:root[data-skin=day] #picker .swap-panel .swap-query input { color:var(--ink) }
+:root[data-skin=day] #picker .swap-panel .swap-photo { background:var(--soft) }
+:root[data-skin=day] #options .option-sheet { color:var(--ink) }
+:root[data-skin=day] #options .option-sheet .option-price { color:var(--muted) }
+:root[data-skin=day] #options .option-sheet .option-dish .plain svg { color:var(--ink); background:var(--soft) }
+@media(min-height:644px) and (min-width:355px){
+  :root[data-skin=day] #options:not(.typing) .option-sheet[data-photo] .option-dish { --ink:white; color:white }
+  :root[data-skin=day] #options:not(.typing) .option-sheet[data-photo] .option-dish :is(.option-price,h2,em) { color:white }
+  :root[data-skin=day] #options:not(.typing) .option-sheet[data-photo] .option-dish .plain svg { color:white; background:#15151599 }
+  :root[data-skin=day] #options:not(.typing) .option-sheet[data-photo] .m-pic::after {
+    background:linear-gradient(0deg,#101015da,#0c0d1252 48%,#0001 90%),linear-gradient(72deg,#0004,transparent 68%)
+  }
+}
+:root[data-skin=day] #options .option-fields :is(label,legend,.m-row,.m-row button,.m-row strong) { color:var(--ink) }
+:root[data-skin=day] #options .option-sheet :is(.m-note,.option-amount small,.m-fx,legend small) { color:var(--quiet-copy) }
+:root[data-skin=day] #options .option-fields .m-row>.m-row,
+:root[data-skin=day] #options .option-sheet .option-fields>label input,
+:root[data-skin=day] #options .option-group .m-choice input + span,
+:root[data-skin=day] #options .quick-requests button { background:var(--soft); color:var(--ink); box-shadow:none }
+:root[data-skin=day] #options .option-fields .m-row button { background:none }
+:root[data-skin=day] #options .option-group .m-choice input:checked + span,
+:root[data-skin=day] #options .quick-requests button[aria-pressed=true] { color:white; background:var(--carbon); box-shadow:none }
+:root[data-skin=day] #options .option-fields>label input:focus { border-color:var(--focus) }
+:root[data-skin=day] #options .option-sheet .option-fields input[aria-invalid=true] { border-color:var(--warn-text); background:#fff2ef; outline:none }
+:root[data-skin=day] #options #m-error:not(:empty),:root[data-skin=day] #picker .line-editor #quote-error,
+:root[data-skin=day] #picker .line-editor input[aria-invalid=true] { color:var(--warn-text) }
+:root[data-skin=day] #picker .cart-sheet :is(.cart-edit,.cart-amount,.cart-place b,.cart-quantity,.cart-quantity button .ic) { color:var(--ink) }
+:root[data-skin=day] #picker .cart-sheet :is(.cart-clear,.cart-sub,.cart-edit .ic,.cart-line small,.cart-intro) { color:var(--muted) }
+:root[data-skin=day] #picker .cart-sheet .cart-quantity { background:var(--soft) }
+:root[data-skin=day] #picker .cart-sheet :is(.m-main,.cart-review) { background:var(--lime); color:var(--ink) }
+:root[data-skin=day] #picker .cart-sheet .cart-icon { background:var(--soft); color:var(--ink) }
+:root[data-skin=day] #picker .cart-sheet .cart-icon>span { background:var(--carbon); color:white }
+:root[data-skin=day][data-device=duoOpen] body #picker:has(>.task-sheet,>.line-editor,>.swap-panel,>.cart-sheet),
+:root[data-skin=day][data-device=duoOpen] body #options:has(>.option-sheet) { padding-bottom:0 }
+:root[data-skin=day][data-device=duoOpen] body #picker .task-sheet>footer { padding-bottom:18px }
+
+/* Quotes and split totals remain easy to compare at a glance. */
+:root[data-skin=day] #picker .task-sheet :is(.receipt-venue,.split-counter small,output small,.task-body p) { color:var(--quiet-copy) }
+:root[data-skin=day] #picker .price-sheet .price-input input { background:var(--soft); color:var(--ink) }
+:root[data-skin=day] #picker .price-sheet .price-input input[aria-invalid=true] { border-color:var(--warn-text) }
+:root[data-skin=day] #picker .price-sheet #price-warning.risk-text { color:var(--warn-text) }
+:root[data-skin=day] #picker .split-sheet .split-counter button { color:var(--ink); background:var(--soft) }
+:root[data-skin=day] #picker .split-sheet output div { background:#f0f6e8 }
+:root[data-skin=day] #picker .split-sheet output div:first-child { background:var(--carbon); color:white; --ink:white }
+:root[data-skin=day] #picker .split-sheet output strong { color:inherit }
+
+/* Plans, private records and previews. */
+:root[data-skin=day] #picker .task-sheet .journal-preview .change-to span { color:var(--muted) }
+:root[data-skin=day] #picker .task-sheet .journal-preview .change-to b { color:var(--ink) }
+:root[data-skin=day] #picker .change-sheet .journal-preview label input { border-color:#a2a2a8 }
+:root[data-skin=day] #picker .change-sheet .journal-preview label input:checked { background:var(--carbon); border-color:transparent }
+:root[data-skin=day] #picker .change-sheet .journal-preview label input:checked::after { border-color:var(--lime) }
+:root[data-skin=day] #picker .change-sheet .caution { color:var(--warm) }
+:root[data-skin=day] #picker .schedule-check footer .plain { color:var(--ink) }
+:root[data-skin=day] #picker .visit-list button[aria-current=true] { background:#eff6e6 }
+:root[data-skin=day] #picker .visit-list button[data-visit] time { color:var(--muted) }
+:root[data-skin=day] #picker .memory-editor :is(.memory-segment,.memory-amount>div,.memory-copy textarea,.memory-amount input) { color:var(--ink); background:var(--soft) }
+:root[data-skin=day] #picker .memory-editor :is(.memory-amount label,.memory-amount button,.memory-segment button) { color:var(--ink) }
+:root[data-skin=day] #picker .memory-editor :is(.memory-segment,.memory-amount) button[aria-pressed=true] { color:white; background:var(--carbon); box-shadow:none }
+:root[data-skin=day] #picker .memory-editor .memory-segment button[data-field=again]:first-child[aria-pressed=true] { background:#ffd9dc; color:#6a1422 }
+:root[data-skin=day] #picker .memory-editor footer span { color:var(--quiet-copy) }
+:root[data-skin=day] #picker .memory-editor :is(.memory-error,.memory-files button[data-remove]) { color:var(--warn-text) }
+:root[data-skin=day] #picker .review-proof :is(.feed-post,.feed-post p,.feed-dish,.feed-price) { background:none; color:var(--ink) }
+:root[data-skin=day] #picker .review-proof .feed-by small { color:var(--quiet-copy) }
+:root[data-skin=day] #picker .review-proof .verdict { color:#245723; background:#dff2d5 }
+:root[data-skin=day] #picker .chapter-picker .line[aria-current] { background:#e9f4da; color:#20320f }
+:root[data-skin=day] body #picker .task-sheet.draft-cleanup footer .primary { color:#fff; background:#b8342b }
+:root[data-skin=day] #picker .draft-cleanup :is(b,.draft-row,.draft-row small) { color:var(--ink) }
+:root[data-skin=day] #picker .draft-cleanup input { accent-color:var(--ink) }
+

@@ -1,0 +1,461 @@
+/* Common surfaces for the secondary screens. Scoped to the bundled app
+   so that a sheet's own color scheme and the system backdrop still work. */
+:root { --raised:color-mix(in srgb,var(--paper) 94%,var(--ink)); --keyline:color-mix(in srgb,var(--ink) 9%,transparent) }
+:root[data-skin=day] { --raised:white }
+#app .jr { --symbol:#666b78 }
+#app .jr [data-symbol=food] { --symbol:#f17128 }
+#app .jr [data-symbol=people] { --symbol:#7d61da }
+#app .jr [data-symbol=bell] { --symbol:#ee4845 }
+#app .jr [data-symbol=cloud],#app .jr [data-symbol=document] { --symbol:#2988ee }
+#app .jr [data-symbol=storage] { --symbol:#8861dd }
+#app .jr [data-symbol=lock] { --symbol:#169675 }
+#app .jr [data-symbol=help] { --symbol:#2977d6 }
+#app .jr [data-symbol=edit] { --symbol:#ea782b }
+#app .jr [data-symbol=update] { --symbol:#5268dd }
+:root[data-skin] #app .jr :is(.system-group,.profile-menu .jbox) .jrow[data-symbol]>.ic:first-child {
+  flex:none; width:31px; height:31px; padding:6px; border-radius:9px; color:white;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--symbol) 79%,white),var(--symbol) 72%);
+  stroke-width:2; box-shadow:inset 0 0 0 1px #0000000a
+}
+#app .jr :is(.system-group,.profile-menu) .jrow b { font-weight:545; letter-spacing:-.015em }
+#app .jr .system-group .jrow { gap:12px; min-height:56px }
+#app .jr .system-group .jrow>span:last-child { font-size:1.4rem; font-weight:400; line-height:1 }
+#app .jr .system-group,.jr .profile-menu>.jbox { border-radius:22px }
+#app .jr .profile-menu .jgrid { background:var(--paper); margin:-17px 0 14px; position:relative;
+  border-radius:22px; box-shadow:0 4px 18px #00000009; padding:9px 0; gap:0 }
+#app .jr .profile-menu .journal-stat+.journal-stat { border-inline-start:1px solid var(--line); border-radius:0 }
+#app .jr .profile-menu .profile-hero { padding-bottom:33px }
+#app .jr .profile-menu .recent-meal { padding:10px; background:var(--paper); border-radius:22px }
+#app .jr .recent-meal img { border-radius:16px }
+#app .jr .profile-menu .journal-stat strong { font-variant-numeric:tabular-nums; line-height:1.07; margin-bottom:4px }
+#app .jr .taste-entry { box-shadow:0 3px 14px #0002 }
+#app .jr[data-page=M04] .appearance-picker {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:12px; border-radius:23px;
+  background:var(--paper); margin:0 0 14px
+}
+#app .jr .appearance-picker button {
+  display:grid; width:100%; gap:9px; background:transparent; border-radius:15px; color:var(--ink);
+  padding:0 0 3px; min-width:0; font-size:.95rem
+}
+#app .look-name { display:flex; justify-content:center; align-items:center; gap:7px }
+#app .look-name svg { width:19px; height:19px; padding:3px; stroke-width:3.4; border-radius:50%; background:var(--lime); color:#101110 }
+#app [aria-pressed=false] .look-name svg { color:transparent; box-shadow:inset 0 0 0 1.5px var(--muted); background:none }
+#app .look-sample { display:block; position:relative; height:clamp(86px,14svh,140px); border-radius:14px; overflow:hidden;
+  background:linear-gradient(110deg,#fff,#e5efdb); isolation:isolate; box-shadow:inset 0 0 0 1px #0001 }
+#app [aria-pressed=true] .look-sample { outline:2px solid var(--ink); outline-offset:2px }
+#app .look-sample img:first-child { width:100%; height:61%; display:block; object-fit:cover; object-position:50% 34% }
+#app .look-sample img+img { position:absolute; right:3%; bottom:2%; object-fit:contain; height:55%; width:48%; filter:drop-shadow(0 3px 3px #40200b29) }
+#app .look-sample i { position:absolute; width:35%; height:10%; bottom:13%; left:10%; background:#18181a; border-radius:22px }
+#app [data-look=cinema] img:first-child { height:100%; object-position:50% 38% }
+#app [data-look=cinema] .look-sample::before { content:''; position:absolute; inset:0; background:linear-gradient(transparent 18%,#0002 42%,#000 96%) }
+#app [data-look=cinema] i { background:white; left:32.5% }
+#app .jr .rate-settings span { display:flex; flex-wrap:wrap; gap:3px 8px; align-items:baseline; justify-content:space-between; flex:1 }
+#app .jr .rate-settings span .jcaption { margin:0 }
+#app .jr .rate-settings b { font-weight:540 }
+#app .jr .permission-row>.ic:first-child { height:33px; width:33px; padding:6px; background:color-mix(in srgb,currentColor 10%,transparent); border-radius:11px }
+#app .jr .permission-row+.permission-row { border-top:1px solid var(--line-soft) }
+#app .jr .permission-row .grow { min-width:0 }
+#app .jr .permission-row small { line-height:1.45 }
+#app .jr[data-page=M09] .sync-top { border-radius:26px; padding:21px; background:radial-gradient(ellipse at 50% 10%,#65b7ff35,transparent 76%),var(--paper) }
+#app .jr .sync-top .ic { color:#3299ef; width:80px; height:80px; stroke-width:1.45 }
+#app .jr[data-page=M10] .storage-total { text-align:center; padding:6px 0 10px }
+#app .disk-usage { display:grid; place-items:center; width:min(202px,59vw); aspect-ratio:1; margin:0 auto 18px; position:relative }
+#app .jr .storage-total .disk-usage strong { margin:0; font-size:clamp(1.25rem,6.5vw,1.7rem); letter-spacing:-.04em; line-height:1.12; max-width:75%; text-wrap:balance }
+#app .jr .disk-usage .usage-meter { position:absolute; inset:0; height:auto; margin:0; padding:0; border-radius:50%; background:var(--soft);
+  mask:radial-gradient(closest-side,transparent 79%,black 80%); -webkit-mask:radial-gradient(closest-side,transparent 79%,black 80%) }
+#app .jr .disk-usage .usage-meter i { border:none; position:static }
+#app .disk-usage .usage-meter i::before { content:''; position:absolute; inset:0; background:conic-gradient(transparent 0 var(--start),var(--tone) var(--start) var(--end),transparent var(--end)) }
+#app .jr .storage-line span { font-weight:590; font-variant-numeric:tabular-nums }
+#app .jr .storage-line i { width:11px; height:11px; border-radius:4px }
+#app .jr .answers { background:var(--paper); padding:0 16px; border-radius:22px; margin-block:15px }
+#app .jr .answers summary { min-height:58px; font-weight:590 }
+#app .jr .answers details[open] summary { color:var(--accent-blue,var(--focus)) }
+#app .jr .answers details[open] p { font-size:1rem; line-height:1.6; padding-bottom:6px }
+#app .jr .answers details:last-child { border-bottom:none }
+#app .jr .reading-area article { line-height:1.65 }
+#app .jr .release-notes li { margin-block:11px; line-height:1.52 }
+#app .jr[data-page=M07] .jfield textarea { padding:16px; line-height:1.55; border-radius:18px }
+#app .jr .about-brand { border-radius:26px; background:radial-gradient(ellipse at 50% 30%,#fc85352a,transparent 72%),var(--paper) }
+#app .jr[data-page=M03] .trait-options { gap:7px; padding-top:6px }
+#app .jr[data-page=M03] .trait-options button { border-radius:24px; min-height:40px }
+#app .jr[data-page=M03] .trait-options [aria-pressed=true] { background:var(--lime); color:#181912 }
+
+/* Place, menu and dish: a full restaurant cover, the meal, then individual
+   dishes. The split view keeps its own two-column poster and navigation. */
+:root:not([data-device=duoOpen],[data-device=duoTurn]) body[data-screen=D01] #app .venue-heading.poster {
+  min-height:clamp(158px,34svh - max(0px,12rem - 204px),386px); padding-bottom:34px; margin-bottom:0
+}
+:root:not([data-device=duoOpen],[data-device=duoTurn]) #app .m-view .venue-heading.poster+.m-tabs {
+  background:var(--bg); position:relative; margin:-24px -18px 0; padding:12px 18px;
+  border-radius:26px 26px 0 0; width:auto; gap:5px; isolation:isolate
+}
+#app .m-view .venue-heading.poster h2 { letter-spacing:-.045em; line-height:1.14 }
+#app .m-view .venue-heading.poster .poster-art::after {
+  background:linear-gradient(#0a0706a6,transparent 39%,#0b080537 53%,#0b0805d9 84%,#100c09)
+}
+#app .m-view .venue-heading.poster .m-note { color:#fff; opacity:.95; margin-top:5px }
+:root[data-skin] #app .m-view .menu-picks:has(.set-photo) { background:transparent; gap:8px }
+:root[data-skin=day] #app .m-view .menu-picks .m-idea:has(.set-photo) {
+  padding:8px 11px 8px 16px; background:radial-gradient(ellipse at 86% 70%,#ffe2c5,transparent 60%),white;
+  box-shadow:0 3px 11px #2a231a08; border-radius:22px; gap:6px
+}
+#app .menu-picks .m-idea:has(.set-photo) b { font-size:1.12rem; line-height:1.25; letter-spacing:-.02em }
+#app .m-view .menu-picks .m-idea>.set-photo { position:relative; flex:0 0 min(34%,110px); width:auto; isolation:isolate; margin:-5px 0 }
+#app .m-view .menu-picks .m-idea>.set-photo img { width:100%; height:auto; object-fit:contain; filter:drop-shadow(0 4px 4px #55332722) }
+#app .m-view .m-idea:has(.set-photo)>.ic { height:28px; width:28px; border-radius:50%; padding:7px; color:#121213; background:var(--lime) }
+#app .m-view .m-dish .m-pic { border-radius:17px }
+#app .m-view .m-dish .m-title b { letter-spacing:-.012em; line-height:1.32 }
+#app .m-view .m-dish .m-between strong { font-variant-numeric:tabular-nums }
+#app .m-view .place-details .place-info {
+  background:radial-gradient(ellipse at 100% 0,#78c39824,transparent 76%),var(--paper); border-radius:23px; padding:18px
+}
+#app .place-details .place-info>div:first-child .ic { color:#219264 }
+#app .m-view .place-links .menu-source { border-top:1px solid var(--line); margin-top:4px; padding-top:15px }
+#app .m-view .place-links .official-menu { border-radius:14px; min-height:49px }
+#app .dish-position { min-width:4ch; font-size:.87rem; font-weight:580; font-variant-numeric:tabular-nums; text-align:center; color:var(--muted) }
+#app .m-view .more-dishes>.between { gap:6px; flex-wrap:wrap; margin:0 18px 6px }
+#app .m-view .more-dishes .episode-controls { display:flex; align-items:center; gap:7px; flex:none }
+#app .m-view .more-dishes .related-plate { text-align:start; scroll-snap-align:start; flex-basis:min(47%,220px) }
+#app .m-view .related-plate .compact-art .m-pic { aspect-ratio:1.35; border-radius:18px }
+#app .m-view .related-plate b { margin-top:4px; font-weight:630 }
+#app .m-view .dish-byline>div { flex:1 }
+#app .m-view .dish-lead .dish-byline span { font-size:1.06rem; font-weight:570; color:var(--ink); line-height:1.3 }
+#app .m-view .dish-lead .dish-byline small { font-size:.9rem; color:var(--muted); line-height:1.32 }
+:root[data-skin] #app .m-view .dish-byline .say-dish svg { height:44px; width:44px; padding:10px; color:var(--ink); background:var(--paper); box-shadow:0 3px 12px #0001 }
+:root[data-skin] #app .m-view .dish-check { margin:14px 0; padding:13px 15px; border:1px solid var(--line); background:var(--paper); border-radius:20px; gap:10px }
+#app .m-view .dish-check .m-note { font-size:.88rem; line-height:1.48 }
+:root[data-skin=day] #app .m-view .dish-check button { background:#f0f4fb; border-radius:16px; padding-inline:10px }
+:root[data-skin] #app .m-view .dish-actions { gap:9px; margin-block:12px }
+:root[data-skin] #app .m-view .dish-actions .m-link { background:var(--paper); flex:1; min-height:46px; border-radius:24px; color:var(--ink); justify-content:center }
+:root:not([data-device=duoOpen],[data-device=duoTurn]) body[data-screen=D03] #app .m-view .m-gallery[data-cover] .m-hero {
+  height:clamp(272px,41svh,530px)
+}
+:root:not([data-device=duoOpen],[data-device=duoTurn]) #app .dish-lead.pictured .m-hero::after {
+  background:linear-gradient(#09040399,transparent 31%,transparent 51%,#090604c9 96%)
+}
+:root[data-skin]:not([data-device=duoOpen],[data-device=duoTurn]) body #app .m-view .dish-lead.pictured .dish-heading.over-art {
+  display:flex; flex-wrap:wrap; gap:6px 10px; justify-content:space-between; align-items:center; padding-bottom:28px
+}
+:root[data-skin]:not([data-device=duoOpen],[data-device=duoTurn]) #app .m-view .dish-lead.pictured .dish-heading.over-art strong {
+  border-radius:20px; background:#14141465; color:white; border:1px solid #ffffff52;
+  padding:7px 13px; text-shadow:0 1px 4px #0004; font-size:1.08rem;
+  -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); overflow-wrap:anywhere; max-width:100%
+}
+:root[data-skin]:not([data-device=duoOpen],[data-device=duoTurn]) #app .m-view .dish-lead.pictured .dish-byline {
+  position:relative; border-radius:23px 23px 0 0; margin:-15px -18px 0; padding:16px 18px 4px; background:var(--bg)
+}
+#app .m-gallery .m-hero .picture-open,#app .visit-picture { overflow:hidden }
+#app .dish-lead .m-gallery:has(.m-hero:only-child) .picture-open img,
+#app .visit-cover .visit-picture img { transform:translateX(var(--pan,0px)) scale(var(--zoom,1)); transform-origin:center }
+@media(prefers-reduced-motion:no-preference){
+  #app .dish-lead .m-gallery:not([style*="--pan"]) .picture-open img,
+  #app .visit-cover:not([style*="--pan"]) .visit-picture img { transition:transform 235ms var(--motion-ease) }
+}
+@media(max-width:360px){
+  #app .m-view .menu-picks .m-idea>.set-photo { flex-basis:27% }
+  #app .m-view .more-dishes .episode-controls { gap:3px }
+}
+
+/* Order and party controls. Keep Duo's side rails and the keyboard-height
+   fallback independent from the regular portrait layout. */
+:root:is([data-device=slab],[data-device=duoPort])[data-skin=day] body.has-cover #app .dining>.set-order:is(.table-heading,.order-heading) {
+  flex-direction:row-reverse; gap:10px; min-height:112px; padding:7px 7px 7px 18px;
+  background:radial-gradient(ellipse at 85% 65%,var(--meal-tint),transparent 72%),white
+}
+:root:is([data-device=slab],[data-device=duoPort])[data-skin=day] body.has-cover #app .dining>.set-order>.set-photo { width:37%; max-width:142px }
+#app .dining .set-caption .set-status { display:block; margin-top:5px; font-size:.92rem; line-height:1.3 }
+:root:not([data-device=duoTurn]) #app .dining[data-page=T02]>.d-pair:has(.budget-basis) {
+  margin:0; padding:14px 14px 8px; background:var(--paper); border-radius:21px 21px 0 0; align-items:end
+}
+#app .dining[data-page=T02] #party-summary {
+  background:var(--paper); padding:5px 14px 15px; margin:0 0 14px; border-radius:0 0 21px 21px;
+  font-size:.95rem; font-weight:590; line-height:1.45; color:var(--ink); font-variant-numeric:tabular-nums
+}
+#app .dining[data-page=T02] #party-summary small { display:block; color:var(--muted); font-weight:490; font-size:.9rem; margin-top:4px }
+#app #party-summary .budget-meter { height:7px; display:block; margin:12px 0 2px; border-radius:10px; overflow:hidden; background:var(--soft) }
+#app #party-summary .budget-meter::before { content:''; display:block; width:var(--spent); height:100%; background:#2aa477; border-radius:inherit }
+#app #party-summary.budget-alert .budget-meter::before { background:#e5752c }
+#app .dining[data-page=T02] #party-summary.budget-alert small { color:#fba270 }
+:root[data-skin=day] #app .dining[data-page=T02] #party-summary.budget-alert small { color:#a23c08 }
+:root[data-skin=day] #app .dining[data-page=T02] input#dn-budget { background:var(--soft); border:none; font-variant-numeric:tabular-nums; font-weight:600 }
+:root[data-skin=day] #app .dining[data-page=T02] .meal-restrictions .meal-extras { margin:10px 0 0; padding-inline:0; border-radius:0; border-top:1px solid var(--line); background:none }
+#app .dining[data-page=T02] .budget-basis label:has(input:focus-visible) { outline:2px solid var(--focus); border-radius:28px }
+:root[data-device=duoTurn] #app .dining[data-page=T02] #party-summary { border-radius:14px; padding:6px 11px; margin:4px 0 }
+:root[data-skin=day] #app .dining[data-page=T02] .party-count div { font-variant-numeric:tabular-nums }
+:root[data-device=slab] #app .dining[data-page=T01]>.d-block:has(.order-line) {
+  padding:12px; background:var(--paper); margin:0; border:0; border-radius:20px
+}
+:root[data-device=slab] #app .dining[data-page=T01]>.d-block:has(.order-line)+.d-block:has(.order-line) { margin-top:7px }
+:root[data-device=slab] #app .dining[data-page=T01] .d-tools { flex-wrap:wrap; gap:3px 10px }
+:root[data-device=slab] #app .dining .d-tools .table-budget { font-size:.91rem; font-variant-numeric:tabular-nums }
+#app .dining :is(.d-qty,.d-hero,.line-price,.meal-overview) { font-variant-numeric:tabular-nums }
+#app .dining .d-photo-wrap img { border-radius:16px }
+#app .dining .preview-stack .d-block { background:var(--paper); border-radius:19px; margin:7px 0; padding:12px }
+#app .dining .preview-stack .d-controls { padding-top:8px }
+#app .dining .set-contents { background:var(--paper); border-radius:21px; padding-inline:13px }
+#app .dining .meal-overview .overview-cost .d-hero { letter-spacing:-.04em; font-weight:720 }
+:root[data-skin=day] #app .dining .d-qty { background:#f0f0f2; color:var(--ink) }
+:root[data-skin=day] #app .dining .d-qty .d-btn { color:var(--ink) }
+
+/* A compact order sheet keeps the original photograph visible behind it. */
+@media(min-height:644px) and (min-width:355px) {
+  :root:not([data-device=duoOpen]) #options:not(.typing) .option-sheet[data-photo] .option-dish {
+    min-height:0; align-items:center; padding:19px 14px 14px 18px; background:var(--paper); color:var(--ink); border-bottom:1px solid var(--line)
+  }
+  :root:not([data-device=duoOpen]) #options:not(.typing) .option-sheet[data-photo] .option-dish .m-pic {
+    position:relative; z-index:0; flex:none; width:84px; height:84px; border-radius:18px; overflow:hidden
+  }
+  :root:not([data-device=duoOpen]) #options:not(.typing) .option-dish .m-pic::after { display:none }
+  :root:not([data-device=duoOpen]) #options:not(.typing) .option-dish .m-pic em { inset:auto 3px 3px 3px; padding:2px; font-size:11px }
+  :root:not([data-device=duoOpen]) #options:not(.typing) .option-dish .plain { position:static; flex:none }
+  :root:not([data-device=duoOpen]) #options:not(.typing) .option-sheet[data-photo] .option-dish h2 { font-size:1.29rem; text-shadow:none; color:var(--ink) }
+  :root:not([data-device=duoOpen]) #options:not(.typing) .option-sheet[data-photo] .option-price { color:var(--muted); text-shadow:none; font-size:1rem }
+}
+#options .option-sheet .quick-requests button { min-height:44px; border-radius:23px }
+#picker .cart-sheet .cart-line .m-pic { border-radius:17px }
+#picker .cart-sheet .cart-amount strong { font-variant-numeric:tabular-nums }
+#picker .cart-sheet .cart-intro .cart-place { font-size:.96rem }
+@media(max-height:710px) {
+  :root:not([data-device=duoOpen],[data-device=duoTurn]) body[data-screen=D01] #app .venue-heading.poster { min-height:145px; padding-bottom:20px }
+  :root:not([data-device=duoOpen],[data-device=duoTurn]) #app .m-view .venue-heading.poster+.m-tabs { margin-top:-14px; padding-block:6px; border-radius:16px 16px 0 0 }
+  #app .m-view .menu-picks .m-idea>.set-photo { flex-basis:62px }
+}
+/* Short landscape menus keep the suggested meal with the cover. The dish
+   list and its category bar scroll in the document, above the full-width dock. */
+@media (min-width:640px) and (max-height:510px) and (orientation:landscape) {
+  :root:is([data-device=slab],[data-device=duoTurn]) body[data-screen=D01].has-cover #app .m-view:has(>.venue-heading.poster):has(>.m-cols) {
+    --menu-art:calc(100svh - var(--bottom) - 74px);
+    --menu-head:calc(var(--safe) + 63px);
+    display:grid; grid-template-columns:minmax(0,40%) minmax(0,1fr); column-gap:18px;
+    grid-auto-rows:max-content; align-items:start; padding-bottom:0;
+    & > * { grid-column:2; min-width:0 }
+    &:has(>.menu-picks) { --menu-art:calc(100svh - var(--bottom) - 164px) }
+    & > .venue-heading.poster {
+      grid-column:1; grid-row:1/span 65; align-self:start; top:0; position:sticky;
+      margin:calc(-1 * var(--menu-head)) 0 0 -18px; height:var(--menu-art); min-height:0;
+      padding:calc(var(--safe) + 66px) 16px 13px; border-radius:0
+    }
+    & > .venue-heading.poster h2 { max-width:100%; font-size:1.42rem }
+    & > .menu-picks {
+      grid-column:1; grid-row:1/span 65; position:sticky; top:calc(var(--menu-art) + 6px);
+      margin:calc(var(--menu-art) - var(--menu-head) + 6px) 0 0 -14px
+    }
+    & > .venue-heading.poster + .m-tabs { margin:0; padding:2px; border-radius:28px }
+    & > .m-menu-links { gap:2px 8px; padding-block:0 }
+    & > .m-dock {
+      grid-column:1/-1; grid-row:66; margin:8px -18px 0; align-self:end;
+      padding-block:8px max(13px,calc(var(--bottom) - 8px))
+    }
+  }
+}
+@media(min-height:644px) and (min-width:355px) {
+  :root[data-skin=day]:not([data-device=duoOpen]) #options:not(.typing) .option-sheet[data-photo] .option-dish {
+    --ink:#151517; --muted:#52525b; color:var(--ink)
+  }
+  :root[data-skin=day]:not([data-device=duoOpen]) #options:not(.typing) .option-sheet[data-photo] .option-dish h2 { color:var(--ink) }
+  :root[data-skin=day]:not([data-device=duoOpen]) #options:not(.typing) .option-sheet[data-photo] .option-dish .option-price { color:var(--muted) }
+}
+
+/* Journal and plans. A visit always uses the diner’s own photo, if any. */
+#app .jr[data-page=S01] .meal-album .library-feature { border-radius:22px; overflow:hidden }
+#app .jr .meal-album .library-feature:not(.album-tile) .library-caption strong { font-size:clamp(1.45rem,6.7vw,2.1rem); letter-spacing:-.035em }
+#app .jr .meal-album .library-feature .library-caption small { font-variant-numeric:tabular-nums; font-weight:580 }
+#app .jr .visit-cover .visit-heading h2 { font-weight:780; letter-spacing:-.04em; line-height:1.2 }
+#app .jr .visit-cover .visit-stepper { border:1px solid #ffffff30; font-variant-numeric:tabular-nums }
+:root:not([data-device=duoOpen],[data-device=duoTurn]) #app .jr .visit-cover[data-cover] .visit-heading { padding-bottom:34px }
+:root:not([data-device=duoOpen],[data-device=duoTurn]) #app .jr .visit-cover[data-cover]+.visit-meta {
+  margin:-21px -18px 4px; padding:17px 18px 10px; position:relative; background:var(--bg); border-radius:24px 24px 0 0
+}
+#app .jr .visit-meta .visit-paid b { font-size:1.33rem; letter-spacing:-.035em; font-variant-numeric:tabular-nums }
+:root[data-skin] #app .jr[data-page=S03] .private-memory {
+  background:var(--paper); border:none; margin:8px 0 20px; border-radius:19px; padding:14px 16px;
+  font-size:1.03rem; line-height:1.55; color:var(--ink); overflow-wrap:anywhere
+}
+#app .jr[data-page=S03] .private-memory small { display:flex; align-items:center; gap:5px; font-size:.84rem; margin-bottom:6px; color:var(--muted) }
+#app .private-memory small .ic { width:15px; height:15px }
+#app .jr .eaten-list.gallery .jbox { border-radius:18px; overflow:hidden }
+#app .jr .eaten-list.gallery .meal-feedback { border-top:1px dashed var(--line); padding-top:4px }
+#app .jr .eaten-list.gallery .meal-name b { line-height:1.3; letter-spacing:-.013em }
+#app .jr[data-page=S05] .jbox:has(.memory-cover) { border-radius:24px; overflow:hidden }
+#app .jr[data-page=S05] .memory-cover { gap:3px }
+#app .jr[data-page=S05] .memory-cover+h2 { font-size:clamp(2rem,10vw,3.6rem); font-weight:790; letter-spacing:-.058em; padding:14px 17px 60px }
+#app .jr[data-page=S05] .jgrid strong { font-size:1.72rem; font-weight:700; letter-spacing:-.035em; font-variant-numeric:tabular-nums }
+#app .jr[data-page=S05] .jgrid>div+div { border-inline-start:1px solid var(--line) }
+#app .jr .memory-days button:has(img) { border-radius:13px; overflow:hidden }
+#app .jr .memory-days button:hover { outline:2px solid var(--focus); outline-offset:-2px }
+#app .jr .meal-selection:has(.eaten-list:empty) { padding:15px; border:1px dashed var(--keyline); border-radius:21px; background:var(--paper); margin-block:14px }
+#app .jr .meal-selection:has(.eaten-list:empty)>button { background:var(--soft); color:var(--ink); min-height:45px; width:100%; border-radius:16px }
+#app .jr .meal-where .meal-date { border-top:1px solid var(--line); margin-top:5px; padding-top:6px }
+#app .jr .meal-paid .payment-row input { font-weight:650; font-variant-numeric:tabular-nums }
+:root[data-skin] #app .journal-input {
+  padding:14px; background:radial-gradient(ellipse at 100% 0%,#a9e66c30,transparent 83%),var(--paper);
+  border:1px solid var(--line-soft); border-radius:22px
+}
+#app .journal-input>label { font-size:1rem; font-weight:640; margin:0 0 9px; display:flex; align-items:center; gap:6px }
+#app .journal-input>label .ic { width:22px; height:22px; color:var(--ink) }
+#app .journal-input>div { gap:7px; align-items:center }
+#app .journal-input #journal-sentence { min-height:47px; border-radius:14px; background:var(--soft); padding-inline:10px; min-width:0 }
+:root[data-skin] #app .journal-input button[type=submit] { border-radius:14px; padding:8px 13px; color:#151515; background:var(--lime); min-height:46px; font-weight:630 }
+#app .journal-input:focus-within { box-shadow:0 0 0 2px var(--focus) }
+#app .plan-schedule .field:has(.plan-stamp) { min-height:54px; position:relative }
+#app .plan-schedule .field:has(.plan-stamp):not(:focus-within) #plan-time {
+  opacity:0; position:absolute; inset:0; width:100%; height:100%; z-index:1; cursor:pointer
+}
+:root[data-skin] body[data-screen=L03] #app .plan-schedule .field .plan-stamp {
+  display:flex; flex-wrap:wrap; flex:1; align-items:center; gap:4px 11px; font-size:.94rem;
+  min-width:0; color:var(--ink); pointer-events:none
+}
+:root[data-skin] body[data-screen=L03] #app .plan-schedule .field .plan-stamp span {
+  flex:1 1 8rem; min-width:0; display:block; color:var(--muted); font-size:.88rem; line-height:1.35
+}
+#app .plan-schedule .plan-stamp b { font-size:1.94rem; letter-spacing:-.043em; font-weight:720; font-variant-numeric:tabular-nums }
+#app .plan-schedule .plan-stamp svg { width:23px; height:23px; flex:none; color:var(--muted) }
+:root[data-skin] body[data-screen=L03] #app .plan-schedule .field:focus-within .plan-stamp { display:none }
+#app .plan-schedule .plan-times button.chip { border-radius:16px; gap:6px }
+#app .plan-schedule .plan-times button.chip b { font-size:1.05rem; letter-spacing:-.02em }
+#app .plan-guests.between { padding:9px 14px; background:var(--paper); border-radius:19px }
+#app .plan-guests.between .row { border-radius:25px; background:var(--soft); overflow:hidden }
+#app .visit-plan.next-plan { border-radius:23px }
+#app .visit-plan .plan-summary time { font-variant-numeric:tabular-nums; font-size:1.5rem; letter-spacing:-.03em }
+#app .plan-party label:has(input:checked) { border-color:var(--ink) }
+#app .compose-body .review-paper { border-radius:21px; overflow:hidden }
+#app .review-paper textarea { font-size:1.07rem; line-height:1.55 }
+#app .review-dishes .review-choice { border-radius:18px }
+
+/* Dish navigator. Its rows are drawn from the same branch and sequence
+   as the previous/next buttons. */
+#app .m-view .episode-controls .dish-position { background:var(--paper); color:var(--ink); display:flex; align-items:center;
+  gap:5px; border-radius:24px; justify-content:center; min-height:44px; padding:0 10px }
+#app .dish-position .ic { width:16px; height:16px }
+#picker .dish-index .task-body { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,248px),1fr)); gap:5px; padding:4px 14px max(18px,var(--bottom)) }
+#picker .dish-index [data-place] { display:flex; align-items:center; text-align:start; background:none; color:var(--ink); gap:13px; padding:8px; border-radius:18px; width:100% }
+#picker .dish-index [aria-current=true] { background:color-mix(in srgb,var(--ink) 7%,transparent) }
+#picker .dish-index [data-place] small { display:block; margin-top:4px; font-size:.9rem; color:var(--muted); font-variant-numeric:tabular-nums }
+#picker .dish-index [data-place]>.ic { width:18px; height:18px; color:var(--muted); flex:none; margin-inline-end:6px }
+#picker .dish-index [aria-current=true]>.ic { width:26px; height:26px; border-radius:50%; color:#171719; background:var(--lime); padding:5px; stroke-width:2.6 }
+#picker .dish-index .index-photo { flex:none; width:72px; height:72px; overflow:hidden; border-radius:14px; background:var(--soft) }
+#picker .dish-index .m-pic,#picker .dish-index img { display:block; width:100%; height:100%; object-fit:cover; position:relative }
+#picker .dish-index .thumb-ai,#picker .dish-index em { position:absolute; bottom:3px; left:3px; font-size:10px; color:white; background:#0009; border-radius:4px; padding:2px 4px }
+
+/* Restaurant search, filters, collection and comparison. */
+#app .filter-rail button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding-block:9px; border-radius:17px }
+#app .filter-rail button>.ic { width:21px; height:21px; flex:none; stroke-width:1.85 }
+#app .filter-rail button[aria-current=true]>.ic { color:var(--lime) }
+#app .filter-rail button[data-applied=true]::after { background:#25a86a }
+#app .filter-rail button[aria-current=true][data-applied=true]::after { background:var(--lime) }
+#app .filter-options h2 output { font-variant-numeric:tabular-nums }
+#app .filter-options input[type=range] { accent-color:#52a234 }
+#app .filter-options section .chips .chip[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--line) }
+#app .directory-filters { gap:8px }
+#app .exact-place {
+  isolation:isolate; position:relative; display:flex; flex-direction:column; align-items:flex-start;
+  gap:6px; width:100%; overflow:hidden; text-align:start; border-radius:23px; margin:4px 0 10px;
+  padding:clamp(120px,23svh,245px) 18px 18px; color:white; background:#171614; overflow-wrap:anywhere
+}
+#app .exact-place .poster-art::after { background:linear-gradient(#09050330,transparent 28%,#090503a3 57%,#090503f7) }
+#app .exact-place strong { font-size:1.48rem; line-height:1.18; letter-spacing:-.026em; text-wrap:balance }
+#app .exact-place .poster-credit { position:absolute; inset:14px auto auto 14px; border-radius:6px; background:#0009; padding:3px 6px }
+#app .exact-place .exact-menu { display:flex; align-items:center; gap:4px; margin-top:12px; font-weight:660 }
+#app .exact-place .exact-menu .ic { width:16px; height:16px }
+#app .film-strip .venue>.photoBtn img { object-fit:cover; object-position:50% 40% }
+#app .film-strip .venue { border-radius:24px }
+/* Keep a clear band for the dish above the name, even at large text sizes. */
+body[data-screen=H04] #app .film-strip[data-strip=places] .venue {
+  padding:clamp(128px,17svh,190px) 17px 9px;
+  min-height:clamp(235px,31svh,322px)
+}
+#app .film-strip[data-strip=places] .venue .photoBtn::after {
+  background:linear-gradient(180deg,#0a050322,transparent 26%,#0c070522 38%,#0c0705aa 62%,#090504ed 100%)
+}
+#app .film-strip[data-strip=places] .venue .photoBtn .thumb-ai {
+  left:14px; top:14px; background:#110c09a8; border:1px solid #ffffff24; border-radius:7px;
+  padding:2px 6px; color:#fff9ef; font-size:10px; letter-spacing:.04em
+}
+body[data-screen=H04] #app>.venue:has(.foodshot) {
+  grid-template-columns:clamp(102px,33%,151px) minmax(0,1fr);
+  column-gap:14px; padding-block:13px
+}
+body[data-screen=H04] #app>.venue .foodshot { object-position:50% 40% }
+body[data-screen=H04] #app>.venue .offer-price {
+  display:inline-block; margin-inline-start:8px; font-variant-numeric:tabular-nums;
+  font-weight:570; color:var(--muted); max-width:100%; vertical-align:top
+}
+#app .search-dish .search-photo { flex:none; position:relative; display:block }
+#app .search-dish .search-photo img { display:block; object-fit:cover }
+@media(max-height:540px) {
+  body[data-screen=H04] #app .film-strip[data-strip=places] .venue {
+    padding-top:90px; min-height:206px
+  }
+}
+@media(max-width:360px) {
+  body[data-screen=H04] #app>.venue:has(.foodshot) {
+    grid-template-columns:30% minmax(0,1fr); column-gap:11px
+  }
+}
+#app .venue:not(.film-strip .venue) .detailBtn strong { font-weight:655; letter-spacing:-.014em; line-height:1.3 }
+#app .venue:not(.film-strip .venue) .photoBtn img { border-radius:17px }
+#app .collection-grid.meals { gap:16px }
+#app .collection-grid.meals article .collection-card {
+  border-radius:24px; background:var(--paper); padding:0 16px 15px; gap:6px;
+  grid-template-columns:minmax(0,1fr); box-shadow:0 3px 14px #00000008
+}
+#app .collection-grid.meals .collection-card .collection-pic {
+  position:relative; margin:0 -16px; border-radius:24px 24px 0 0; aspect-ratio:1.72; grid-area:1/1; align-self:stretch
+}
+#app .collection-grid.meals .collection-pic::after { content:''; position:absolute; inset:0; background:linear-gradient(transparent 32%,#0804021a 46%,#080503d1) }
+#app .collection-grid.meals .collection-pic .poster-credit { inset:14px auto auto 16px; z-index:1 }
+#app .collection-grid.meals .collection-card>b {
+  grid-area:1/1; position:relative; align-self:end; color:#fff; z-index:1; font-size:1.49rem; line-height:1.16;
+  letter-spacing:-.035em; text-shadow:0 1px 8px #0007; padding:64px 0 14px; text-wrap:balance
+}
+#app .collection-grid.meals .collection-card>span:not(.collection-pic) { padding-top:7px; font-weight:560; color:var(--ink) }
+#app .collection-grid.meals .collection-card>strong { color:var(--muted); font-variant-numeric:tabular-nums }
+#app .collection-grid article [aria-pressed=true] { color:#171719; background:var(--lime) }
+#app .compare-controls { flex-wrap:wrap; gap:8px; margin-block:13px }
+#app .compare-controls button { border-radius:24px; min-height:44px }
+#app .compare-controls button[aria-pressed=true] { background:var(--lime); color:#111 }
+#app .compareScroll { border-radius:22px; background:var(--paper) }
+#app .compareTable .compare-price b { font-size:1.48rem; letter-spacing:-.03em; font-variant-numeric:tabular-nums }
+#app .compareTable tr:not(.compare-action)>:is(th,td)+:is(th,td) { border-inline-start:1px solid var(--line-soft) }
+#app .compareTable .compare-label small { font-weight:540; line-height:1.4 }
+#app .compareTable .compareLink { font-weight:630 }
+#app .jr .jrow.inbox-row .inbox-art { border-radius:17px }
+#app .table-feature .table-caption b { font-size:1.34rem; letter-spacing:-.035em }
+#app .dining .party-card { border-radius:24px; background:radial-gradient(ellipse at 50% 0,#3c372d,#171719 72%) }
+#app .dining .party-page .party-person { border-radius:19px }
+#app .dining .party-page .party-selection { padding-block:7px }
+#app .dining .party-card .primary { border-radius:26px }
+#app .saved-entry { border-radius:19px }
+
+/* On the short outer display keep budget and party size together above
+   the dock. Expanded restrictions can grow below them without a blank row. */
+:root[data-device=duoTurn] body #app .dining[data-page=T02]:has(.order-heading):has(#party-summary) {
+  grid-template-rows:auto auto auto auto auto; row-gap:8px; align-items:start
+}
+:root[data-device=duoTurn] body #app .dining[data-page=T02]:has(.order-heading):has(#party-summary)>.order-heading {
+  grid-area:1 / 1; margin-block:0; min-height:94px; padding-block:8px
+}
+:root[data-device=duoTurn] body #app .dining[data-page=T02]:has(.order-heading):has(#party-summary) {
+  &>.d-pair:has(.party-count) { grid-area:2 / 1; margin:0; padding:0 12px }
+  &>.d-pair:has(.budget-basis) { grid-area:1 / 2; margin:0; gap:8px; align-items:end }
+  &>.d-pair:has(.budget-basis) :is(.d-field,fieldset) { margin:0 }
+  &>.d-pair .party-count { padding-block:1px; min-height:48px }
+  &>#party-summary { grid-area:2 / 2; margin:0; align-self:stretch; display:flex; flex-direction:column; justify-content:center }
+  &>.budget-unit { grid-area:3 / 2; margin:0 }
+  &>.meal-restrictions { grid-area:4 / 1 / auto / -1; margin:0; padding:12px 14px }
+  &>.d-bar { grid-area:5 / 1 / auto / -1; margin-top:0 }
+}
+:root[data-device=duoTurn] body #app .dining[data-page=T02]:has(#party-summary)>.meal-restrictions:has(>.d-field:first-child+.meal-extras:last-child) {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; gap:16px
+}
+:root[data-device=duoTurn] body #app .dining[data-page=T02]>.meal-restrictions:has(>.d-field:first-child+.meal-extras:last-child)>.meal-extras {
+  margin:0; border-top:none
+}
+:root[data-device=duoTurn] body #app .dining[data-page=T02]>.meal-restrictions>.meal-extras[open] { grid-column:1/-1 }
+@media(min-height:710px) and (max-width:520px){
+  #app .jr[data-page=M04] .system-group .jrow { min-height:49px; padding-block:6px }
+  #app .jr[data-page=M04] .look-sample { height:clamp(80px,11.3svh,120px) }
+  #app .jr[data-page=M04] .jfield { padding-block:3px; min-height:50px }
+  #app .jr[data-page=M04] .appearance-picker { margin-bottom:10px }
+  #app .jr[data-page=M04]>.system-group { margin-block:9px }
+}

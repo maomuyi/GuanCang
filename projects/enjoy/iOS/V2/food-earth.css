@@ -1,0 +1,390 @@
+/* Globe controls live outside the draggable surface. Keep page scroll
+   available along both sides and in the album below. */
+#app .earth-window{
+  position:relative;isolation:isolate;overflow:hidden;border-radius:24px;
+  margin:0 -5px 8px;background:#050912;color:#fff;box-shadow:inset 0 0 0 1px #fff1;
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none
+}
+.earth-ball{display:block;width:100%;height:clamp(275px,39.5svh,410px);cursor:grab;touch-action:none}
+:root:not([data-edge=left],[data-edge=right]) body.has-meal .earth-ball{height:clamp(222px,calc(39.5svh - 62px),348px)}
+.earth-ball:active{cursor:grabbing}
+.earth-window[data-empty=true] .earth-ball{height:clamp(188px,31svh,300px)}
+.earth-pins,.earth-top,.earth-base{position:absolute;inset:0;pointer-events:none}
+.earth-top,.earth-base{display:flex;align-items:center;justify-content:space-between;inset:auto 10px 10px;gap:5px}
+.earth-top{top:10px;bottom:auto;z-index:2}
+#app .earth-window .earth-google{margin-left:auto;padding-inline:12px;font-size:.82rem;letter-spacing:0}
+#app .earth-top .earth-share{padding:0;width:44px;flex:none}
+#app .earth-top .earth-share span{display:none}
+#app .earth-map-heading h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .earth-map-heading .earth-layer[aria-pressed=true]{background:var(--action);color:var(--on-action)}
+#app .earth-map-heading small{display:block;font-size:.81rem;line-height:1.4;color:var(--muted);margin-top:3px}
+#picker .footprint-links .directions-intro{padding-bottom:12px}
+#picker .footprint-links .directions-intro>.ic{width:30px;height:30px;flex:none;color:var(--muted)}
+#app .visit-meta .meal-point{
+  display:inline-flex;align-items:center;gap:5px;min-height:44px;max-width:100%;padding:0;
+  background:none;color:var(--ink);font:inherit;overflow-wrap:anywhere;text-align:start
+}
+#app .visit-meta .meal-point .ic:last-child{width:12px;height:12px;color:var(--muted)}
+.earth-base>div{display:flex;gap:4px;margin-left:auto}
+#app .earth-window button,#app .earth-expand,#app .earth-link,#app .topbar .earth-shop-share{
+  pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:0 14px;color:#fff;min-height:44px;background:#101725a8;border-radius:48px;
+  box-shadow:inset 0 0 0 1px #c1e6ff35;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  font-weight:570;font-size:.87rem;line-height:1.27
+}
+#app .earth-window .ic,#app .earth-expand .ic,#app .earth-link .ic{width:18px;height:18px;flex:none}
+#app .earth-window .plain{width:44px;padding:0}
+.earth-collapse .ic{transform:rotate(-90deg)}
+#app .earth-places>.ic:last-child{height:14px;width:14px;margin-left:0}
+#app .earth-window .earth-pin{
+  position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;min-width:44px;overflow:visible;
+  background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;z-index:1;touch-action:none
+}
+#app .earth-window .earth-pin:not(:first-child){z-index:0}
+.earth-pin i{
+  position:absolute;left:50%;top:50%;width:17px;height:17px;pointer-events:none;
+  border:1.6px solid #ffd484;border-radius:50%;translate:-50% -50%;
+  box-shadow:0 0 12px #ffc64b8a
+}
+.earth-pin span{
+  position:absolute;left:30px;bottom:38px;display:flex;align-items:center;gap:4px;white-space:nowrap;
+  max-width:var(--pin-size);
+  color:#fff4d2;box-shadow:0 4px 14px #0005,inset 0 0 0 1px #ffcc7777;
+  background:#0b121eef;border-radius:26px;padding:9px 10px 9px 14px;font-size:.83rem;text-overflow:ellipsis
+}
+.earth-pin b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:580}
+.earth-pins.turning{opacity:0}
+#app .earth-pins.turning .earth-pin{pointer-events:none}
+.earth-pin span:after{content:"";position:absolute;width:1px;height:17px;bottom:-13px;left:6px;background:#ffe19c;transform:rotate(37deg);transform-origin:top center}
+#app .earth-window .earth-pin span .ic{width:13px;height:13px}
+.earth-pin.left span{left:auto;right:30px}
+.earth-pin.left span:after{left:auto;right:6px;transform:rotate(-37deg)}
+.earth-pin.below span{top:37px;bottom:auto}
+.earth-pin.below span:after{top:-13px;bottom:auto;transform-origin:bottom center;transform:rotate(-37deg)}
+.earth-pin.left.below span:after{transform:rotate(37deg)}
+#app .earth-window .earth-pin.alongside span{left:40px;bottom:7px;height:30px;padding:5px 7px 5px 9px;font-size:13px;gap:2px}
+#app .earth-window .earth-pin.alongside.left span{left:auto;right:40px}
+.earth-pin.alongside span:after{display:none}
+#app .earth-expand,#app .earth-link{background:var(--paper);color:var(--ink);box-shadow:none}
+#app .earth-expand{width:100%;margin-bottom:8px}
+#app .earth-link{margin:16px auto 0;display:flex}
+#app .topbar .earth-shop-share{background:var(--soft);color:var(--ink);box-shadow:none}
+#app .earth-directory,#app .earth-history{max-width:600px;margin:auto;padding-top:2px}
+#app .earth-section{margin-bottom:25px}
+.earth-section header{display:flex;align-items:baseline;gap:10px;justify-content:space-between;padding-block:7px 9px}
+#app .earth-section h2{font-size:1.35rem;margin:0}
+.earth-section header small{font-size:.87rem;flex:none}
+#app .earth-row,#app .earth-dish{
+  display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-height:76px;
+  border-bottom:1px solid var(--line);padding:13px 0;background:none;border-radius:0;line-height:1.34
+}
+.footprint-photo{width:70px;aspect-ratio:1;display:block;position:relative;flex:none;border-radius:15px;overflow:hidden;background:var(--soft)}
+.footprint-photo img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+#app .footprint-photo .poster-credit{position:absolute;inset:auto auto 4px 4px;max-width:calc(100% - 8px);font-size:10px;padding:2px 4px;border-radius:5px;background:#100c0abf;color:#fff}
+.footprint-photo.blank{display:grid;place-items:center;color:var(--muted)}
+.earth-copy,.earth-dish>span:nth-child(2){flex:1;min-width:0}
+.earth-copy b,.earth-dish b{display:block;font-weight:620;font-size:1rem}
+.earth-copy small,.earth-dish small{font-weight:440;font-size:.85rem;margin-top:6px;display:block}
+.earth-copy small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.earth-count{color:var(--muted);font-weight:510;font-size:.87rem;flex:none;font-variant-numeric:tabular-nums}
+.earth-row>.ic,.earth-date .ic:last-child{height:16px;width:16px;flex:none;color:var(--muted)}
+.earth-note,.earth-history>p{font-size:.94rem;color:var(--muted);margin-bottom:18px}
+#app .earth-history h1{margin:6px 0 9px;font-size:clamp(1.45rem,7vw,2rem)}
+#app .earth-meal{display:block;width:100%;text-align:left;min-width:0;background:var(--paper);border-radius:23px;padding:0 16px 5px;margin:14px 0}
+.earth-date{display:flex;align-items:center;gap:8px;padding:16px 0 12px;font-weight:575;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line)}
+.earth-date .ic:first-child{width:19px;height:19px}
+.earth-date .ic:last-child{margin-left:auto}
+#app .earth-dish:last-child{border:0}
+.earth-no-dishes{display:block;padding:18px 0;color:var(--muted)}
+.earth-print{display:flex;flex-direction:column;align-items:center;margin:auto;gap:16px;max-width:540px}
+.earth-paper{width:min(100%,max(226px,calc((100svh - var(--safe) - var(--bottom) - 260px)*.75)));overflow:hidden;box-shadow:0 12px 38px #0003,0 0 0 1px var(--line);border-radius:18px}
+.earth-paper canvas{width:100%;height:auto;display:block}
+.earth-options{display:flex;align-items:center;flex-direction:column;width:100%;gap:15px}
+.earth-options small{font-size:.8rem;color:var(--muted);text-align:center}
+.earth-buttons,.earth-themes{display:flex;justify-content:center;align-items:center;gap:10px}
+.earth-buttons{width:100%}
+#app .earth-buttons button,#app .earth-ink,.earth-opt{display:flex;justify-content:center;align-items:center;gap:7px;border-radius:40px;padding:9px 16px;min-height:46px;font-weight:600}
+#app .earth-buttons button{flex:1;min-height:50px;line-height:1.23}
+.earth-buttons .ic{height:19px;width:19px;flex:none}
+#app .earth-ink{font-size:.86rem;background:var(--paper);border:1px solid transparent}
+#app .earth-ink[aria-pressed=true]{border-color:var(--ink)}
+.earth-ink i{border-radius:50%;display:inline-block;width:16px;height:16px;background:linear-gradient(140deg,#88e4ff,#0a3469 73%);box-shadow:0 0 0 1px var(--line)}
+.earth-ink:last-child i{background:linear-gradient(140deg,#ffdfa0,#82441b 70%)}
+.earth-opt{font-size:.9rem;font-weight:500;cursor:pointer;padding:0;min-height:40px}
+.earth-opt input{accent-color:var(--ink)}
+@media(max-width:360px){
+  .earth-ball{height:min(250px,38svh)}
+  #app .earth-buttons button{font-size:.9rem;padding:9px 7px}
+  #app .earth-ink{padding-inline:12px}
+  #app .earth-shop-share span{display:none}
+  #app .earth-row{gap:8px}
+  .footprint-photo{width:60px}
+  #app .earth-places{padding-inline:9px;font-size:.76rem}
+  #app .earth-places .ic:last-child{display:none}
+  .earth-pin span{font-size:.76rem}
+}
+@media(min-width:580px) and (max-height:760px){
+  .earth-ball{height:clamp(236px,51svh,346px)}
+  .earth-print{flex-direction:row;max-width:680px;gap:5%}
+  .earth-paper{width:48%;flex:none;max-width:calc((100svh - var(--safe) - var(--bottom) - 108px)*.75)}
+  .earth-buttons{flex-direction:column}
+  #app .earth-buttons button{width:100%}
+}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes beacon-pulse{0%{scale:.7;opacity:1}100%{scale:2.5;opacity:0}}
+  .earth-pin i{animation:beacon-pulse 2.6s ease-out 3}
+  .earth-paper{animation:award-show .35s ease-out both}
+}
+
+/* Keep the four zoom presets within thumb reach, outside the drag target. */
+.earth-scene{position:relative;overflow:hidden}
+.earth-places span{white-space:nowrap}
+.earth-levels{
+  display:grid;grid-template-columns:1fr 1.28fr .86fr .88fr 44px;align-items:center;padding:3px 4px 3px 7px;
+  background:linear-gradient(110deg,#121e2e,#0b1421);border-top:1px solid #c0daff22
+}
+#app .earth-levels button{
+  min-width:0;white-space:nowrap;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;
+  color:#bccada;font-size:clamp(12px,3.55vw,15px);font-weight:540;padding:0 2px;gap:4px;position:relative
+}
+#app .earth-levels button[aria-pressed=true]{color:#ffdf9e;font-weight:650}
+.earth-levels button[aria-pressed=true]:before{
+  position:absolute;inset:5px 0;content:'';border-radius:22px;background:#f7c4781c;box-shadow:inset 0 0 0 1px #f8d29d26
+}
+#app .earth-levels button .ic{width:16px;height:16px}
+#app .earth-levels button.plain{color:#8fa6be}
+#app .earth-levels .plain .ic{width:19px;height:19px}
+#app .earth-pin.minor span{font-size:12px;line-height:16px;background:#0d1927d9;color:#fff2cb;padding:5px 10px}
+#app .earth-pin.minor i{animation:none}
+#app .earth-pin.minor span:after{height:13px;bottom:-11px}
+#app .earth-pin.minor.below span:after{top:-11px;bottom:auto}
+#app .earth-about h2{font-size:1.2rem;margin:25px 0 10px}
+#app .earth-about p{color:var(--muted);line-height:1.6;margin:8px 0 18px}
+#app .earth-about a{color:var(--ink);text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere}
+@media(max-width:360px){
+  #app .earth-levels button[data-tier] .ic{display:none}
+  .earth-levels{grid-template-columns:.8fr 1.38fr .8fr .8fr 44px}
+  .earth-base>div{gap:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  .earth-levels button[aria-pressed=true]:before{animation:atlas-current .25s ease-out}
+  @keyframes atlas-current{from{opacity:0;transform:scale(.85)}}
+}
+
+/* Keep the current location and the album actions on one line. */
+#app .jr[data-page=S01]:has(>.earth-window)::before{
+  content:"";position:fixed;inset:0 var(--end,0px) auto var(--start,0px);height:var(--safe);
+  pointer-events:none;background:var(--bg);z-index:4
+}
+.earth-scope:empty{display:none}
+.earth-scope{min-width:0;margin-right:auto}
+#app .visit-tools .earth-scope button{
+  position:relative;max-width:100%;gap:6px;padding:0 12px;color:var(--ink);isolation:isolate
+}
+#app .earth-scope button::before{
+  content:"";position:absolute;z-index:-1;inset:5px 0;background:var(--soft);border-radius:20px
+}
+.earth-scope b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:590}
+#app .earth-scope button .ic{width:14px;height:14px;color:var(--muted)}
+#app .visit-tools:has(.earth-scope:not(:empty)){flex-wrap:nowrap;column-gap:6px}
+#app .earth-scope:not(:empty)~button{min-width:44px;flex:none;justify-content:center}
+#app .earth-scope:not(:empty)~.visit-toggle{margin-left:6px}
+.earth-window:not([data-level="0"]) .earth-places>.ic:last-child{transform:rotate(90deg)}
+.earth-window[data-level="3"] .earth-pin span .ic{transform:rotate(90deg)}
+@media(max-width:560px){
+  #app .earth-scope:not(:empty)~:is(.visit-time,.visit-recap) span{display:none}
+  #app .earth-scope:not(:empty)~:is(.visit-time,.visit-recap) .ic{width:20px;height:20px}
+}
+@media(min-width:580px) and (max-height:730px){
+  :root[data-device=duoOpen] .earth-ball{height:clamp(235px,42svh,296px)}
+}
+
+/* The globe stays within the journal, leaving a separate vertical lane for
+   the meals. Collapse the globe to browse the original two-column album. */
+#app .jr[data-page=S01]:has(>.earth-window){
+  --atlas-top:calc(var(--safe) + 61px);
+  --atlas-height:calc(35svh + 51px);
+  overflow-anchor:none
+}
+#app .jr[data-page=S01]>.earth-window{
+  position:sticky;top:var(--atlas-top);z-index:3;
+  box-shadow:0 -15px 0 5px var(--bg),0 12px 0 5px var(--bg)
+}
+#app .jr[data-page=S01]>.earth-window~.visit-tools{
+  position:sticky;top:calc(var(--atlas-top) + var(--atlas-height) + 7px);z-index:2;
+  background:var(--bg);box-shadow:0 5px 0 6px var(--bg)
+}
+#app .jr[data-page=S01]>.earth-window~.visit-results .meal-album{
+  display:flex;flex-direction:column;gap:13px;overflow:clip;
+}
+#app .jr[data-page=S01]>.earth-window~.visit-results .meal-album .journal-entry{
+  flex:none;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
+  position:relative;scroll-margin-top:calc(var(--atlas-top) + var(--atlas-height) + 64px)
+}
+#app .jr[data-page=S01]>.earth-window~.visit-results .meal-album .journal-entry img{-webkit-user-drag:none;pointer-events:none}
+#app .jr[data-page=S01]>.earth-window~.visit-results .meal-album .library-feature{
+  width:100%;min-height:clamp(167px,23svh,240px);padding:70px 17px 16px;
+  border-radius:21px;aspect-ratio:auto;margin:0
+}
+#app .jr[data-page=S01]>.earth-window~.visit-results .meal-album .library-caption strong{
+  font-weight:680;font-size:clamp(1.35rem,6vw,1.82rem);text-wrap:initial;color:white
+}
+#app .jr[data-page=S01]>.earth-window~.visit-results .meal-album .library-feature[data-position]::before{
+  content:attr(data-position);position:absolute;right:12px;top:12px;border-radius:25px;padding:5px 10px;
+  color:white;background:#0b0a09a8;font-size:.75rem;font-weight:580;font-variant-numeric:tabular-nums;z-index:1
+}
+#app .earth-window .earth-restaurant{
+  position:absolute;left:50%;top:50%;width:min(77%,248px);height:auto;min-height:0;
+  padding:0;transform:translate(-50%,-50%);background:none;box-shadow:none;
+  touch-action:none;backdrop-filter:none;-webkit-backdrop-filter:none
+}
+.earth-callout{
+  display:flex;gap:11px;align-items:center;justify-content:center;padding:11px 14px;
+  background:#0b1421f5;border-radius:17px;box-shadow:0 5px 22px #02071266,inset 0 0 0 1px #f8cf8459;
+  color:#fff5db;text-align:left;max-width:100%
+}
+.earth-callout>span{min-width:0;display:grid;gap:3px}
+.earth-callout b,.earth-callout small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.earth-callout b{font-size:.94rem;font-weight:630}
+.earth-callout small{color:#d6bd96;font-weight:490;font-size:.73rem}
+#app .earth-callout .ic:last-child{height:14px;width:14px}
+#app .earth-window .earth-restaurant[data-precision=venue]{transform:translate(-50%,-100%);padding-bottom:24px}
+.earth-target{
+  border-radius:50%;position:absolute;width:16px;height:16px;bottom:-8px;left:calc(50% - 8px);
+  background:#ffbc58;border:3px solid #fff8e6;box-shadow:0 0 0 8px #ffbc5852,0 0 20px 6px #fcb95285
+}
+.earth-target::before{content:"";position:absolute;bottom:13px;left:4px;height:17px;width:2px;background:#fff0ca}
+.earth-window[data-photo] .earth-places>.ic:last-child{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .earth-callout{animation:atlas-current .23s ease-out}
+  .earth-target{animation:atlas-arrive .6s ease-out}
+  @keyframes atlas-arrive{from{box-shadow:0 0 0 1px #ffbc58cc,0 0 16px #ffbd4388}}
+}
+@media(max-height:755px){
+  #app .jr[data-page=S01]>.earth-window .earth-ball{height:clamp(163px,32svh,235px)}
+}
+/* In a short viewport the branch label sits between collapse and share.
+   Reuse the redundant overview slot. The middle navigator still returns
+   to the exact previous map, without displacing the geographic target. */
+#app .earth-window[data-photo][data-shallow] .earth-top{inset:10px;align-items:flex-start}
+#app .earth-window[data-photo][data-shallow] .earth-google{position:absolute;bottom:0;left:0;max-width:calc(100% - 144px);font-size:min(.84rem,14px);padding-inline:9px}
+#app .earth-window[data-photo][data-shallow] .earth-places{display:none}
+#app .earth-window[data-photo][data-shallow] .earth-restaurant{max-width:calc(100% - 118px)}
+#app .earth-window[data-photo][data-shallow] .earth-callout{padding:7px 10px;gap:6px}
+#app .earth-window[data-photo][data-shallow] .earth-callout b{font-size:min(.94rem,15px)}
+#app .earth-window[data-photo][data-shallow] .earth-callout small{font-size:min(.8rem,13px)}
+@media(max-width:540px){
+  #app .earth-window[data-photo][data-shallow] .earth-callout>.ic:first-child{display:none}
+}
+@media(max-width:360px){
+  #app .earth-window[data-photo] .earth-callout b{font-size:14px}
+}
+@media(max-height:590px){
+  #app .jr[data-page=S01]>.earth-window~.visit-results .meal-album .library-feature{min-height:110px;padding:12px 12px 12px 18px}
+  #app .jr[data-page=S01]>.earth-window~.visit-results .meal-album .library-caption strong{font-size:1.08rem}
+  #app .jr[data-page=S01]>.earth-window~.visit-results .meal-album .library-feature .poster-credit{inset:10px 94px auto auto}
+  #app .earth-window .earth-restaurant[data-precision=venue]{padding-bottom:16px}
+  #app .earth-window .earth-restaurant .earth-callout{padding:7px 12px}
+  #app .earth-window .earth-restaurant .earth-target:before{height:10px}
+}
+
+/* The Google view has its own unobstructed rectangle. The control strip and
+   the album are outside that rectangle, including at large text sizes. */
+#app .earth-window[data-immersive]{background:#0b111b;--live-tint:#f4d7a2}
+.globe-viewport{
+  position:relative;overflow:hidden;isolation:isolate;display:grid;place-items:center;
+  height:clamp(204px,calc(39.5svh - 43px),388px);
+  background:radial-gradient(ellipse at 50% 54%,#142a43,#050910 68%);touch-action:none
+}
+.globe-viewport iframe{position:absolute;inset:0;display:block;width:100%;height:100%;border:none}
+.globe-viewport:not([data-mounted]) iframe{opacity:0;pointer-events:none}
+.globe-loading{display:flex;align-items:center;gap:9px;font-size:.85rem;color:#e4ddd0}
+.globe-loading::before{content:"";height:16px;width:16px;border-radius:50%;border:1.6px solid #ffe3ae42;border-top-color:#f6d799}
+.globe-viewport[data-mounted=true] .globe-loading{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .globe-loading::before{animation:globe-progress .85s linear infinite}
+  .globe-viewport iframe{transition:opacity .2s ease-out}
+  @keyframes globe-progress{to{transform:rotate(360deg)}}
+}
+#app .globe-bar{display:flex;align-items:center;padding:2px 6px;background:#0e1621;color:#fff;gap:0}
+#app .globe-bar .earth-nav{display:flex;align-items:center;gap:0}
+#app .earth-window .globe-bar button{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;min-width:0;flex:none;padding:0;width:44px;height:46px}
+#app .earth-window .globe-bar button[hidden]{display:none}
+#app .earth-window .globe-bar .globe-subject{flex:1;width:auto;text-align:start;justify-content:flex-start;gap:4px;padding-inline:1px 5px;line-height:1.28}
+#app .globe-subject span{min-width:0}
+#app .globe-subject :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+#app .globe-subject b{font-size:clamp(13px,3.5vw,16px);font-weight:610}
+#app .globe-subject small{font-size:12px;color:var(--live-tint);margin-top:1px;font-weight:450}
+#app .globe-subject small:empty,#app .globe-bar .earth-share span{display:none}
+#app .globe-subject .ic{width:13px;height:13px;color:var(--live-tint)}
+#app .globe-bar button:disabled{opacity:.42}
+#app .globe-bar button:active{background:#ffffff13}
+#app .globe-bar button:focus-visible{outline:2px solid var(--live-tint);outline-offset:-3px}
+#app .earth-about .earth-google{margin:14px 0;background:var(--paper);color:var(--ink);gap:8px;padding:12px 16px}
+#app .earth-window .live-start{background:#081421d6;min-width:44px}
+@media(max-width:365px){
+  #app .earth-window .globe-bar{padding-inline:2px}
+  #app .earth-window .globe-bar button:not(.globe-subject){width:39px}
+  #app .globe-subject .ic{display:none}
+}
+@media(max-height:755px){
+  .globe-viewport{height:clamp(160px,calc(33svh - 40px),224px)}
+}
+@media(min-height:756px){
+  :root:not([data-edge=left],[data-edge=right]) body.has-meal .globe-viewport{height:clamp(202px,calc(39.5svh - 103px),318px)}
+}
+
+#picker .earth-connect .task-body{padding:0 20px 18px;text-align:start}
+#picker .earth-connect p{font-size:.94rem;line-height:1.48;margin:5px 0 10px}
+#picker .earth-connect .demo-signup{display:flex;gap:5px;align-items:center;color:var(--ink);min-height:42px;font-size:.94rem;margin-bottom:11px}
+#picker .earth-connect .demo-signup .ic{width:15px;height:15px}
+#picker .earth-connect label{display:block;font-size:.93rem;font-weight:570}
+#picker .earth-connect #earth-demo-key{width:100%;min-height:49px;padding:0 14px;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:13px;font-size:16px;margin:8px 0}
+#picker .earth-connect .confirm-demo{display:flex;align-items:center;gap:9px;min-height:46px;margin:1px 0 7px;font-size:.89rem}
+#picker .earth-connect .confirm-demo input{flex:none;width:21px;height:21px;margin:0;appearance:auto;-webkit-appearance:checkbox;accent-color:var(--action)}
+#picker .earth-connect small{font-size:.83rem;line-height:1.48;color:var(--muted)}
+#picker .earth-connect .demo-error{color:#ed9471}
+
+@media(prefers-reduced-motion:no-preference) {
+  .earth-callout.arrival {animation:earth-arrival .28s ease-out}
+  #app .jr[data-page=S01] .meal-album .library-feature.arrival[data-position]::before {animation:photo-arrival .28s ease-out}
+}
+@keyframes earth-arrival {
+  from {box-shadow:0 0 0 1px #ffd68ddb,0 0 9px #eabe7894}
+  to {box-shadow:0 0 0 13px #ffd68d00,0 0 23px #eabe7800}
+}
+@keyframes photo-arrival {
+  0%,30% {background:#f5ce87;color:#302210}
+  100% {background:#0b0a09a8;color:white}
+}
+
+/* In short landscape viewports a full-width sticky globe would put its
+   level controls under the tab bar. Keep the album in its own scroll lane. */
+@media (min-width:620px) and (max-height:500px) and (orientation:landscape) {
+  #app .jr[data-page=S01]:has(>.earth-window) {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start;
+    --atlas-nav:82px
+  }
+  :root[data-device=duoTurn] #app .jr[data-page=S01]:has(>.earth-window){--atlas-nav:12px}
+  #app .jr[data-page=S01]:has(>.earth-window)>*{grid-column:2;min-width:0}
+  #app .jr[data-page=S01]:has(>.earth-window)>.visit-head {
+    grid-column:1;position:sticky;top:var(--safe);margin:0 0 9px;min-height:50px;
+    gap:5px;background:var(--bg);z-index:4
+  }
+  #app .jr[data-page=S01]:has(>.earth-window)>.visit-head h1{font-size:1.23rem;line-height:1.2}
+  #app .jr[data-page=S01]:has(>.earth-window) .visit-overview{font-size:.72rem;margin-top:2px;gap:4px}
+  #app .jr[data-page=S01]:has(>.earth-window)>.list-tabs{margin:0}
+  #app .jr[data-page=S01]:has(>.earth-window)>.earth-window{grid-column:1;grid-row:2/span 12;margin-inline:0}
+  body.has-meal #app .jr[data-page=S01]>.earth-window{--atlas-tray:56px}
+  #app .jr[data-page=S01]>.earth-window .earth-ball {
+    /* Reserve the header and controls independently of the canvas observer.
+       --atlas-top is remeasured on rotation, so it must not resize the canvas. */
+    height:clamp(128px,calc(100svh - var(--safe) - 132px - var(--bottom) - var(--atlas-nav) - var(--atlas-tray,0px)),290px)
+  }
+  #app .jr[data-page=S01]>.earth-window~.visit-tools {
+    top:var(--atlas-top);column-gap:6px;box-shadow:0 -8px 0 3px var(--bg),0 4px 0 3px var(--bg)
+  }
+  #app .jr[data-page=S01]>.earth-window~.visit-tools .earth-scope:not(:empty)~:is(.visit-time,.visit-recap) span{display:none}
+  #app .earth-levels button[data-tier] .ic{display:none}
+  .earth-levels{grid-template-columns:.8fr 1.38fr .8fr .8fr 44px}
+}

@@ -83,8 +83,10 @@ if (require.main === module) (async () => {
       a.items = [menuItem(dish('bay-nasi'))]
       go('T02', { table: a.id })
     })
-    await p.selectOption('#dn-budgetCurrency', 'CNY')
+    assert.equal(await p.isVisible('#dn-budgetCurrency'), false)
     await p.fill('#dn-budget', '260')
+    assert.equal(await p.isVisible('#dn-budgetCurrency'), true)
+    await p.selectOption('#dn-budgetCurrency', 'CNY')
     await click('预览一套搭配')
     assert.equal(await run(() => table().budget), 0)
     assert.match(await body(), /小笼包/)

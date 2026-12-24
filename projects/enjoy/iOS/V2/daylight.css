@@ -1,0 +1,437 @@
+/* Light surfaces are the default, with charcoal overlays for the camera,
+   translated handoff and full-screen photo viewers. */
+:root[data-skin=day] body {
+  --cut:#17172216; --stripe:#efeff1; --quiet-copy:#62626a; --warm:#914408;
+  --cool:#205787; --panel-surface:white
+}
+:root[data-appearance=day] body dialog {
+  --bg:#050505; --ink:#fafafa; --paper:#1a1a1d; --soft:#27272b; --muted:#b4b4bc;
+  --line:#ffffff20; --selection:#36363a; --action:#f9f9fb; --on-action:#101012; --focus:#a5d0ff;
+  --cool:#acd3ff; --warm:#ffcf9c; --cut:#ffffff16; --stripe:#26262a; --panel-surface:#19191b;
+  --quiet-copy:#c3c3ce; --line-soft:#ffffff16; --quiet:#b6b6bd; --edge:inset 0 0 0 1px #ffffff24,inset 0 1px #ffffff10;
+  --rim:inset 0 0 0 1px #ffffff16; color-scheme:dark
+}
+:root[data-appearance=day] #picker .primary:not(.danger),:root[data-appearance=day] #options #m-submit { background:var(--lime); color:var(--carbon) }
+:root[data-appearance=day] #picker .draft-cleanup .primary { background:#ffaaa6; color:#351716 }
+:root[data-skin=day] #picker .draft-cleanup .draft-choice>span:last-child { color:var(--quiet-copy) }
+:root[data-skin=day] body .stage { color:var(--ink) }
+:root[data-skin=day] body:not(.cinema) #app .topbar { color:var(--ink); background:var(--bg); box-shadow:none; text-shadow:none }
+:root[data-skin=day] body.has-cover:not(.past-cover) #app .topbar { background:transparent; color:white }
+:root[data-skin=day] body.has-cover:not(.past-cover) #app .topbar button:not(.trail-open) { color:white; background:#1414158c; box-shadow:inset 0 0 0 1px #ffffff29 }
+:root[data-skin=day] body.has-cover:not(.past-cover) #app .topbar .trail-open svg { color:#fffd }
+:root[data-skin=day] body.header-lift:not(.exploring) #app .topbar { background:#f7f7f5e8; color:var(--ink); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); box-shadow:0 1px 0 #1111 }
+:root[data-skin=day] #app :is(.poster,.visit-cover[data-cover],.discovery-cover,.film-link,.table-feature,.next-plan,.profile-hero,.album-tile,.scheduled-message,.m-gallery,.list-heading.poster,.set-heading.poster,.profile-quiz,.m-hero,.dish-heading.over-art,.saved-feature,.collection-pic,.inbox-art) {
+  --bg:#060607; --paper:#1a1a1d; --soft:#26262a; --ink:white; --muted:#d6d6dc; --line:#ffffff28;
+  --action:#f8f8fa; --on-action:#121214; --focus:#add4ff; --warm:#ffce9e; color:#fff
+}
+:root[data-skin=day] #app .poster-art { background:#17171a }
+:root[data-skin=day] #app .poster-art::after { background:linear-gradient(#0007,transparent 32%,#0001 42%,#04040670 66%,#060609e8) }
+:root[data-skin=day] #app :is(.m-view,.dining,.jr,.compose-body,.system-group,.jbox,.meal-where) { color:var(--ink) }
+:root[data-skin=day] body #app :is(.sticky,.m-view>.m-dock,.dining>.d-bar,.filter-apply) { background:#fffffff5; color:#131318; box-shadow:0 -1px 0 #1515220c; border-color:var(--line) }
+:root[data-skin=day] body #app :is(.sticky .primary,.d-bar .d-main,.m-dock .m-main,.m-dock .cart-review,.filter-apply button,.sticky .tonight-main) { background:var(--lime); color:#121212; font-weight:640 }
+:root[data-skin=day] body #app :is(.sticky .plain,.m-dock .plain,.d-bar .d-btn:not(.d-main),.d-bar .d-side,.sticky .meal-menu,.sticky .save-review) { background:var(--soft); color:var(--ink) }
+:root[data-skin=day] body #app :is(.primary,.d-btn,.chip):disabled { opacity:.48 }
+:root[data-skin=day] #app :is(.jbox,.system-group,.dining .d-block,.review-paper) { background:white; border-color:var(--line) }
+:root[data-skin=day] #app .jbox .jrow { color:var(--ink); border-color:var(--line) }
+:root[data-skin=day] #app :is(.dining,.jr,.m-view) :is(.jcaption,.m-note,.d-note,.muted,.fx-ref,.m-fx,.caption) { color:var(--muted); opacity:1 }
+:root[data-skin=day] #app .jbox .jrow small { color:#5e5e67; opacity:1 }
+:root[data-skin=day] #app :is(.line,.jrow,.m-link,.plain):not(.danger,.warn){ border-color:var(--line) }
+:root[data-skin=day] #app :is(.jbox,.d-block,.journal-input,.review-paper) :is(input:not([type=radio],[type=checkbox]),textarea,select) { color:#17171a; background:#f5f5f6; border-color:#0000 }
+:root[data-skin=day] #app :is(.d-field,.jfield,.field,.jbox) :is(input,textarea)::placeholder { color:#71717b; opacity:1 }
+:root[data-skin=day] #app :is(.caution,.m-warning,.amount-error,.warn) { color:#8f4317 }
+:root[data-skin=day] #app :is(.danger,.jdanger) { color:#b72f2a }
+:root[data-skin=day] #app .m-view :is(.poster .m-note,.dish-heading.over-art) { color:white; text-shadow:0 1px 7px #0009 }
+:root[data-skin=day] #app .profile-hero { border-radius:0 0 25px 25px; overflow:hidden }
+:root[data-skin=day] #app :is(.jrow,button.line)>svg.ic:last-child { color:#77777e }
+:root[data-skin=day] #app .jbox .jchoices button,:root[data-skin=day] #app .jr>.jchoices button { background:#efeff1; color:#191920 }
+:root[data-skin=day] #app .jbox .jchoices button[aria-pressed=true],:root[data-skin=day] #app .jr>.jchoices [aria-pressed=true] { background:var(--carbon); color:#fff }
+:root[data-skin=day] body #notice { color:white; background:#16161bf5; box-shadow:0 6px 28px #13131722 }
+:root[data-skin=day] body #notice button { background:none; color:var(--lime) }
+:root[data-skin=day] #current-meal:not([hidden]) { background:#17171bf5; color:white; --ink:white; --muted:#d2d2d4 }
+:root[data-skin=day] #current-meal .meal-return { color:white }
+:root[data-skin=day] body #app :focus-visible { outline-color:#2860a1 }
+
+
+/* Place search and the menu. */
+:root[data-skin=day] .stage #app :is(.filter-rail,.district-query,.searchbox,.menu-query,.dish-offers,.request-controls,.m-tabs,.seg.list-tabs,.directory-filters,.m-side,.menu-nav,.menu-recent,.menu-search) {
+  background:var(--paper); border-color:var(--line); color:var(--ink)
+}
+:root[data-skin=day] #app .searchbox input,:root[data-skin=day] #app .menu-query input { color:var(--ink); background:none }
+:root[data-skin=day] #app :is(.searchbox,.menu-query,.district-query) :is(.plain,input::placeholder) { color:var(--muted) }
+:root[data-skin=day] #app :is(.searchbox,.menu-query,.district-query) input::placeholder { color:#676771; opacity:1 }
+:root[data-skin=day] #app :is(.searchbox,.menu-query) button { color:var(--ink) }
+:root[data-skin=day] #app .searchbox .scan-entry { color:#171719; border-radius:25px; padding-inline:15px; background:var(--lime) }
+:root[data-skin=day] #app .searchbox .submitSearch svg { color:#35353a }
+:root[data-skin=day] #app .filter-locate { color:var(--cool) }
+:root[data-skin=day] #app .filter-rail button { color:#4a4a51 }
+:root[data-skin=day] #app .filter-rail [aria-current=true] { color:white; background:var(--carbon) }
+:root[data-skin=day] #app .filter-rail button small { color:var(--cool) }
+:root[data-skin=day] #app .filter-rail [aria-current=true] small { color:var(--lime) }
+:root[data-skin=day] #app .filter-options .chip { color:var(--ink); background:#fff; border:1px solid #1111; font-weight:530 }
+:root[data-skin=day] #app .filter-options .chip[aria-pressed=true] { color:#161717; background:var(--lime); border-color:#0000 }
+:root[data-skin=day] #app .filter-options input[type=range] { accent-color:#202022 }
+:root[data-skin=day] #app .directory-filters { background:var(--bg) }
+:root[data-skin=day] #app :is(.chips,.directory-filters) .chip { color:var(--ink); background:white; border-color:var(--line) }
+:root[data-skin=day] #app :is(.chips,.directory-filters) :is(.chip.on,.chip[aria-pressed=true]) { background:var(--carbon); color:white }
+:root[data-skin=day] #app :is(.m-tabs,.seg.list-tabs) button { color:#4a4a51; background:none; font-weight:555 }
+:root[data-skin=day] #app :is(.m-tabs [aria-selected=true],.seg.list-tabs .on) { background:var(--carbon); color:white }
+:root[data-skin=day] #app .m-view .m-menu-links :is(.m-link,.ic) { color:#4d4d55 }
+:root[data-skin=day] #app .m-view .m-side { background:transparent }
+:root[data-skin=day] #app .m-view .menu-nav { background:var(--bg); border:none; box-shadow:0 1px 0 #1919190c }
+:root[data-skin=day] #app .m-view .m-side button { background:white; color:#404046 }
+:root[data-skin=day] #app .m-view .m-side button[aria-current=true] { background:#151519; color:white }
+:root[data-skin=day] #app .m-view .section-index .ic { background:#e7e7e8; color:var(--ink) }
+:root[data-skin=day] #app .m-view :is(.serving-note,.m-dish-copy small,.m-sheet-row .m-note,.m-sheet-row .serving-note,.visit-link small,.visit-link small:not(:first-child),.m-sheet-row .m-fx,.dish-byline,.dish-byline span,.category-disc,.menu-scope) { color:#5c5c65 }
+:root[data-skin=day] #app .m-view .menu-match { color:#994015; background:#ffeddf }
+:root[data-skin=day] #app .m-view :is(.m-title,.m-sheet-name,.m-group h3,.m-sheet-section h3,.m-price,.dish-heading:not(.over-art),.related-plate b,.m-group .m-between) { color:var(--ink) }
+:root[data-skin=day] #app .m-view :is(.scan-qty,.scan-qty .m-less,.scan-qty .m-add) { background:#ebebef; color:#151519 }
+:root[data-skin=day] #app .m-view .scan-qty button { border:none; color:#1c1c1e }
+:root[data-skin=day] #app .m-view :is(.m-add.option-add,.m-add:not(.scan-qty .m-add)) { background:#17171b; color:white }
+:root[data-skin=day] #app .m-view .scan-qty b { color:var(--ink) }
+:root[data-skin=day] #app .m-view .m-dock .menu-assist { background:#ebebed; color:var(--ink) }
+:root[data-skin=day] #app .m-view .m-dock :is(.menu-direct,.option-add,.m-main:not(.dish-menu)) { background:var(--lime); color:#101013 }
+:root[data-skin=day] #app .m-view .cart-icon { background:#e9e9eb; color:#151519 }
+:root[data-skin=day] #app .m-view .cart-icon b { background:#101012; color:white; box-shadow:0 0 0 2px white }
+:root[data-skin=day] #app .m-view .cart-copy small { color:var(--muted) }
+:root[data-skin=day] #app .m-view .m-dock .dish-menu { color:var(--ink); background:#f0f0f1 }
+:root[data-skin=day] #app .m-view .m-dock:has(.table-receipt) .dish-menu { background:none }
+:root[data-skin=day] #app .m-view :is(.menu-picks,.m-idea,.m-recall,.place-info,.place-links,.m-source,.dish-check,.dish-macros,.menu-source,.review-item,.m-outline,.menu-translation,.m-credit,.m-nophoto) { background:white; color:var(--ink); border-color:var(--line) }
+:root[data-skin=day] #app .m-view .m-idea { background:#e8f4d9 }
+:root[data-skin=day] #app .m-view .menu-picks :is(b,span) { color:#171719 }
+:root[data-skin=day] #app .m-view :is(.menu-picks small,.m-recall small,.m-idea small) { color:#4f5355 }
+:root[data-skin=day] #app .m-view .place-info .place-route { background:var(--lime); color:var(--ink) }
+:root[data-skin=day] #app .m-view .place-info .place-route svg { color:inherit }
+:root[data-skin=day] #app .m-view :is(.place-links,.menu-source,.source-card,.menu-references,.reference-links) :is(a,button:not(.place-action)) { background:#f0f0f1; color:var(--ink) }
+:root[data-skin=day] #app .m-view :is(.dish-lead .m-link,.say-dish,.dish-review-action,.m-translation) { color:var(--cool) }
+:root[data-skin=day] #app .m-view .dish-lead .dish-actions button { background:white; color:var(--ink); border:none }
+:root[data-skin=day] #app .dish-byline .say-dish,:root[data-skin=day] #app .m-view .episode-controls .plain { background:white; color:#151518 }
+:root[data-skin=day] #app .m-view .dish-byline { padding:8px 0 0; margin:0 0 8px; background:none }
+:root[data-skin=day] #app .m-view .dish-heading.over-art { color:white; text-shadow:0 1px 8px #000b }
+:root[data-skin=day] #app .m-view .related-plate small { color:var(--muted) }
+:root[data-skin=day] #app .m-view .related-plate .m-pic { border-radius:17px }
+:root[data-skin=day] #app .m-view .m-gallery .m-hero::after { background:linear-gradient(#0006,transparent 29%,transparent 47%,#08080ee6) }
+:root[data-skin=day]:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view .dish-heading.over-art { --ink:#121215; background:none; color:var(--ink); text-shadow:none }
+:root[data-skin=day] #app :is(.compareScroll,.compareTable) { background:white; color:var(--ink) }
+:root[data-skin=day] #app .compareTable th { background:#eaeaec; color:var(--ink) }
+:root[data-skin=day] #app .compareTable th button { color:var(--cool) }
+:root[data-skin=day] #app .compareTable .compare-label td { border-color:var(--line) }
+:root[data-skin=day] #app .compareTable .compare-label small { color:var(--muted) }
+:root[data-skin=day] #app .compareTable .compare-action button { background:#151519; color:white }
+:root[data-skin=day] #app .compare-controls button { background:white; color:#19191c }
+:root[data-skin=day] #app .compare-controls button[aria-pressed=true] { background:var(--carbon); color:white }
+:root[data-skin=day] #app .feed-post { color:var(--ink) }
+:root[data-skin=day] #app .feed-post p { color:#252527 }
+:root[data-skin=day] #app .feed-post :is(.feed-price,.verdict,.feed-actions button) { color:#55555d }
+:root[data-skin=day] #app .feed-post .feed-actions [aria-pressed=true] { color:#b82040 }
+:root[data-skin=day] #app .feed-venue b,:root[data-skin=day] #app .feed-dish button { color:var(--ink) }
+:root[data-skin=day] #app .review-choice { background:#fff; color:#17171b }
+:root[data-skin=day] #app .compose-body .review-choice[aria-pressed=true] { color:white; background:var(--carbon) }
+:root[data-skin=day] #app .compose-body .review-choice:not([aria-pressed=true]) { background:white; color:var(--ink) }
+:root[data-skin=day] #app .compose-body .use-meal-photo { color:var(--cool) }
+:root[data-skin=day] #app .compose-body .review-paper textarea { background:white }
+:root[data-skin=day] #app .compose-body .review-paper textarea::placeholder { color:#68686d; opacity:1 }
+:root[data-skin=day] #app .compose-body .chips .chip[aria-pressed=true] { color:#121212; background:#d7efb3 }
+:root[data-skin=day] #app .compose-body .review-photos .photo-input { background:#f4f4f5; color:#54545a }
+:root[data-skin=day] #app .review-search { background:white }
+:root[data-skin=day] #app .review-search input { color:#171719; background:none }
+:root[data-skin=day] #app .review-search input::placeholder { color:#696971 }
+:root[data-skin=day] #app :is(.review-history,.review-matches) .line { color:var(--ink) }
+:root[data-skin=day] #app :is(.review-history,.review-matches) .line small { color:var(--muted) }
+
+
+/* Private tables and exact amounts. */
+:root[data-skin=day] #app .dining :is(.order-heading.dinner-art,.cost-overview,.party-card,.dinner-art,.table-heading.poster,.receipt-tone,.set-heading.poster) {
+  --ink:white; --paper:#1c1c1e; --soft:#2b2b2e; --muted:#d5d5db; --line:#ffffff26;
+  --action:white; --on-action:#101010; --focus:#add3ff; --cool:#a8d5ff; --warm:#ffd19a; color:white
+}
+:root[data-skin=day] #app .dining .cost-overview .poster-art::after { background:linear-gradient(160deg,#40190ebb,#160f0ee8) }
+:root[data-skin=day] #app .dining :is(.cost-overview,.receipt-tone) :is(b,summary,.d-hero,.metric-header,.d-note,strong) { color:white }
+:root[data-skin=day] #app .dining .cost-overview .bill-prompt :is(span,b) { color:var(--warm) }
+:root[data-skin=day] #app .dining .cost-overview .d-quote { color:#141415; background:white }
+:root[data-skin=day] #app .dining :is(.meal-overview,.preview-hint,.overview-cost,.d-total,.line-price,.order-status,.portion-note,.d-row small) { color:#54545d; opacity:1 }
+:root[data-skin=day] #app .dining :is(.order-edit b,.d-total strong,.overview-cost .d-hero,.preview-place,.d-row .price,.order-edit,.d-qty b,.party-count input,.d-controls b) { color:#121217 }
+:root[data-skin=day] #app .dining .d-qty { background:#eeeff0; color:#101017 }
+:root[data-skin=day] #app .dining .d-qty .d-btn { background:none; color:var(--ink) }
+:root[data-skin=day] #app .dining .d-qty .d-btn:active { background:#dfdfe1 }
+:root[data-skin=day] #app .dining :is(.d-tools .d-link,.d-tools .d-btn,.d-controls .d-link,.preview-lock,.order-edit small,.d-row .d-link) { color:#485666 }
+:root[data-skin=day] #app .dining :is(.d-controls .d-link,.preview-lock)[aria-pressed=true] { background:#d6efb0; color:#25350c }
+:root[data-skin=day] #app .dining[data-page=T01] .d-block:has(.order-line) { padding-inline:0; background:none }
+:root[data-skin=day] #app .dining[data-page=T03] .d-block:has(.d-qty) { background:none }
+:root[data-skin=day] #app .dining .d-actions>.d-btn:not(.d-main,.warn) { background:white; color:#202024 }
+:root[data-skin=day] #app .dining .d-actions>.d-btn.d-main { color:#18181b; background:var(--lime) }
+:root[data-skin=day] #app .dining :is(.meal-extras,.portion-options,.charge-options,.intake-result,.charge-apply,.portion-fields,.d-pair:has(.party-count),.party-count,.meal-restrictions,.meal-restrictions .d-field) { color:var(--ink); background:white; border-color:var(--line) }
+:root[data-skin=day] #app .dining :is(.party-count .row,.intake-switch,.budget-basis .row,.budget-basis>div,.charge-options input,.charge-options select,.portion-row input) { background:var(--soft); color:var(--ink); border:none }
+:root[data-skin=day] #app .dining :is(.d-field input,.d-field select,.d-field textarea,.budget-basis,.budget-basis .d-btn,.d-field,.intake-switch button) { color:#17171b; background:white; border-color:var(--line) }
+:root[data-skin=day] #app .dining :is(.d-field input,.d-field textarea,.d-field select,.party-count button,.charge-options .d-field input,.charge-options .d-field select) { background:var(--soft); color:#17171a; border-color:transparent }
+:root[data-skin=day] #app .dining :is(.d-field input,.d-field textarea):focus { outline:1px solid #364a58 }
+:root[data-skin=day] #app .dining :is(.d-field input,.d-field textarea)::placeholder { color:#6e6e77 }
+:root[data-skin=day] #app .dining :is(.intake-switch,.budget-basis) button { background:none; color:#27272c }
+:root[data-skin=day] #app .dining :is(.intake-switch,.budget-basis) :is(.selected,[aria-pressed=true]) { color:white; background:#17171c }
+:root[data-skin=day] #app .dining :is(.meal-extras,.portion-options,.charge-options) :is(.m-note,p,small,.d-note,.unavailable-metric,.calorie-caption) { color:var(--muted) }
+:root[data-skin=day] #app .dining :is(.charge-options,.portion-options) summary { color:var(--ink) }
+:root[data-skin=day] #app .dining .bill-details .cost-items :is(small,.d-note) { color:#d5d5dc }
+:root[data-skin=day] #app .dining .bill-details .cost-items .d-price { color:white }
+:root[data-skin=day] #app .dining :is(.charge-apply,.portion-options) .d-main { background:var(--carbon); color:white }
+:root[data-skin=day] #app .dining[data-page=C01] :is(.party-activity,.party-avatar) { background:white; color:var(--ink) }
+:root[data-skin=day] #app .party-card h2,:root[data-skin=day] #app .party-card h3 { color:white }
+:root[data-skin=day] #app .party-card>small { color:#e3e3e7 }
+:root[data-skin=day] #app .party-card .primary { background:var(--lime); color:#101012 }
+:root[data-skin=day] #app .party-activity>b { color:var(--muted) }
+:root[data-skin=day] #app .dining .party-person { background:white; color:var(--ink) }
+:root[data-skin=day] #app .dining .party-person :is(small,details summary) { color:#56565e }
+:root[data-skin=day] #app .dining .party-person .plain { color:#ba3030 }
+:root[data-skin=day] #app .dining .party-person .party-avatar { background:#ededf3; color:var(--ink) }
+:root[data-skin=day] #app .dining .party-person .selected-strip img { border-color:white }
+:root[data-skin=day] #app .dining .party-event time { color:#56565c }
+:root[data-skin=day] #app .dining .party-event span { border-color:#dddddf }
+:root[data-skin=day] #app .dining[data-page=C02] .party-add { background:var(--carbon); color:#fff }
+:root[data-skin=day] #app .party-end { background:#ffe8e3; color:#92281d }
+
+/* Plans and the library use the same light canvas as the recommendation. */
+:root[data-skin=day] #app .journal-input { border:0; color:var(--ink); background:white; padding-inline:17px }
+:root[data-skin=day] #app .journal-input input { background:white; color:var(--ink) }
+:root[data-skin=day] #app .journal-input input::placeholder { color:#73737c; opacity:1 }
+:root[data-skin=day] #app :is(.journal-input,.saved-tools) .plain,:root[data-skin=day] #app .journal-input button { color:var(--cool) }
+:root[data-skin=day] #app .plan-schedule { background:white; color:#161619 }
+:root[data-skin=day] #app .plan-schedule :is(.time-hint,.field,.field input[type=datetime-local]) { background:white; color:#141418 }
+:root[data-skin=day] #app .plan-schedule .schedule-label label { color:var(--muted) }
+:root[data-skin=day] #app .plan-schedule :is(.time-restore,.field span:not(.time-hint)) { color:var(--cool) }
+:root[data-skin=day] #app .plan-schedule .plan-times button { background:#f1f1f2; color:var(--ink) }
+:root[data-skin=day] #app .plan-schedule .plan-times span { color:#595960 }
+:root[data-skin=day] #app .plan-schedule .plan-times b { color:#17171b }
+:root[data-skin=day] #app .plan-schedule .caution { color:#a14c0c }
+:root[data-skin=day] #app :is(.field input,.field select,.plan-guests input,.plan-guests button,.choose-venue:not(.plan-cover .choose-venue),.party.plan-party label) { color:var(--ink); background:white; border-color:transparent }
+:root[data-skin=day] #app .choose-venue:not(.plan-cover .choose-venue) strong { color:#515159 }
+:root[data-skin=day] #app .party.plan-party label:has(:checked) { color:#151515; background:#ddefc6 }
+:root[data-skin=day] #app .party.plan-party label input:not(:checked) { border-color:#98989c }
+:root[data-skin=day] #app .party.plan-party .line { color:var(--cool) }
+:root[data-skin=day] #app .party.plan-party .guest-portrait { color:white }
+:root[data-skin=day] #app .saved-group .chip,:root[data-skin=day] #app .wish-row>.plain { background:white; color:var(--ink) }
+:root[data-skin=day] #app .saved-group .chip.scheduled { background:#dbeec1; color:#1a250c }
+:root[data-skin=day] #app .plan-wish .plain { background:#fff; color:#212125 }
+:root[data-skin=day] #app .list-add button { background:white; color:#16161a }
+:root[data-skin=day] #app .list-add button:first-child { background:var(--carbon); color:white }
+:root[data-skin=day] #app .table-actions button .ic { color:var(--cool) }
+:root[data-skin=day] #app .saved-tools :is(input,select) { color:var(--ink); background:white }
+:root[data-skin=day] #app .list-heading .poster-meta button { color:#fff }
+:root[data-skin=day] #app .scheduled-message .poster-credit { color:white }
+:root[data-skin=day] #app .jr .jbox .jrow.inbox-row.seen b { color:#55555c }
+:root[data-skin=day] #app .jr[data-page=H05] .jbox:has(.scheduled-message) { background:none }
+:root[data-skin=day] #app .jr[data-page=H05] .jchoices { background:none }
+
+
+/* Meal journal, reading views, privacy. */
+:root[data-skin=day] #app .jr :is(.visit-meta,.visit-meta span,.journal-entry .visit-copy,.visit-dishes,.meal-selection .meal-name small,.meal-item .meal-name small,.meal-name small,.meal-selection .meal-count,.meal-portion label,.visit-paid small,.meal-feedback .plain,.visit-next button,.meal-review .ic) { color:#595961 }
+:root[data-skin=day] #app .jr :is(.meal-name b,.visit-copy b,.visit-paid b,.meal-review,.meal-portion input,.meal-item,.meal-name,.jtick,.meal-feedback b) { color:#151516 }
+:root[data-skin=day] #app .jr :is(.visit-head,.visit-tools,.visit-tools .plain,.visit-tools button,.visit-filter,.visit-search-field,.visit-map,.visit-toggle,.visit-head .glass-icon,.visit-toggle summary) { color:#35353d }
+:root[data-skin=day] #app .jr .visit-head .glass-icon { background:white }
+:root[data-skin=day] #app .jr .visit-search { background:color-mix(in srgb,var(--bg) 94%,transparent) }
+:root[data-skin=day] #app .jr .visit-search-field { background:var(--paper); color:var(--muted) }
+:root[data-skin=day] #app .jr .visit-search-field input::placeholder { color:var(--muted); opacity:1 }
+:root[data-skin=day] #app .jr .visit-search .plain { color:#1260a5 }
+:root[data-skin=day] #app .jr .visit-filter .jfield select { background-color:var(--paper); color:var(--ink) }
+:root[data-skin=day] #app .jr .visit-head .journal-log { background:#141418; color:white }
+:root[data-skin=day] #app .jr :is(.visit-cover[data-cover],.visit-cover[data-cover] h2,.visit-cover[data-cover] .visit-date,.visit-summary .poster-art,.visit-stepper button) { color:white }
+:root[data-skin=day] #app .jr .visit-cover[data-cover]::after { background:linear-gradient(#0008,transparent 33%,transparent 44%,#050508cc 91%) }
+:root[data-skin=day] #app .jr .visit-cover:not([data-cover]) .visit-heading { color:var(--ink); text-shadow:none }
+:root[data-skin=day] #app .jr .visit-cover:not([data-cover]) .visit-date { color:var(--muted) }
+:root[data-skin=day] #app .jr .library-feature { --ink:white; --muted:#e9eaee; color:white }
+:root[data-skin=day] #app .jr .library-feature :is(b,small,.visit-dishes,.visit-copy) { color:white }
+:root[data-skin=day] #app .jr .private-memory { color:#27272c; border-color:#c8c8cc }
+:root[data-skin=day] #app .jr .private-memory small { color:#61616a }
+:root[data-skin=day] #app .jr .meal-heart[aria-pressed=true] { color:#bc1742 }
+:root[data-skin=day] #app .jr .eaten-list .jbox { background:white; box-shadow:0 1px 7px #1111 }
+:root[data-skin=day] #app .jr .eaten-list .jbox:has(input:checked) { box-shadow:0 0 0 1.5px #6c8541; background:#fafff4 }
+:root[data-skin=day] #app .jr .meal-picture small { color:white }
+:root[data-skin=day] #app .jr .meal-pick .jtick input:checked { background:var(--lime); border-color:#fff }
+:root[data-skin=day] #app .jr .meal-feedback .meal-heart:not([aria-pressed=true]),:root[data-skin=day] #app .jr .eaten-list .meal-more { color:#5a5a61 }
+:root[data-skin=day] #app .jr .meal-portion input { background:#eeeef1; color:var(--ink) }
+:root[data-skin=day] #app .jr .meal-when input,:root[data-skin=day] #app .jr .meal-paid :is(select,input) { color:#16161a; background:#fff; border-color:var(--line) }
+:root[data-skin=day] #app .jr .meal-paid .payment-row input { background:#f3f3f4 }
+:root[data-skin=day] #app .jr .visit-next button { color:var(--ink); background:white }
+:root[data-skin=day] #app .jr .visit-next .ic { color:#525259 }
+:root[data-skin=day] #app .jr .dish-memory { color:#46464f }
+:root[data-skin=day] #app .jr :is(.visit-toggle,.visit-search-field,.visit-filter,.review-scope,.taste-cover .profile-privacy) { opacity:1 }
+:root[data-skin=day] #app .jr[data-page=S05] .jbox:has(.jgrid) { background:white; border-radius:23px }
+:root[data-skin=day] #app .jr[data-page=S05] .memory-days :is(small,span) { color:#616169 }
+:root[data-skin=day] #app .jr[data-page=S05] .memory-days button { color:white; background:#292936 }
+:root[data-skin=day] #app .jr[data-page=S05] .jgrid { color:var(--ink) }
+:root[data-skin=day] #app .jr[data-page=S05] .period-picker select { background:none; color:var(--ink) }
+:root[data-skin=day] #app .jr .jrow.journal-entry { padding-inline:12px }
+:root[data-skin=day] #app .profile-hero .cinema-title { color:white }
+:root[data-skin=day] #app .profile-menu .taste-entry { background:var(--lime); color:#111114 }
+:root[data-skin=day] #app .jr .profile-menu .jbox :is(.jrow>.ic,.jrow>svg),:root[data-skin=day] #app .jr .system-group .jrow>.ic { color:#29292e; background:#f1f1f2 }
+:root[data-skin=day] #app .jr[data-page=M03] .taste-quiz>summary,:root[data-skin=day] #app .jr[data-page=M03] .jblock>h3 { color:#17171c }
+:root[data-skin=day] #app .jr .taste-quiz .jchoices button { background:white; color:#17171a }
+:root[data-skin=day] #app .jr .taste-quiz .jchoices button[aria-pressed=true] { background:var(--carbon); color:white }
+:root[data-skin=day] #app .jr .taste-quiz :is(.quiz-reset,.taste-controls button,.direct-count) { color:#53535b }
+:root[data-skin=day] #app .jr .taste-check .jrow.taste-result .vote-text { color:#19191c }
+:root[data-skin=day] #app .jr .taste-check .jrow.taste-result .vote-text small { color:#616168 }
+:root[data-skin=day] #app .jr .taste-check .jrow.taste-result .vote-like small svg:first-child { color:#bc1742 }
+:root[data-skin=day] #app .jr .taste-check .jrow.taste-result.vote-like .vote-text small svg:first-child { color:#bc1742 }
+:root[data-skin=day] #app .jr .trait .trait-options button { background:#f0f0f1; color:#17171b }
+:root[data-skin=day] #app .jr .trait .trait-options button[aria-pressed=true] { background:var(--carbon); color:white }
+:root[data-skin=day] #app .jr[data-page=M03] .profile-limits input { background:none; color:var(--ink) }
+:root[data-skin=day] #app .jr[data-page=M03] .profile-limits input::placeholder { color:#72727a }
+:root[data-skin=day] #app .jr .companions>.jbox { background:none }
+:root[data-skin=day] #app .jr .companions .companion-link { background:white; color:#15151a }
+:root[data-skin=day] #app .jr .companions .companion-moments img { box-shadow:0 2px 9px #2223,0 0 0 2px white }
+:root[data-skin=day] #app .jr .companions .companion-add { background:var(--lime); color:#17171a }
+:root[data-skin=day] #app .jr .companions .profile-privacy { color:var(--muted) }
+:root[data-skin=day] #app .jr :is(.policy p,.policy small:first-child,.answers p,.sync-top .jcaption,.sync-details .jcaption,.permission-row small,.permission-row output,.release-notes li,.release-notes p) { color:#505058 }
+:root[data-skin=day] #app .jr .permission-row .ic { color:#285e8a }
+:root[data-skin=day] #app .jr .permission-row output[data-state=allowed] { color:#206c48 }
+:root[data-skin=day] #app .jr .permission-row output:is([data-state=restricted],[data-state=denied]) { color:#964112 }
+:root[data-skin=day] #app .jr :is(.chapter-list button,.answers .help-link,.help-lookup,.help-lookup input,.export-records summary) { color:var(--ink) }
+:root[data-skin=day] #app .jr .help-lookup { background:white; color:#515159 }
+:root[data-skin=day] #app .jr .help-lookup input::placeholder { color:var(--muted); opacity:1 }
+:root[data-skin=day] #app .jr .chapter-list button[aria-current],:root[data-skin=day] #app .jr .policy h2:focus { background:#e6f2d3; color:#273d0e }
+:root[data-skin=day] #app .jr .answers details { border-color:var(--line) }
+:root[data-skin=day] #app .jr .answers .help-link { color:var(--cool) }
+:root[data-skin=day] #app .jr .sync-top>.ic { color:#286da4 }
+:root[data-skin=day] #app .jr .sync-details,:root[data-skin=day] #app .jr .export-ticket { background:white }
+:root[data-skin=day] #app .jr .export-ticket { background:#f3f3f4 }
+:root[data-skin=day] #app .jr .export-ticket small { color:#91430c }
+:root[data-skin=day] #app .jr .export-records .jcaption,:root[data-skin=day] #app .jr[data-page=M07] .jbox:has(#feedback-text) .jcaption { color:#595963 }
+:root[data-skin=day] #app .jr[data-page=M10]>.delete-data { background:#ffe9e5; color:#ad3529 }
+:root[data-skin=day] #app .jr .storage-drafts .delete-data { color:#ad3529 }
+:root[data-skin=day] #app .jr .jbox:has(.sync-conflicts) .plain { color:var(--cool) }
+:root[data-skin=day] #app .jr .sync-conflicts span { background:#ffe8d2; color:#82401a }
+:root[data-skin=day] #app .jr[data-page=M09] > p[role=status] { color:#282833 }
+:root[data-skin=day] #app .jr:is([data-page=M11],[data-page=M15])>.jbox .plain { color:#175989 }
+:root[data-skin=day] #app .jr:is([data-page=M11],[data-page=M15])>.jbox [role=status] { color:#4c4c58 }
+:root[data-skin=day] #app .jr .help-empty { color:#54545a }
+
+
+/* Fields on photographic covers have a separate contrast context. */
+:root[data-skin=day] #app .m-view .dish-byline :is(span,small),:root[data-skin=day] #app .m-view .dish-byline+.dish-serving { color:#51515a }
+:root[data-skin=day] #app .dish-lead.pictured .dish-heading.over-art { margin:-54px 0 0; padding:0 0 12px; min-height:54px }
+:root[data-skin=day]:not([data-device=duoOpen],[data-device=duoTurn]) #app .dish-lead.pictured {
+  display:grid; grid-template-columns:minmax(0,1fr); grid-auto-rows:max-content; align-items:start; isolation:isolate
+}
+:root[data-skin=day]:not([data-device=duoOpen],[data-device=duoTurn]) #app .dish-lead.pictured>.m-gallery[data-cover] { grid-column:1; grid-row:1; align-self:stretch; min-width:0 }
+:root[data-skin=day]:not([data-device=duoOpen],[data-device=duoTurn]) #app .m-view .dish-lead.pictured .dish-heading.over-art {
+  grid-column:1; grid-row:1; align-self:end; min-height:auto; margin:0; padding-bottom:20px; pointer-events:none; width:100%; min-width:0
+}
+:root[data-skin=day]:not([data-device=duoOpen],[data-device=duoTurn]) #app .m-view .dish-heading.over-art h2 { min-width:0; text-shadow:0 1px 14px #000b }
+:root[data-skin=day]:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view .dish-lead.pictured .dish-heading.over-art { margin:13px 0 0; padding-bottom:0; min-height:0 }
+:root[data-skin=day]:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view .dish-heading.over-art :is(h2,strong) { color:var(--ink); text-shadow:none }
+:root[data-skin=day] #app .dish-lead .dish-byline { padding:13px 0 0; margin:0 0 8px }
+:root[data-skin=day] #app .m-view .dish-byline .say-dish svg { background:#eff0f2; color:#1d4e80 }
+:root[data-skin=day] #app .dish-lead .dish-actions .m-link { background:white; color:#17171b }
+:root[data-skin=day] #app .dish-lead .portion-switch button { background:#eaeaec; color:#151518 }
+:root[data-skin=day] #app .dish-lead .portion-switch [aria-pressed=true] { background:var(--carbon); color:white }
+:root[data-skin=day] #app .dish-lead .portion-switch [aria-pressed=true] small { color:var(--lime); opacity:1 }
+:root[data-skin=day] #app .m-view .dish-check { background:none }
+:root[data-skin=day] #app .m-view .dish-check button,:root[data-skin=day] #app .m-view .dish-check button svg { color:#1d5489 }
+:root[data-skin=day] #app .m-view :is(.m-dish .m-title b,.portion-option .m-title b,.m-title,.m-dish-copy .m-between) { color:#17171b }
+:root[data-skin=day] #app .m-view .m-dish.portion-option { border-color:var(--line) }
+:root[data-skin=day] #app .m-view .scan-qty:not(:has(.m-less)),:root[data-skin=day] #app .m-view .scan-qty button:not(.option-add) { background:none }
+:root[data-skin=day] #app .m-view .scan-qty .m-add span { background:#18181c; color:white }
+:root[data-skin=day] #app .m-view .scan-qty:has(.m-less) .m-add span { background:none; color:#18181c }
+:root[data-skin=day] #app .m-view .scan-art.blank-art { background:#e5e5e7; color:#595961 }
+:root[data-skin=day] #app .m-view .scan-art:not(.blank-art) small,:root[data-skin=day] #app .jr .table-thumb small,:root[data-skin=day] #app .dining .d-photo-wrap small { color:white }
+:root[data-skin=day] #app .m-view .scan-brief { background:#e4efdb; color:#182014 }
+:root[data-skin=day] #app .m-view .scan-brief :is(b,strong,.scan-plan,.scan-ingredient,svg,div) { color:#182116 }
+:root[data-skin=day] #app .m-view .scan-summary .scan-currency { color:var(--cool) }
+:root[data-skin=day] #app .m-view .scan-cats .scan-chip:not(.chosen) { color:#2c2c32; background:white }
+:root[data-skin=day] #app .m-view .scan-cats .chosen { color:white; background:#18181b }
+:root[data-skin=day] #app .m-view .scan-cats { background:var(--bg) }
+:root[data-skin=day] #app .m-view .scan-actions button { font-weight:580; color:#18181b }
+:root[data-skin=day] #app .m-view .scan-summary :is(.scan-meta small,.scan-meta>span) { color:#53535c }
+:root[data-skin=day] #app .m-view .menu-picks .m-idea { background:#e5f4d7; color:#151a0e }
+:root[data-skin=day] #app .m-view .menu-picks .m-recall { background:white; color:var(--ink) }
+:root[data-skin=day] #app .m-view .menu-picks .m-idea b { color:#171a12 }
+:root[data-skin=day] #app .m-view .place-links a svg { color:#285479 }
+:root[data-skin=day] #app .m-view .dish-actions .m-link:active { background:#eaeaec }
+:root[data-skin=day] #app .result-title .result-link { color:#225a86 }
+:root[data-skin=day] #app .dining :is(.meal-overview small,#party-summary,.preview-hint) { color:#51515a }
+:root[data-skin=day] #app .dining :is(.d-pair .d-field,.budget-basis) { background:none }
+:root[data-skin=day] #app .dining :is(.d-pair .d-field,.budget-basis) :is(input,textarea,select),:root[data-skin=day] #app .dining .budget-basis>div { background:white }
+:root[data-skin=day] #app .dining .meal-restrictions { background:none }
+:root[data-skin=day] #app .dining .meal-restrictions .d-field { background:none }
+:root[data-skin=day] #app .dining .meal-restrictions .d-field input { background:white }
+:root[data-skin=day] #app .dining[data-page=T04] .portion-options .ic,:root[data-skin=day] #app .dining .charge-options summary .ic { color:var(--cool) }
+:root[data-skin=day] #app .dining .cost-overview:not(:has(.receipt-tone)) { background:#16161b }
+:root[data-skin=day] #app .dining .cost-overview .bill-prompt button.d-split { color:#c8ef96 }
+:root[data-skin=day] #app .meal-restrictions :is(.d-field input,.d-field textarea)::placeholder { color:var(--muted) }
+:root[data-skin=day] #app .feed-slide .feed-related { color:white }
+:root[data-skin=day] #app .jr[data-page=H05] .first-meal>.ic { color:#53535b }
+:root[data-skin=day] #app .next-plan .chips button.chip { background:#fff; color:#131318 }
+:root[data-skin=day] #app .film-strip .wish-row .chip { background:white; color:#181819 }
+:root[data-skin=day] #app .film-strip .wish-row .chip.scheduled { background:#ddefbf; color:#1b2e11 }
+:root[data-skin=day] #app .jr .eaten-list .meal-feedback .meal-heart[aria-pressed=true] { color:#b52243 }
+:root[data-skin=day] #app .jr .eaten-list .meal-feedback .meal-heart[aria-pressed=true] svg { fill:currentColor }
+:root[data-skin=day] #app .jr .jbox .jrow.library-feature .library-caption small { color:white }
+:root[data-skin=day] #app .jr .visit-plan.next-plan .plan-summary small { color:#f4f4f6 }
+:root[data-skin=day] #app .jr .jbox .jrow.companion-link .initial { color:white }
+:root[data-skin=day] #app .jr .meal-selection .jtick input:not(:checked) { border-color:#fff }
+:root[data-skin=day] #app .jr .meal-selection .meal-pick:not(:has(img)) .jtick input:not(:checked) { border-color:#b1b1b6; background:none }
+:root[data-skin=day] #app .jr .meal-selection .meal-pick:not(:has(img)) .jtick input:checked { border-color:#98b571 }
+:root[data-skin=day] #app .jr .jbox .profile-limits .trait:focus-within .jfield { border-color:#275a84 }
+:root[data-skin=day] #app .jr .jbox .trait textarea:focus { background:#fafafa; outline:1px solid var(--cool); outline-offset:1px }
+:root[data-skin=day] #app .jr .visit-tools .ic { color:currentColor }
+:root[data-skin=day] #app .jr .visit-tools .plain { color:var(--ink) }
+:root[data-skin=day] #app .jr .visit-tools .visit-toggle { font-size:.91rem }
+:root[data-skin=day] #app .jr .jrow.inbox-row.seen small { color:#58585f }
+:root[data-skin=day] #app .jr .review-origin .poster-credit,:root[data-skin=day] #app .poster .poster-credit,:root[data-skin=day] #app .visit-plan .poster-credit { color:white; background:#121214aa }
+:root[data-skin=day] #app :is(.poster,.plan-cover,.list-heading) .poster-meta { color:white }
+:root[data-skin=day] #app .jbox .jfield:has(select) select { -webkit-appearance:auto; appearance:auto; color:var(--ink); text-align:end }
+:root[data-skin=day] #app .wish-row .plain:last-child { background:white; color:#232327 }
+
+
+:root[data-skin=day] #app .next-plan .chips .chip { text-shadow:none }
+:root[data-skin=day] #app .film-strip .wish-row .chip { border:1px solid #1111 }
+:root[data-skin=day] #app .film-strip .venue .dishJump span { color:white }
+:root[data-skin=day] #app .m-view .m-dock .cart-copy { color:#19191c }
+:root[data-skin=day] #app .dining .meal-restrictions .d-field { background:transparent }
+:root[data-skin=day] #app .dining[data-page=T02] .meal-restrictions { padding:15px; background:#fff; border-radius:19px; margin-bottom:11px }
+:root[data-skin=day] #app .dining .meal-restrictions .d-field input { background:#f1f1f3; padding-inline:12px }
+:root[data-skin=day] #app .dining .meal-restrictions .d-field { padding:0 }
+:root[data-skin=day] #app .dining .meal-extras { border-radius:20px; overflow:hidden }
+:root[data-skin=day] #app .dining .meal-extras summary { padding-inline:4px; color:#18181d }
+:root[data-skin=day] #app .dining[data-page=T02] .party-count { border-radius:18px }
+:root[data-skin=day] #app .dining :is(.budget-basis,.party-count) button { background:none }
+:root[data-skin=day] #app .dining .budget-basis button[aria-pressed=true] { background:var(--carbon); color:#fff }
+:root[data-skin=day] #app .dining .party-count input { background:none }
+:root[data-skin=day] #app .dining :is(.order-edit small,.order-edit .line-price,.meal-overview small,.overview-cost>small,.d-row .d-price) { color:#55555d }
+:root[data-skin=day] #app .dining .d-row .d-photo-wrap>small { color:#fff; background:#000a }
+:root[data-skin=day] #app .dining[data-page=T04] .cost-overview :is(.d-price,.d-price strong,.d-price small) { color:#fff }
+:root[data-skin=day] #app .dining .charge-apply output { color:#343438 }
+:root[data-skin=day] #app .dining .d-actions .warn { color:#b02e28; background:#fff }
+:root[data-skin=day] #app .dining .d-actions .d-main { background:#17171b; color:white }
+:root[data-skin=day] #app :is(.collection-grid,.menu-search) button { border-color:transparent }
+:root[data-skin=day] #app .jr[data-page=M01] .jbox .jrow > span:last-child,:root[data-skin=day] #app .jr .system-group .jrow > span:last-child { color:#8a8a90 }
+
+
+:root[data-skin=day] body #app .jr[data-page=M04] .jbox .jfield select {
+  appearance:none; -webkit-appearance:none; background-color:#f4f4f5;
+  background-image:linear-gradient(45deg, transparent 50%, #66666d 50%), linear-gradient(135deg, #66666d 50%, transparent 50%);
+  background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%; background-size:5px 5px; background-repeat:no-repeat;
+  padding-inline:12px 28px; text-align:end; color:var(--ink)
+}
+:root[data-skin=day] body.has-cover:not(.past-cover) #app:has(.set-order) .topbar button:not(.trail-open) { background:white; color:#151519; box-shadow:none }
+:root[data-skin=day] body.has-cover:not(.past-cover) #app:has(.set-order) .topbar :is(.trail-open,strong) { color:#151519; text-shadow:none }
+:root[data-skin=day] body:not(.cinema) #app .topbar .party-invite:not(.trail-open) { min-height:44px; color:inherit }
+
+
+:root[data-skin=day]:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover[data-screen=F02] #app .topbar { background:var(--milk); color:var(--ink) }
+:root[data-skin=day]:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover[data-screen=F02] #app .topbar > strong { color:var(--ink) }
+:root[data-skin=day]:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover[data-screen=F02] #app .topbar .trail-open svg { color:var(--muted) }
+:root[data-skin=day]:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover[data-screen=F02] #app .topbar .review-preview:not(.trail-open) {
+  background:white; color:var(--ink); box-shadow:none
+}
+
+:root[data-skin=day] #app .saved-group .saved-entry .row .plain {
+  background:white; color:#242427; box-shadow:0 1px 4px #13131b0a
+}
+:root[data-skin=day] #app .saved-group .saved-entry .row .plain .ic { color:inherit }
+:root[data-skin=day] #app .directory-filters {
+  padding-inline-end:22px;
+  -webkit-mask-image:linear-gradient(to left,transparent,#000 21px);
+  mask-image:linear-gradient(to left,transparent,#000 21px)
+}
+:root[data-skin=day] #app .profile-hero .poster-art::after {
+  background:linear-gradient(#08080bc4,transparent 41%,#07070911 48%,#050506af 96%)
+}
+

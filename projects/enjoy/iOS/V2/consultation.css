@@ -1,0 +1,412 @@
+/* The same light carries through the welcome, listening and response. */
+#assistant {
+  --amber:#ebd1a6; --ghost:#c0b8ae; --lit:#fff8ed;
+  --voice-glass:linear-gradient(128deg,#fff2da19,#ffefde08 64%,#ffefdb11),#171614ce;
+  --voice-shadow:inset 0 1px .5px #fff3,inset 0 0 0 1px #ffeed311;
+}
+#assistant::after {
+  background-image:linear-gradient(128deg,#f6dcac,#ba7f3930 26%,#deaf7160 43%,#fec985 62%,#b3874745 80%,#ffebbe);
+}
+#assistant[data-phase=review]::after { opacity:.28 }
+#assistant:is(.attending,.planning:not(.in-chat)) {
+  --assistant-floor:#0b0a09;
+  background:var(--assistant-floor)
+}
+#assistant .ai-input,#assistant .ai-examples button:not(:first-child) {
+  background:var(--voice-glass); border-color:transparent; box-shadow:var(--voice-shadow)
+}
+#assistant .ai-input .ai-photo { background:#ffffff12; color:var(--lit) }
+#assistant .ai-input .ai-send { color:#1a1410; background:linear-gradient(148deg,#fff9eb,#e8c18d) }
+#assistant .voice-seat::before {
+  background:radial-gradient(closest-side,#db9c4b2e,transparent);
+  transform:scale(1.12)
+}
+#assistant .ai-stage>.voice-read {
+  position:absolute; right:65px; top:var(--top); min-height:44px; width:44px;
+  color:#e9d6b9; background:var(--voice-glass); box-shadow:var(--voice-shadow); z-index:3; border-radius:50%
+}
+#assistant .voice-read .ic { width:20px; height:20px; stroke-width:1.7 }
+#assistant .voice-read[aria-pressed=true] .ic { display:none }
+#assistant .voice-read[aria-pressed=true]::before {
+  content:""; display:block; height:11px; width:11px; background:var(--amber); border-radius:2px
+}
+#assistant:has(.voice-read:not([hidden])) .ai-stage::before { font-size:1rem; letter-spacing:.14em }
+#assistant .session-label { display:none }
+#assistant.attending { --assistant-floor:#09090b; --lit:#faf9f7 }
+#assistant.attending::after {
+  padding:1px; background:linear-gradient(125deg,#8dbeff38,transparent 36%,#ffbd951e 75%,transparent)
+}
+#assistant.attending .advisor-art { display:none }
+#assistant.attending .ai-examples,#assistant.attending .plan-now,
+#assistant.attending .ai-context:not([aria-expanded=true]) { display:none }
+#assistant.attending .voice-seat .ai-mic { border-radius:50%; background:none }
+#assistant.attending .session-label {
+  position:absolute; display:flex; align-items:center; justify-content:center; gap:11px;
+  top:var(--top); left:50%; translate:-50%; min-height:44px; width:max-content; max-width:calc(100% - 141px);
+  pointer-events:none; color:#f6e6ce
+}
+#assistant .session-label span { font:500 1.12rem/1.22 var(--serif); letter-spacing:.17em }
+#assistant.sample-voice .session-label span { font:500 .86rem/1.23 -apple-system,sans-serif; letter-spacing:.05em }
+#assistant .session-label time,#assistant .voice-turn time {
+  color:#e0c39b; font-variant-numeric:tabular-nums; font-size:.83rem; font-weight:460
+}
+#assistant.sample-voice:has(.voice-quiet:not([hidden])) .session-label { left:50%; max-width:calc(100% - 219px) }
+#assistant .session-label time::before {
+  content:""; display:inline-block; vertical-align:.18em; width:5px; height:5px; border-radius:50%; margin-right:7px;
+  box-shadow:0 0 9px #ffd37b89; background:#ffcd8f
+}
+#assistant.attending .ai-stage { gap:9px }
+#assistant.attending:not(.has-wait) .plan-voice { margin-bottom:62px }
+#assistant.attending .voice-seat::before { display:none }
+#assistant.sample-voice .ai-input:has(.ai-transcript-edit:not([hidden])) #dn-question { color:transparent; caret-color:transparent }
+#assistant .voice-quiet {
+  position:absolute; top:var(--top); right:65px; z-index:3; gap:6px;
+  min-height:44px; color:#f6dec0; background:var(--voice-glass); box-shadow:var(--voice-shadow);
+  font-size:.83rem; padding-inline:11px; border-radius:23px
+}
+#assistant .voice-quiet .ic { width:17px; height:17px; stroke-width:1.8 }
+#assistant .voice-quiet[aria-pressed=true] { color:#2a1b0c; background:#f8ead2 }
+#assistant .voice-quiet[aria-pressed=true]::after { content:""; position:absolute; left:9px; width:22px; height:1.5px; rotate:-45deg; background:currentColor }
+#assistant:has(.voice-quiet:not([hidden])) .session-label { left:calc(50% - 22px); gap:5px }
+#assistant:has(.voice-quiet:not([hidden])) .session-label span { display:none }
+#assistant.sample-voice:has(.voice-quiet:not([hidden])) .session-label span { display:inline; font-size:.8rem; white-space:nowrap }
+#assistant.sample-voice .voice-quiet { width:44px; padding:0; border-radius:50% }
+#assistant.sample-voice .voice-quiet .ic { width:20px; height:20px }
+#assistant.sample-voice .voice-quiet::after { left:11px }
+#assistant.sample-voice .voice-quiet span { display:none }
+@media(max-width:350px) {
+  #assistant.sample-voice:has(.voice-quiet:not([hidden])) .session-label { left:43% }
+  #assistant.sample-voice:has(.voice-quiet:not([hidden])) .session-label span { font-size:.74rem }
+}
+#assistant.attending .plan-voice {
+  container-type:size; display:grid; grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto minmax(4.6rem,auto) minmax(2.5rem,auto) minmax(0,.22fr);
+  align-items:center; justify-items:center; padding:0 2px; margin:0; gap:7px
+}
+#assistant.attending .plan-voice .voice-seat {
+  grid-row:1; width:min(77vw,62cqh,306px); height:auto; max-height:100%; aspect-ratio:1;
+  align-self:center; justify-self:center; margin:0
+}
+#assistant.attending .plan-voice .voice-title {
+  grid-row:2; font-size:.94rem; font-weight:480; line-height:1.33; letter-spacing:.055em; margin:0
+}
+#assistant.attending .ai-stage .plan-voice .voice-title { color:#ccc8ca }
+#assistant.attending .plan-voice .voice-title::after { content:none }
+#assistant.attending .plan-voice p {
+  grid-row:3; display:block; align-self:center; min-height:0; font-size:clamp(1.09rem,5.6vw,1.39rem);
+  font-weight:465; line-height:1.59; letter-spacing:.007em; max-height:4.77em; max-width:100%;
+  text-align:center; color:var(--lit); padding:0 8px; overflow:auto; text-wrap:balance; scrollbar-width:none;
+  cursor:default
+}
+#assistant.attending[data-phase=review] .plan-voice p { cursor:text }
+#assistant.attending .spoken-brief {
+  grid-row:4; align-self:start; display:flex; flex-wrap:wrap; gap:5px 0;
+  min-height:1.7rem; align-items:center; justify-content:center; width:100%; color:#dfc598;
+  font-size:.86rem; font-variant-numeric:tabular-nums
+}
+#assistant .spoken-brief span+span::before { content:"·"; display:inline-block; margin-inline:8px; color:#be9462 }
+#assistant .ai-input:focus-within,#assistant.listening .ai-input {
+  border-color:#f7d49b80; box-shadow:var(--voice-shadow),0 3px 22px #0003
+}
+#assistant.attending .ai-input { flex:none }
+#assistant.attending:not(.cancel-hold) .ai-input {
+  background:linear-gradient(112deg,#96bfff0b,#ffdeb30b),#19191d;
+  border-color:transparent; box-shadow:inset 0 0 0 1px #ffffff28
+}
+#assistant.holding.attending:not(.cancel-hold) .ai-hold { color:#f2eff0 }
+#assistant.attending .ai-input #dn-question { font-size:1rem }
+#assistant.attending:not(.compact-voice) .ai-input:has(.ai-transcript-edit:not([hidden])) #dn-question { color:transparent }
+#assistant .voice-wait { gap:13px; min-height:49px }
+#assistant.attending .voice-wait:not([hidden]) { min-height:49px; margin-bottom:4px }
+#assistant .voice-wait [role=status] { color:var(--ghost); font-size:.87rem }
+#assistant .voice-wait i { display:none }
+#assistant .voice-wait button {
+  font-weight:510; border:0; color:#ebd1ad; background:var(--voice-glass); box-shadow:var(--voice-shadow)
+}
+#assistant .voice-wait span { margin-left:0 }
+#assistant .voice-wait button .ic { width:16px }
+#assistant .voice-toggle::before { border-left-color:var(--amber) }
+#assistant .ai-hold span { font-weight:530; font-size:.98rem }
+#assistant .ai-input .ai-mic .voice-light { width:50px; height:50px; inset:-3px }
+#assistant .ai-input .ai-mic { overflow:visible }
+#assistant .ai-hint { font-size:.83rem; color:var(--ghost) }
+#assistant .voice-turn {
+  flex:none; display:flex; flex-direction:column; text-align:left; gap:4px; color:var(--lit);
+  padding:8px 4px; border-top:1px solid #e6bf7c3b; font-size:1rem; line-height:1.44
+}
+#assistant .voice-turn>div { display:flex; align-items:center; gap:8px }
+#assistant .voice-turn>div b { color:var(--amber); font-size:.83rem; font-weight:530 }
+#assistant .voice-turn i { display:block; border-radius:50%; width:6px; height:6px; background:#e9c286 }
+#assistant .voice-turn time { margin-left:auto }
+#assistant .voice-turn>span { overflow:auto; max-height:2.92em; scrollbar-width:none; overflow-wrap:anywhere }
+#assistant .voice-turn>span:empty { display:none }
+#assistant .ai-pending { display:none }
+#assistant .ai-stage:has(.voice-turn:not([hidden])) .ai-log { opacity:.76 }
+#assistant .ai-stage .ai-log { transition:opacity .2s var(--ease) }
+#assistant .ai-table-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#assistant .ai-stage .advice-picture[data-speaking] {
+  box-shadow:0 0 0 1px #e3c69588,0 6px 22px #ffa44817
+}
+#assistant .ai-stage .advice-view :is(.estimate-total,.advice-reason,.advice-alert,.advice-brief)[data-speaking] {
+  color:#ffe2ac; text-shadow:0 0 14px #e4a54a40
+}
+#assistant .advice-view .advice-brief[data-speaking] { box-shadow:var(--burnish),0 0 0 1px #ffe09a85 }
+#assistant .advice-view .estimate-total[data-speaking] strong { color:#ffd590 }
+#assistant .advice-view .estimate-total[data-speaking] { position:relative }
+#assistant .advice-view .estimate-total[data-speaking]::after {
+  content:""; height:1px; background:linear-gradient(90deg,#ffedc44a,#f1c281);
+  position:absolute; inset:auto 0 0 0; transform-origin:left
+}
+.proposal-diff {
+  display:flex; justify-content:space-between; align-items:center; font-size:.82rem; color:#e9cfaa;
+  gap:10px; padding:3px 0 6px; font-variant-numeric:tabular-nums
+}
+.proposal-diff span+span { color:#c1b7ab; font-weight:420 }
+
+
+#assistant.consulting:has(.voice-quiet:not([hidden])) .ai-stage::before { left:43%; font-size:.93rem }
+#assistant:has(.voice-read:not([hidden])) .ai-stage::before { font-size:1rem }
+#assistant.attending .ai-input .ai-send,#assistant .voice-read,.voice-quiet { touch-action:manipulation }
+#assistant .voice-seat .ai-mic:focus-visible { border-radius:50% }
+#assistant.attending .voice-title { text-wrap:balance }
+#assistant.attending:not(.sample-voice) .voice-seat .ai-mic { -webkit-tap-highlight-color:transparent }
+#assistant.attending .plan-voice p:not(:empty) { display:block }
+#assistant:has(.voice-turn:not([hidden])) .ai-context { display:none }
+#assistant .ai-input .ai-transcript-edit { font-size:.93rem }
+#assistant .advice-picture[data-speaking]::after { box-shadow:var(--burnish),inset 0 0 30px #f1b35d20 }
+@media (max-width:376px),(max-height:704px) {
+  #assistant .voice-quiet { padding:8px; font-size:.78rem }
+  #assistant .voice-quiet .ic { width:16px }
+  #assistant .voice-quiet[aria-pressed=true]::after { left:6px }
+  #assistant .ai-stage:has(.voice-quiet:not([hidden]),.voice-read:not([hidden]))::before { display:none }
+  #assistant .ai-input .ai-transcript-edit { font-size:.8rem }
+  #assistant.attending .plan-voice { gap:4px; grid-template-rows:minmax(0,1fr) auto auto auto minmax(0,.2fr) }
+  #assistant.attending .plan-voice p { font-size:1.01rem; line-height:1.48; height:4.46em; padding-inline:2px }
+  #assistant.attending .spoken-brief { height:2.8rem; gap:3px 0; font-size:.79rem }
+  #assistant .spoken-brief span+span::before { margin-inline:5px }
+  #assistant.attending .plan-voice .voice-seat {
+    width:min(72vw,52cqh,252px); max-height:100%; margin:0
+  }
+  #assistant .voice-turn { gap:1px; padding:5px 3px 2px; font-size:.93rem }
+  #assistant .voice-wait button { min-height:44px; padding-inline:14px }
+  #assistant .voice-wait [role=status] { font-size:.79rem }
+  #assistant .voice-turn>span { max-height:2.9em }
+  #assistant .ai-input .ai-hold { font-size:.89rem }
+  #assistant.attending:not(.has-wait) .plan-voice { margin-bottom:57px }
+  #assistant.attending .voice-wait:not([hidden]) { min-height:44px }
+}
+:root[data-device=duoOpen] #assistant .ai-stage :is(.voice-read,.voice-quiet) { right:calc(4% + 51px) }
+@media(max-height:735px) and (min-width:552px) and (orientation:landscape) {
+  :root[data-device] #assistant.attending .ai-stage { padding-top:calc(var(--top) + 47px); padding-bottom:max(8px,calc(var(--bottom) - 7px)) }
+  #assistant.attending { --top:max(8px,env(safe-area-inset-top)) }
+  #assistant.attending .plan-voice {
+    display:grid; align-content:center; gap:6px 9px; grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);
+    grid-template-rows:1fr auto auto 1fr; padding:0
+  }
+  :root[data-device] #assistant.attending .plan-voice .voice-seat { grid-column:1; grid-row:1/5; width:min(84cqh,39cqw,287px) }
+  #assistant.attending .plan-voice .voice-title { grid-column:2; grid-row:1; align-self:end; margin-top:0 }
+  #assistant.attending .plan-voice p { grid-column:2; grid-row:2; height:auto; min-height:0; max-height:4.6em }
+  #assistant.attending .plan-voice .spoken-brief { grid-column:2; grid-row:3; min-height:0; height:auto }
+  #assistant.attending .plan-venue { display:none }
+  #assistant .voice-turn { flex-direction:row; align-items:center; gap:10px }
+  #assistant .voice-turn>div { flex:none; white-space:nowrap }
+  #assistant .voice-turn>span { max-height:1.5em }
+  #assistant .voice-turn time { display:none }
+}
+@media(prefers-reduced-motion:no-preference){
+  #assistant.attending .spoken-brief span { animation:hear-word .28s var(--ease) backwards }
+  #assistant .voice-turn:not([hidden]) { animation:hear-word .19s var(--ease) backwards }
+  #assistant .proposal-diff { animation:hear-word .24s var(--ease) backwards }
+  #assistant .estimate-total[data-speaking]::after { animation:spoken-rule .64s var(--ease) both }
+  #assistant .advice-view :is(.advice-reason,.advice-picture,.advice-brief,.estimate-total strong,.advice-alert) {
+    transition:color .28s,box-shadow .32s,text-shadow .2s,scale .1s
+  }
+  #assistant .voice-read,#assistant .voice-quiet { animation:hear-word .18s var(--ease) backwards }
+  @keyframes spoken-rule { from { transform:scaleX(.08); opacity:0 } to { transform:scaleX(1); opacity:.86 } }
+  @keyframes hear-word { from { opacity:0; translate:0 4px } to { opacity:1; translate:none } }
+}
+@media(prefers-reduced-motion:reduce){
+  #assistant .ai-stage .ai-log { transition:none }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  #assistant.attending .advisor-art { display:none }
+  #assistant { --voice-glass:#25221f }
+  #assistant .ai-stage:has(.voice-turn:not([hidden])) .ai-log { opacity:1 }
+}
+
+/* A mirrored playback status remains in the live region. Giving it a
+   separate row would move the quote and fade out the primary action. */
+#assistant.consulting .ai-hint[data-in-composer] {
+  position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden
+}
+#assistant .advice-view .advice-brief { position:relative }
+#assistant.attending .plan-voice p { line-break:strict }
+#assistant .voice-wait [role=status] { min-width:0; line-height:1.23; text-align:center }
+#assistant .advice-view .advice-brief .glass-flash { background-image:linear-gradient(111deg,transparent 28%,#ffe9bc2b,#fff3,transparent 67%) }
+#assistant.consulting .ai-input:has(.ai-hold:not([hidden])) .ai-hold { font-size:.93rem }
+#assistant.attending .ai-stage:not(:has(.ai-hint:not([hidden]))) .voice-wait { margin-bottom:4px }
+#assistant .voice-wait button { white-space:nowrap }
+#assistant:not(.in-chat,.planning,.typing,.reading,.composing):is([data-phase=idle],[data-phase=paused]) .voice-seat button.ai-mic {
+  background:radial-gradient(circle at 45% 20%,#ffdf9f2e,#1f1613a8 75%);
+  border:1px solid #f3daa280; box-shadow:inset 0 1px #ffefce66,0 0 0 4px #3c2d2238,inset 0 -2px 9px #18090099;
+  color:#fff4df
+}
+#assistant:not(.in-chat,.planning,.typing,.reading,.composing):is([data-phase=idle],[data-phase=paused]) .voice-seat button.ai-mic::after {
+  content:""; position:absolute; inset:-5px; border:1px solid #ecc99847; border-radius:50%; pointer-events:none;
+}
+:root[data-device=duoOpen] #assistant.attending .ai-stage { justify-content:flex-end; gap:9px }
+:root[data-device=duoOpen] #assistant.attending .ai-input { width:min(100%,600px); margin-inline:auto }
+#assistant.attending .voice-seat .ai-mic:active { box-shadow:none; background:none }
+@media(max-height:700px){
+  #assistant .proposal-diff { padding:2px 0; font-size:.78rem }
+}
+@media(prefers-reduced-motion:no-preference){
+  #assistant:not(.in-chat,.planning,.typing,.reading,.composing):is([data-phase=idle],[data-phase=paused]) .voice-seat button.ai-mic::after {
+    animation:wake-voice .58s var(--ease) backwards
+  }
+  @keyframes wake-voice { from { scale:.8; opacity:.21 } to { scale:1; opacity:1 } }
+}
+
+/* The same square contains every listening and review phase. */
+@media(orientation:portrait){
+  :root[data-device] #assistant.attending .plan-voice .voice-seat {
+    width:auto; min-width:0; height:min(100%,87vw,65cqh,354px); aspect-ratio:1; max-height:none;
+    top:min(3.7cqh,20px)
+  }
+}
+@media(orientation:portrait) and (max-height:704px){
+  :root[data-device] #assistant.attending .plan-voice .voice-seat { height:min(100%,72vw,52cqh,252px) }
+  #assistant.attending .plan-voice { grid-template-rows:minmax(0,1fr) auto auto auto }
+  #assistant.attending .plan-voice p { height:4.18em; line-height:1.38 }
+  #assistant.attending .plan-voice .voice-title { font-size:.92rem }
+  #assistant.attending .spoken-brief { min-height:0; height:2.27rem; gap:2px 0; font-size:.76rem }
+}
+@media(max-width:368px){
+  #assistant .ai-hold span { white-space:normal; line-height:1.12; max-height:2.28em; text-wrap:balance; font-size:.89rem }
+  #assistant .ai-input { gap:4px }
+}
+
+
+/* Leave room for the price difference on shorter portrait screens. Do not
+   compress text or controls. The existing log still scrolls at large type. */
+@media (max-width:510px) and (min-height:710px) and (max-height:875px) {
+  #assistant.consulting .advice-view:has(.proposal-diff)>.advice-picture {
+    height:clamp(126px,calc(100svh - 685px),21svh)
+  }
+}
+
+/* A single square surface keeps the light round across all postures. */
+#assistant .advisor-art:not(:has(img)) { overflow:hidden; background:var(--assistant-floor) }
+#assistant .advisor-art .voice-light {
+  position:absolute; inset:0; margin:auto; width:min(94%,48dvh,397px); height:auto;
+  aspect-ratio:1; pointer-events:none
+}
+#assistant .advisor-art:has(img) .voice-light { display:none }
+#assistant:not(.planning) .ai-examples {
+  grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:max-content;
+  overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity;
+  --rail-pad:18px;
+  scrollbar-width:none; gap:8px; margin:0 calc(-1 * var(--rail-pad)); padding:2px var(--rail-pad); scroll-padding-inline:var(--rail-pad);
+  mask-image:linear-gradient(90deg,transparent,#000 var(--rail-pad),#000 calc(100% - var(--rail-pad)),transparent);
+  justify-content:safe center
+}
+#assistant .ai-examples::-webkit-scrollbar { display:none }
+#assistant:not(.planning) .ai-examples button {
+  scroll-snap-align:start; min-height:44px; padding:0 14px; gap:6px; border-radius:24px;
+  font-size:.81rem; line-height:1.3; font-weight:450; color:#ede7df;
+  background:linear-gradient(145deg,#ffffff0e,#ffffff04),#141414; box-shadow:inset 0 0 0 1px #fff1db1c
+}
+#assistant:not(.planning) .ai-examples button>span { white-space:nowrap }
+#assistant:not(.planning) .ai-examples button .ic { width:16px; height:16px; stroke-width:1.65; color:#e8c692 }
+#assistant:not(.planning) .ai-examples button:first-child { color:#f5dbb6; background:#2a221a; box-shadow:inset 0 0 0 1px #e8c6924a }
+#assistant:not(.planning,.in-chat,.reading,.typing,.composing):is([data-phase=idle],[data-phase=paused]) .voice-title {
+  font:500 clamp(1.24rem,6.35vw,1.85rem)/1.4 "Songti SC","STSong",var(--serif);
+  letter-spacing:.055em; color:#fff3df; margin:15px 0 0
+}
+#assistant:not(.planning,.in-chat,.reading,.typing,.composing):is([data-phase=idle],[data-phase=paused]) .plan-voice p {
+  color:#bbb4ac; font-size:.86rem; letter-spacing:.015em
+}
+@media(prefers-reduced-motion:no-preference) {
+  #assistant .ai-examples button { transition:transform .26s var(--ease),filter .26s }
+  #assistant .ai-examples button:active { transform:scale(.955); filter:brightness(1.4); transition-duration:.09s }
+  #assistant[data-phase=idle]:not(.attending,.reading) .advisor-art:not(:has(img)) { animation:field-arrive .8s var(--ease) backwards }
+  @keyframes field-arrive { from { opacity:0; transform:translateY(10px) scale(.91) } }
+}
+#assistant:not(.planning) .ai-examples button:last-child { scroll-snap-align:end }
+@media (min-height:720px) and (max-width:600px) {
+  #assistant:not(.planning,.in-chat,.attending,.reading,.composing,.typing):is([data-phase=idle],[data-phase=paused]) .advisor-art {
+    height:66%
+  }
+}
+
+@media(max-width:365px),(max-height:650px) {
+  #assistant:not(.planning) .ai-examples { --rail-pad:12px }
+}
+@media(max-height:650px) {
+  #assistant:not(.planning,.attending,.reading) .advisor-art canvas { width:min(100%,40dvh) }
+  #assistant:not(.planning,.attending,.reading,.in-chat,.typing,.composing):is([data-phase=idle],[data-phase=paused]) .advisor-art { height:53% }
+  #assistant:not(.planning,.in-chat,.attending,.reading,.typing,.composing) .voice-title { margin-top:6px }
+}
+
+/* The large light is decorative. Use the control in the composer to interrupt. */
+#assistant .ai-input:has(.ai-hold) .ai-mic { order:0 }
+#assistant .ai-input .ai-mic>.ic { display:block; width:26px; height:26px; color:#f4e4c9 }
+#assistant .ai-input .ai-mic:has(.voice-light:not([hidden]))>.ic { display:none }
+#assistant .ai-input .ai-mic:has(.voice-light) { background:none; box-shadow:none }
+#assistant .ai-input .ai-mic:active { background:#fff1 }
+#assistant:not(.holding,.listening) .ai-input .ai-hold {
+  justify-content:flex-start; padding-inline:4px; color:#bdb8bb; text-align:left
+}
+#assistant:not(.holding,.listening) .ai-input .ai-hold span { font-size:max(16px,1rem); font-weight:400 }
+#assistant .ai-input:has(.ai-hold) #dn-question:placeholder-shown { touch-action:none; -webkit-touch-callout:none }
+#assistant.holding .ai-transcript-edit { display:none }
+#assistant.planning .ai-input .ai-hold { margin-left:0 }
+@media (min-height:660px) and (orientation:portrait) {
+  #assistant:not(.planning,.in-chat,.typing,.composing,.reading):is([data-phase=idle],[data-phase=paused]) .plan-voice {
+    padding-bottom:clamp(36px,9dvh,96px)
+  }
+}
+
+/* The spoken transcript keeps its original grid cell. Only the idle example
+   and the explicit change control form a row. */
+#assistant .idea-row{display:contents}
+#assistant .idea-row:has(.idea-next:not([hidden])){
+  display:flex;align-items:center;gap:5px;max-width:100%;padding:5px 0;flex:none
+}
+#assistant .idea-row:has(.idea-next:not([hidden])) p[role=button]{
+  border-radius:28px;background:#ffffff0b;box-shadow:inset 0 0 0 1px #fce6cd26;
+  color:#f3e7d8;font:500 .9rem/1.35 -apple-system,sans-serif;letter-spacing:0;
+  gap:10px;padding:8px 17px;min-width:0;min-height:44px;overflow-wrap:anywhere
+}
+#assistant .idea-row .idea-next:not([hidden]){
+  width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center;
+  color:#e9d4b2;background:#ffffff0c;box-shadow:inset 0 0 0 1px #f5dcc230;flex:none
+}
+#assistant .idea-next .ic{width:19px;height:19px}
+#assistant .advisor-art .idea-plate{
+  position:absolute;inset:0;margin:auto;display:block;aspect-ratio:1;width:min(65%,32dvh,278px);height:auto;
+  border-radius:50%;overflow:hidden;
+  box-shadow:0 4px 52px #a36b3524,0 0 0 1px #ffe7b84a,0 0 0 5px #14110e,0 0 0 6px #e2bb782c
+}
+#assistant .advisor-art .idea-plate img{display:block;object-fit:cover}
+#assistant .idea-plate small{
+  position:absolute;bottom:7%;left:50%;transform:translateX(-50%);font-size:.68rem;line-height:1.4;
+  background:#13100bc2;color:#fff5e5;padding:3px 7px;border-radius:8px;white-space:nowrap
+}
+#assistant:not(.attending) .plan-voice:has(.idea-next:not([hidden])){touch-action:pan-y pinch-zoom}
+#assistant:not(.planning,.attending,.typing,.in-chat,.reading,.composing):has(.idea-plate) .voice-title{
+  font-family:var(--serif);letter-spacing:-.02em;font-size:clamp(1.35rem,8.2vw,2.18rem)
+}
+@media(prefers-reduced-motion:no-preference){
+  #assistant .idea-row :is(p[role=button],.idea-next){transition:transform .18s,background .18s}
+  #assistant .idea-row :is(p[role=button],.idea-next):active{transform:scale(.96);background:#fff2}
+}
+
+#assistant .advice-value {display:inline-block;vertical-align:baseline;border-radius:6px}
+#assistant .date-change {margin:-3px 0 11px;font-size:.86rem;font-weight:560;color:var(--gold-ink);font-variant-numeric:tabular-nums}
+
+@media(max-width:540px) {
+  #assistant.consulting .advice-view:has(.date-change)>.advice-picture {
+    height:clamp(100px,calc(100svh - 710px),19svh)
+  }
+}

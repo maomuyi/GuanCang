@@ -58,56 +58,13 @@ const scanFlow = (() => {
     </svg>`
   }
   const wait = ms => new Promise(resolve=>setTimeout(resolve,ms))
-  function loader(q) {
-    return `<section class="scan-progress">
-      <div class="scan-scene">${drawing('bowl')}</div>
-      <h2 role="status">${t('正在读菜单','Reading your menu')}</h2>
-      <div class="scan-meter"><progress aria-label="${t('识别进度','Reading progress')}" value="0" max="100"></progress><strong>0%</strong></div>
-      <small>${t('第 ','Page ')}${q.step+1} / ${q.shots.length}</small>
-      ${btn(t('取消识别','Cancel scan'),'mn.cancelScan()','m-outline')}</section>`
-  }
-  async function present(q, ready, active) {
-    const start = performance.now()
-    const duration = reduced.matches ? 0 : q.shots.some(x=>x.lines) ? 1550 : 320
-    let lastKind = 'bowl'
-    const kinds = Object.keys(drawings)
-    while (active()) {
-      const page = document.querySelector('.scan-progress')
-      if (!page) return
-      const elapsed = performance.now()-start
-      const done = ready() && elapsed >= duration
-      const fraction = elapsed / Math.max(1,duration)
-      const pct = done ? 100 : Math.min(94, Math.floor(4 + Math.min(1,fraction)*76 + 14*(1-Math.exp(-elapsed/5000))))
-      const count = q.shots.reduce((sum,x)=>sum+x.rows.length,0)
-      const kind = kinds[Math.floor(elapsed/3500)%kinds.length]
-      if (lastKind !== kind) {
-        page.querySelector('.scan-scene').innerHTML = drawing(kind)
-        lastKind = kind
-      }
-      const review = q.shots.some(shot=>shot.rows.some(row=>row.uncertain && !row.verified))
-      const status = done ? review ? t('请核对菜单','Check the menu') :
-        count ? t('可以开始选菜了','Ready to choose') : t('未读到菜品','No dishes found') :
-        !count || fraction < .35 ? t('正在读菜单','Reading your menu') :
-        fraction < .7 ? t('正在匹配双语菜名','Matching dish names') : t('正在整理菜品','Organizing dishes')
-      const heading = page.querySelector('h2')
-      if (heading.textContent !== status) {
-        heading.textContent = status
-        motion.reveal(heading)
-      }
-      page.querySelector('progress').value = pct
-      page.querySelector('strong').textContent = pct + '%'
-      page.querySelector('small').textContent = t('第 ','Page ') + (q.step+1) + ' / ' + q.shots.length +
-        (count ? t(' 页 · 已识别 '+count+' 道菜',' · '+count+' dishes found') : t(' 页',''))
-      if (done) return wait(reduced.matches ? 0 : 200)
-      await wait(70)
-    }
-  }
+  const {loader,present}=scanLight
 
   // Reserve each thumbnail before loading so later images never move the add controls.
   const loaded = new Set()
   const failed = new Set()
   function thumbnail(d) {
-    const src = d.img
+    const src = menuPhoto(d)?.src
     const id = d.id
     if (!src) return '<span class="scan-art blank-art">'+icon('camera')+'<small>'+t('暂无菜图','No dish photo')+'</small></span>'
     const visible = loaded.has(id+src)
@@ -124,19 +81,20 @@ const scanFlow = (() => {
       observer.unobserve(node)
       const id = node.dataset.photo
       const d = dish(id)
-      if (!d?.img || node.dataset.started) continue
+      if (!menuPhoto(d) || node.dataset.started) continue
       node.dataset.started = '1'
-      const src = d.img
+      const src = menuPhoto(d)?.src
       const delay = reduced.matches ? 0 : Math.min(650, 100 + 115*index++)
       const image = new Image()
       image.src = src
       image.alt = ''
-      const valid = () => node.isConnected && node.dataset.photo === id && dish(id)?.img === src
+      const valid = () => node.isConnected && node.dataset.photo === id && menuPhoto(dish(id))?.src === src
       Promise.all([image.decode(),wait(delay)]).then(()=>{
         if (!valid()) return
         loaded.add(id+src)
         node.replaceChildren(image)
         node.removeAttribute('data-photo')
+        scanLight.arrive(node)
       }).catch(()=>{
         if (!valid()) return
         failed.add(id+src)
@@ -169,12 +127,12 @@ const scanFlow = (() => {
     for (const node of document.querySelectorAll('[data-photo]')) observer.observe(node)
   }
   function retryButton(d) {
-    return failed.has(d.id+d.img)
+    return failed.has(d.id+menuPhoto(d)?.src)
       ? btn(icon('camera')+t('重试配图','Retry photo'), 'scanFlow.retry('+JSON.stringify(d.id)+')', 'scan-retry')
       : ''
   }
   function retry(id) {
-    failed.delete(id+dish(id)?.img)
+    failed.delete(id+menuPhoto(dish(id))?.src)
     render()
   }
   // Only describe recognised dishes. These are style references, not a recipe from the venue.

@@ -1,4 +1,6 @@
 // Local simulator adapter. Run with Node 22.13+ on macOS, never ship credentials in the app.
+import {generateWelcome} from './welcome.mjs'
+import {dishCache} from './dish-cache.mjs'
 import {createServer} from 'node:http'
 import {createHash,randomBytes} from 'node:crypto'
 import {readFileSync,writeFileSync,existsSync,statSync,mkdirSync,mkdtempSync,rmSync} from 'node:fs'
@@ -25,7 +27,8 @@ const prompts=await import(rules)
 const session=randomBytes(32).toString('hex')
 const cache=dir+'/generated'
 mkdirSync(cache,{recursive:true})
-const remaining={agent:12,journal:8,menu:6,photo:6}
+const getDishImage=dishCache(cache)
+const remaining={welcome:12,agent:12,journal:8,menu:6,photo:6}
 const log=(event)=>console.log(JSON.stringify({at:new Date().toISOString(),...event}))
 async function post(kind,route,body,ms){
   if(remaining[kind]<=0)throw Error('SessionLimit')
@@ -55,6 +58,7 @@ replace choose with lowestAverage only for an explicit cheapest choice, or neare
 Use compose for a meal proposal, menu to open a menu, schedule to draft a meal plan.
 For the last visited restaurant followed by one of those goals, return ["lastVisit","compose"] or substitute menu or schedule.
 Use the final intent (order, menu, plan) for these chains. No steps for translations, named venues, negated tasks or unsupported requests.
+topic: classify only a dining venue enquiry as dress (attire), room (private dining), wine (corkage), book, cancel, diet, bill (cost), menus, place (address), compare, or unknown. Do not answer the question.
 intent: find (restaurant recommendation), menu (specific restaurant menu), order (suggest a set of dishes), scan (menu photo), translate (ask the waiter), history (past meals), record (log a meal), plan (schedule), profile (taste test), or unknown.
 scene: date, solo, group, or empty. Only use explicit occasions. Two people or a quiet setting does not imply a date. guests: explicitly stated total diners or 0. budget: explicitly stated SGD amount or 0. perPerson: boolean.
 keyword: exact substring for cuisine/dish requested in search, including compound tasks, empty if none. quiet, economy, restricted (allergy or dietary restriction): booleans.
@@ -66,6 +70,7 @@ translation: only for translate intent, assume dine-in service unless takeaway i
   return {
     steps:Array.isArray(result.steps) && result.steps.length<=3 && result.steps.every(step=>
       ['search','choose','lowestAverage','nearest','lastVisit','compose','menu','schedule'].includes(step)) ? result.steps : [],
+    topic:['dress','room','wine','book','cancel','diet','bill','menus','place','compare'].includes(result.topic)?result.topic:'unknown',
     facts:['record','plan'].includes(result.intent) && result.facts ? journalFacts(result.facts) : undefined,
     intent:String(result.intent), scene:String(result.scene), guests:Number(result.guests)||0,
     budget:Number(result.budget)||0, perPerson:result.perPerson===true,
@@ -117,9 +122,12 @@ async function image(d){
   ]
   const cue=cues.find(([regex])=>regex.test(identity))?.[1] || ''
   subject.image_prompt_hint = [cue,d.image_prompt_hint].join(' ').trim()
-  const file=cache+'/'+digest(JSON.stringify([kind,subject,seed]))+'.jpg'
-  const load=()=>({src:'data:image/jpeg;base64,'+readFileSync(file).toString('base64'),kind})
-  if(existsSync(file)){log({cached:true,kind});return load()}
+  const legacy=cache+'/'+digest(JSON.stringify([kind,subject,seed]))+'.jpg'
+  const result=await getDishImage(d,legacy,()=>generate(subject,seed,kind))
+  if(result.cached)log({cached:true,kind})
+  return {src:'data:image/jpeg;base64,'+result.bytes.toString('base64'),kind,model:result.model}
+}
+async function generate(subject,seed,kind){
   const models=['z-image-turbo','wan2.7-image']
   if(['drink','soup','seafood','meal'].includes(kind))models.reverse()
   for(const model of models){
@@ -144,28 +152,30 @@ async function image(d){
     try{
       writeFileSync(tmp+'/source',Buffer.from(await r.arrayBuffer()))
       execFileSync('/usr/bin/sips',['-s','format','jpeg','-s','formatOptions','85','-Z','900',tmp+'/source','--out',tmp+'/dish.jpg'],{stdio:'pipe'})
-      writeFileSync(file,readFileSync(tmp+'/dish.jpg'))
+      return {bytes:readFileSync(tmp+'/dish.jpg'),model}
     }finally{rmSync(tmp,{recursive:true,force:true})}
-    return {...load(),model}
   }
   throw Error('MissingImage')
 }
-let busy=false
+const busy=new Set()
 const server=createServer(async(req,res)=>{
   const reply=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value))}
   if(req.method!=='POST'||req.headers.authorization!=='Bearer '+session||req.headers.origin)return reply(403,{})
-  if(busy)return reply(429,{error:'Busy'})
-  busy=true
+  let lane
   try{
     let body=''
     for await(const chunk of req.setEncoding('utf8')){body+=chunk;if(body.length>8100000)throw Error('InvalidInput')}
     const m=JSON.parse(body)
-    const result=m.action==='agent'?await agent(m.text):m.action==='translate'?await agent(m.text,true):m.action==='journal'?await journal(m.text):m.action==='menu'?await menu(m.photo):m.action==='photo'?await image(m.dish):null
+    const channel=m.action==='welcome'?'welcome':'main'
+    if(busy.has(channel))return reply(429,{error:'Busy'})
+    lane=channel
+    busy.add(lane)
+    const result=m.action==='welcome'?await generateWelcome(post,m.context):m.action==='agent'?await agent(m.text):m.action==='translate'?await agent(m.text,true):m.action==='journal'?await journal(m.text):m.action==='menu'?await menu(m.photo):m.action==='photo'?await image(m.dish):null
     reply(result?200:400,result)
   }catch(e){
     const error=/^[A-Za-z]+$/.test(e.message)?e.message:e.name
     log({error});reply(502,{error})
-  }finally{busy=false}
+  }finally{if(lane)busy.delete(lane)}
 })
 server.listen(8436,'127.0.0.1',()=>{
   writeFileSync(dir+'/session',session,{mode:0o600})

@@ -72,6 +72,8 @@ const { webkit } = require('playwright'),
       Storage.prototype.setItem = () => {
         throw Error('full')
       }
+      // Deliberately change data. Navigation alone no longer writes the library.
+      s.favStores.push('write-retry-check')
       root('H01')
       go('D01', { store: 'bay' })
     })

@@ -15,7 +15,7 @@ const { webkit } = require('playwright'),
       errors.push(e.message)
       console.error(e.message)
     })
-    p.on('dialog', (d) => d.accept(d.type() === 'prompt' ? '旅行' : undefined))
+    p.on('dialog', d => d.accept())
     const click = (x) => p.getByText(x, { exact: true }).first().click(),
       button = (x) => p.getByRole('button', { name: x, exact: true }).first().click(),
       body = () => p.locator('main').innerText(),
@@ -27,6 +27,7 @@ const { webkit } = require('playwright'),
     }
     await media.bridge(p)
     await p.goto(pathToFileURL(path.join(process.argv[2], 'V2/index.html')).href)
+    await require('./sample-catalog.cjs')(p, 'H03')
     await click('营业中')
     assert.equal(await p.locator('.map-unavailable').count(), 1)
     assert(await p.evaluate(() => s.filter.open))
@@ -38,13 +39,15 @@ const { webkit } = require('playwright'),
     assert.equal(await p.locator('.venue').count(), 1)
     await shot('10-search')
     await button('回首页')
-    await click('南岸小馆')
+    await p.evaluate(() => go('D01', {store:'bay'}))
     await button('查看原始菜单')
     assert.doesNotMatch(await body(), /历史菜单|示例/)
     await button('返回')
     assert.equal(await p.evaluate(() => dish('bay-nasi').price), 12)
     await click('详情')
     await button('加入自建清单')
+    await p.locator('#picker .inline-edit input').fill('旅行')
+    await p.locator('#picker .inline-edit .primary').click()
     assert.deepEqual(await p.evaluate(() => s.lists[0].stores), ['bay'])
     assert.equal(await p.evaluate(() => current().id), 'D01')
     await click('点什么')
@@ -134,8 +137,12 @@ const { webkit } = require('playwright'),
     console.log(
       'PASS required options, weight, unknown price, minimum, inclusive tax, companion constraints and local plans',
     )
-    await route('T06', { table: bay })
+    await route('T01', { table: bay })
+    await click('保存这一桌')
     await click('保存当前搭配')
+    await click('更多')
+    await click('已保存搭配')
+    await p.locator('.table-preview').first().click()
     await p.evaluate(() => {
       dish('bay-nasi').price = 18
       dish('bay-crab').soldOut = true
@@ -159,19 +166,15 @@ const { webkit } = require('playwright'),
     await click('想再点')
     assert.equal(await p.evaluate(() => s.meals[0].items[0].qty), 0.5)
     assert.equal(await p.evaluate(() => journal.affinity(dish('bay-nasi'))), 2)
-    await button('分享这一顿')
-    assert.doesNotMatch(await p.locator('.jpreview').innerText(), /SECRET|Ada|Bob/)
-    await p.evaluate(() => { window.webkit.messageHandlers.enjoyMedia.postMessage = async m => { window.sentShare = m; return false } })
-    await button('分享')
-    assert.doesNotMatch(await p.evaluate(() => window.sentShare.text), /SECRET|Ada|Bob/)
-    assert.equal(await p.evaluate(() => current().id), 'P01')
+    assert.equal(await p.getByRole('button',{name:/分享/}).count(),0)
+    assert.doesNotMatch(await p.evaluate(()=>JSON.stringify(personalRecords({meals:true}))), /SECRET|Ada|Bob/)
     await route('M03')
     await p
       .getByText(/点此忽略/)
       .first()
       .click()
     assert.equal(await p.evaluate(() => journal.affinity(dish('bay-nasi'))), 0)
-    console.log('PASS versioned reuse, personal portions, preference correction, redaction, share cancellation')
+    console.log('PASS versioned reuse, personal portions, preference correction, private export')
     await route('D03', { store: 'bay', dish: 'bay-rice' })
     assert.doesNotMatch(await body(), /示意图|示例/)
     assert(
@@ -181,29 +184,20 @@ const { webkit } = require('playwright'),
         .evaluate((i) => i.naturalWidth > 0),
     )
     await shot('13-illustration')
-    await route('P01', { kind: 'dish', id: 'bay-rice' })
+    assert.equal(await p.getByRole('button',{name:/分享/}).count(),0)
     const imageStats = await p.evaluate(async () => {
-      const images = sampleDishes.map(menuPhoto).filter(Boolean)
+      const images = dishes().map(menuPhoto).filter(Boolean)
       await Promise.all(
-        images.map(({ src }) => {
+        [...new Set([...images.map(x=>x.src),...[...dishArt.files.values()].map(x=>x.src)])].map(src => {
           const i = new Image()
           i.src = src
           return i.decode()
         }),
       )
-      return [sampleDishes.length, images.length, images.filter((x) => x.kind === 'ai').length]
+      return [dishes().length, images.length, images.filter((x) => x.kind === 'ai').length]
     })
     console.log('Menu rows / pictured / AI', imageStats)
-    for (const [kind, id] of [
-      ['store', 'bay'],
-      ['stars', ''],
-      ['table', bay],
-      ['list', await p.evaluate(() => s.lists[0].id)],
-    ]) {
-      await route('P01', { kind, id })
-      assert.equal(await p.locator('.jpreview').count(), 1)
-      assert.equal(await p.locator('.jpreview').count(), 1)
-    }
+    assert.equal(await p.evaluate(()=>typeof pages.P01),'undefined')
     assert(await p.evaluate(() => !pages.M02 && !pages.M05 && !pages.S04))
     const shared = await p.evaluate(() => {
       const a = newTable('bay')

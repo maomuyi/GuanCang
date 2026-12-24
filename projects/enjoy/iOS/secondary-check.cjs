@@ -13,7 +13,7 @@ const {webkit}=require('playwright'),assert=require('node:assert/strict')
  const shot=async (k,ms=350)=>{await p.waitForTimeout(ms);if(out)await p.screenshot({path:out+'/'+k+'.png'});console.log(k);if(record&&ms===350)await p.waitForTimeout(1300)}
  await p.goto(require('node:url').pathToFileURL(process.argv[2]+'/V2/index.html').href)
  if(record)await p.waitForTimeout(900)
- await tap('南岸小馆')
+ await p.evaluate(() => go('D01', {store:'bay'}))
  await shot('menu')
  await tap('椰浆鸡饭')
  await shot('detail')

@@ -211,6 +211,11 @@
 .m-view .m-dish .m-title { display: block; width: 100%; text-align: left }
 .m-dish .m-title b { display: block; font-size: 1.06rem; line-height: 1.3 }
 .m-dish .m-title small { display:block; margin-top:2px }
+.m-dish .m-title .menu-match[hidden] { display:none }
+.thumb-ai {
+  position:absolute; bottom:5px; left:5px; padding:1px 5px; border-radius:5px;
+  font-size:11px; font-weight:650; line-height:1.4; color:#fff; background:#000b;
+}
 .m-view .m-dish > .m-row { align-self:end; gap: 4px 8px; min-width: 0 }
 .m-dish > .m-row strong { font-variant-numeric: tabular-nums; font-size: 1rem }
 .m-view .m-dish .scan-qty { min-width: 0; flex-wrap: nowrap }
@@ -224,6 +229,19 @@
   .m-dish { gap:6px 12px }
   .m-dish-photo { grid-row:auto }
   .m-view .m-dish > .m-row { grid-column:1 / -1 }
+}
+/* One price notice in the restaurant heading covers a fully unpriced menu. */
+.m-view .price-on-request {
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center; gap:4px 12px; padding-block:12px;
+}
+.m-view .price-on-request:has(.m-dish-photo) { grid-template-columns:68px minmax(0,1fr) auto }
+.price-on-request .m-dish-photo { grid-row:auto }
+.m-view .price-on-request .scan-qty { grid-column:-2; min-width:44px }
+.m-view .menu-nav:has(.m-side > button:only-child):not(:has(.menu-period)) { display:none }
+@container (max-width: 21rem) {
+  .m-view .price-on-request:has(.m-dish-photo) { grid-template-columns:58px minmax(0,1fr) }
+  .m-view .price-on-request:has(.m-dish-photo) .m-dish-photo { grid-row:1 / 3 }
 }
 .m-view .m-add {
   font-size: 1.45rem;
@@ -476,9 +494,7 @@ html:has(#picker[open] > .menu-viewer) { overflow:hidden }
   padding: 8px;
 }
 #m-review-issues {
-  margin: 10px 0 16px;
-  border-bottom: 1px solid var(--m-rule);
-  padding-bottom: 10px;
+  margin: 12px 0 0;
 }
 #m-review-issues button {
   display: block;
@@ -840,9 +856,9 @@ html:has(#picker[open] > .menu-viewer) { overflow:hidden }
 }
 
 /* Place context stays compact. The first decision is which dish to order. */
-.venue-heading { display:flex; gap:14px; justify-content:space-between; align-items:center; padding:6px 0 16px }
+.venue-heading { display:flex; gap:14px; justify-content:space-between; align-items:center; padding:0 0 10px }
 .venue-heading > div { min-width:0 }
-.venue-heading h2 { font-size:1.62rem; line-height:1.18; letter-spacing:-.035em; margin:0 }
+.m-view .venue-heading h2 { font-size:1.62rem; line-height:1.18; letter-spacing:-.035em; margin:0 }
 .venue-heading .m-pic { width:68px; height:68px; border-radius:15px; flex:none }
 .venue-heading .m-pic em { inset:auto 0 0; max-width:100%; border-radius:0; padding:2px 0; font-size:11px; text-align:center }
 .venue-heading .m-note { margin:6px 0 0; font-variant-numeric:tabular-nums }
@@ -859,6 +875,26 @@ html:has(#picker[open] > .menu-viewer) { overflow:hidden }
 .m-view .place-tools button { font-size:.88rem; color:var(--ink) }
 .dish-nutrition { color:var(--muted); margin-block:10px }
 .dish-nutrition summary { color:var(--ink); padding:12px 0; font-weight:600; min-height:44px }
+
+/* Keep the price and the add button on their own line. */
+#app .m-view .dish-meta { display:flex; flex-wrap:wrap; gap:3px 10px; align-items:center; margin-top:3px }
+#app .m-view .dish-meta .serving-note { font-size:.81rem; margin:0 }
+body .dish-kcal {
+  display:inline-flex; align-items:center; gap:3px; max-width:100%;
+  font-size:.8rem; line-height:1.4; font-weight:500; color:var(--muted);
+  font-variant-numeric:tabular-nums; vertical-align:middle
+}
+body .dish-kcal .ic { width:1.08em; height:1.08em; flex:none; color:#e6b783; stroke-width:1.85 }
+:root[data-skin=day] body .dish-kcal .ic { color:#9b591a }
+#app .m-view .portion-option .m-title .dish-kcal { flex-basis:100%; margin-top:-3px }
+#app .calorie-info { margin:2px 0 8px; border:0; padding:0 }
+#app .calorie-info summary { list-style:none; display:flex; align-items:center; gap:7px; min-height:44px; cursor:pointer }
+#app .calorie-info summary::-webkit-details-marker { display:none }
+#app .calorie-info .dish-kcal { font-size:.93rem; font-weight:550; color:var(--ink); gap:6px }
+#app .calorie-info summary>.ic { width:14px; height:14px; color:var(--muted); transform:rotate(90deg) }
+#app .calorie-info[open] summary>.ic { transform:rotate(-90deg) }
+#app .calorie-info p { margin:0 0 10px; font-size:.86rem; color:var(--muted); line-height:1.55 }
+#app .order-line .dish-kcal, #app .meal-dish .dish-kcal, #app .salon-menu-item .dish-kcal, .cart-sheet .dish-kcal { display:flex; margin-top:3px }
 @container (max-width:320px) {
   .m-view .venue-heading + .m-tabs button { font-size:.82rem; padding-inline:8px }
 }
@@ -1174,20 +1210,29 @@ html:has(#picker[open] > .cart-sheet) { overflow:hidden }
 .dish-macros div { padding:10px; border-radius:12px; background:var(--paper) }
 .dish-macros b { display:block; color:var(--ink); margin-top:5px }
 
+.menu-picks {
+  display:flex; background:var(--m-paper); border-radius:14px;
+}
 .m-view :is(.m-idea,.m-recall) {
-  display:flex; width:100%; gap:10px; align-items:center; text-align:start;
+  display:flex; width:100%; gap:5px; align-items:center; text-align:start;
   color:var(--m-muted); font-size:.88rem; overflow-wrap:anywhere;
 }
 .m-view :is(.m-idea,.m-recall) > span { flex:1; min-width:0 }
-.m-view :is(.m-idea,.m-recall) .ic { width:18px; flex:none }
-.m-view .m-idea {
-  margin:12px 0 4px; padding:12px; border-radius:16px;
-  background:var(--m-paper); color:var(--m-ink);
+.m-view :is(.m-idea,.m-recall) .ic { width:16px; flex:none }
+.m-recall > span { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px }
+.menu-picks .m-idea { flex:1; padding:9px 10px 9px 12px; color:var(--m-ink) }
+.menu-picks .m-recall {
+  width:45%; margin-block:9px; padding-inline:12px 8px;
+  border-inline-start:1px solid var(--m-rule); border-radius:0;
 }
-.m-idea > span { display:grid; gap:3px }
-.m-idea b,.m-idea .ic:first-child { color:var(--ink) }
-.m-idea small { color:var(--m-muted); font-size:.82rem }
-.m-idea > span > span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.menu-picks .m-recall b { color:var(--ink) }
+.menu-picks button > span { display:grid; grid-template-columns:minmax(0,1fr); gap:1px }
+.menu-picks button > span > span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+@container (max-width:19rem) {
+  .menu-picks { display:block }
+  .menu-picks .m-recall { width:100%; margin:0; padding-block:6px; border:0; border-top:1px solid var(--m-rule) }
+  .menu-picks .m-recall > span { display:flex; column-gap:8px }
+}
 
 .m-view .read-check { padding:10px 12px; margin:6px 0; border-left:3px solid var(--action); background:var(--soft); font-size:.92rem }
 .read-check small { display:block; margin-bottom:4px; overflow-wrap:anywhere }
@@ -1209,3 +1254,12 @@ html:has(#picker[open] > .cart-sheet) { overflow:hidden }
 .menu-energy legend { padding:0; font-weight:600 }
 .menu-energy > div { display:grid; gap:8px 12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); align-items:end }
 .menu-energy input { min-width:0; width:100% }
+
+/* Above the inert options sheet during dismissal, below any new modal. */
+body>.dish-flight {
+  position:fixed;inset:0;width:100%;height:100%;z-index:1001;
+  pointer-events:none;user-select:none;-webkit-user-select:none
+}
+@media (prefers-reduced-motion:reduce) {
+  body>.dish-flight { display:none }
+}

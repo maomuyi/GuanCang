@@ -427,14 +427,14 @@
       carbs,
       fat,
     ] = food[key]
-    const illustration = ['rice', 'tea', 'greens', 'soup'].includes(key)
+    const art = dishArt.lookup({en})
     return {
       id: store + '-' + key,
       store,
       name,
       en,
-      img: illustration ? 'images/' + key + '.jpg' : image(img),
-      imageKind: illustration ? 'ai' : 'reference',
+      img: art?.src || image(img),
+      imageKind: art?.kind || 'reference',
       price: price ?? base,
       category,
       categoryEn,
@@ -463,24 +463,29 @@
       keys.map((k) => fixture(id, k, id === 'branch' ? food[k][3] + 2 : undefined)),
     ),
   ]
-  window.menuItem = (d) => ({
-    dish: d.id,
-    name: d.name,
-    en: d.en,
-    price: d.price,
-    qty: 1,
-    spec: '',
-    img: menuPhoto(d)?.src || '',
-    source: menuPhoto(d)?.label || '',
-    photoKind: menuPhoto(d)?.kind || '',
-    nutritionBasis: d.spec || (d.kind==='weight' ? '' : d.serving?.[2]) || '',
-    locked: true,
-    kcal: d.kcal,
-    ...(d.kcalRange ? {kcalRange:[...d.kcalRange]} : {}),
-    protein: d.protein,
-    carbs: d.carbs,
-    fat: d.fat,
-  })
+  window.menuItem = (d) => {
+    const image=menuPhoto(d)
+    const illustration=image?.kind==='ai' && image.src.startsWith('data:') ? dishArt.identity(d) : ''
+    return {
+      dish: d.id,
+      name: d.name,
+      en: d.en,
+      price: d.price,
+      qty: 1,
+      spec: d.spec || '',
+      ...(illustration ? {illustration,img:''} : {img:image?.src || ''}),
+      source: image?.label || '',
+      photoKind: image?.kind || '',
+      nutritionBasis: d.spec || (d.kind==='weight' ? '' : d.serving?.[2]) || '',
+      locked: true,
+      kcal: d.kcal,
+      ...(d.kcalRange ? {kcalRange:[...d.kcalRange]} : {}),
+      ...dishEnergy.snapshot(d),
+      protein: d.protein,
+      carbs: d.carbs,
+      fat: d.fat,
+    }
+  }
   const E = (x) => esc(String(x ?? '')),
     tr = (a, b) => t(a, b)
   const B = (label, action, css = '', extra = '') =>
@@ -580,6 +585,7 @@
       'https://creativecommons.org/licenses/by-sa/4.0',
     ],
   }
+  for (const [id,,credit] of foodPhotos) credits['ref-'+id+'.jpg']=credit
   function publicPhotos(d) {
     if (!d) return []
     const kinds = ['merchant', 'authorized', 'reference', 'ai']
@@ -589,8 +595,10 @@
       tr('菜式示意','Illustration'),
       tr('AI 生成', 'AI-generated'),
     ]
+    const shared = !d.img && artLibrary.lookup(d)
     const candidates = [
       ...(d.photos || []),
+      ...(shared ? [shared] : []),
       ...(d.img ? [{ src: d.img, kind: d.imageKind || 'reference', authorized: d.authorized }] : []),
       ...(d.moreImages || []).map((src) => ({ src, kind: 'reference' })),
     ]
@@ -606,16 +614,25 @@
       .map((x) => ({ ...x, label: labels[kinds.indexOf(x.kind)] }))
   }
   window.menuPhoto = (d) => publicPhotos(d)[0] || null
+  // Saved meals carry a reference, so adding the same dish never copies a
+  // base64 illustration into each basket, backup and journal entry.
+  window.itemImage = i => i?.img || (i?.illustration && artLibrary.lookup(i)?.src) || ''
   window.itemPhotoLabel = i => {
-    if (!i.img) return ''
+    if (!itemImage(i)) return ''
     if (i.photoKind==='ai') return tr('AI 生成','AI-generated')
     if (i.photoKind==='authorized') return tr('授权实拍','Guest photo')
     if (i.photoKind==='merchant') return tr('商家图片','Merchant')
     return tr('菜式示意','Illustration')
   }
+  // Small catalogue photos carry a short AI mark. Keep their full origin
+  // in the accessible name and on the photo itself in the detail view.
+  window.guideThumbnail = (src,kind,origin,alt='',css='') =>
+    '<img loading="lazy" decoding="async" class="'+css+'" alt="'+E([alt,origin].filter(Boolean).join(' · '))+'" src="'+E(src)+'">'+
+    (kind==='ai' ? '<span class="thumb-ai" aria-hidden="true">AI</span>' : '')
+  window.showMenuOriginal = d => !store(d?.store)?.guide || (s.lang!=='en' && (d.ambiguousName || !!seating.kind(d)))
   // Menu illustrations are never copied to the journal's personal photo fields.
-  window.menuThumbnail = item => item?.img
-    ? '<figure class="table-thumb">'+pic(item.img)+'<small>'+E(itemPhotoLabel(item))+'</small></figure>' : ''
+  window.menuThumbnail = item => itemImage(item)
+    ? '<figure class="table-thumb">'+pic(itemImage(item))+'<small>'+E(itemPhotoLabel(item))+'</small></figure>' : ''
   const photoButton = (src, title, css='', imgClass='') => src ? B(
     pic(src,imgClass), 'mn.previewImage(this,true)', 'picture-open '+css,
     'aria-haspopup="dialog" aria-label="'+E(tr('查看大图 · ','View photo · ')+title)+'"') : ''
@@ -631,12 +648,13 @@
     set:'M5 8h30v19H5zM20 8v19M20 17h15M9 16h7q0 5-3.5 5T9 16ZM10 13h5M24 13h7M24 22h7',
     buffet:'M4 23h32M7 20a13 11 0 0 1 26 0ZM18 6h4M20 6v3M10 27h20',
   }
-  const art = (d) => {
+  const art = (d,compact=false) => {
     const image = menuPhoto(d)
     return (
       '<span class="m-pic">' +
       (image
-        ? '<img alt="' + text(d) + '" src="' + E(image.src) + '">' +
+        ? compact ? guideThumbnail(image.src,image.kind,image.label,name(d)) :
+          '<img loading="lazy" decoding="async" alt="' + text(d) + '" src="' + E(image.src) + '">' +
           '<em>'+E(image.label)+'</em>'
         : '<span class="m-nophoto">' + (categoryArt[d.kind]
           ? '<svg aria-hidden="true" viewBox="0 0 40 34"><path d="'+categoryArt[d.kind]+'"/></svg>' + tr('暂无菜图','No dish photo')
@@ -644,7 +662,7 @@
       '</span>'
     )
   }
-  function gallery(d, visits) {
+  function gallery(d, visits, cover=false) {
     const images = [
       ...publicPhotos(d).map(x=>x.kind==='reference'?{...x,label:tr('菜式参考','Reference image')}:x),
       ...visits
@@ -654,7 +672,7 @@
           label: tr('我的照片 · 仅自己', 'My photo · Private') + ' · ' + meal.date,
         })),
     ]
-    if (!images.length) return ''
+    if (!images.length) return {content:'',credits:''}
     const attrs = images.flatMap((x) => {
       const credit = credits[x.src.split('/').pop()]
       if (!credit) return []
@@ -673,8 +691,8 @@
           '</small>',
       ]
     })
-    return (
-      '<div class="m-strip m-gallery">' +
+    return {
+      content:'<div class="m-strip m-gallery"'+(cover?' data-cover':'')+'>' +
       images
         .map(
           (x, i) =>
@@ -684,8 +702,8 @@
             '</figure>',
         )
         .join('') +
-      '</div>' +
-      (attrs.length
+      '</div>',
+      credits:attrs.length
         ? '<details class="m-credit"><summary>' +
           tr('图片来源与许可', 'Image credits and licences') +
           '</summary>' +
@@ -697,10 +715,10 @@
             ),
           ) +
           '</details>'
-        : '')
-    )
+        : ''
+    }
   }
-  const menu = (v) => dishes().filter((d) => d.store === v.id)
+  const menu = v => menuFor(v.id)
   const active = (v) => {
     // Never fall through to another meal when the intended table closes.
     if (p().chooseTable) return
@@ -765,7 +783,7 @@
   window.dishSignal = dishSignal
   const listButton = (kind, id) =>
     B(
-      tr('加入自建清单', 'Add to custom list'),
+      icon('list')+tr('加入自建清单', 'Add to custom list'),
       'saveToList(' + JSON.stringify(kind) + ',' + JSON.stringify(id) + ')',
       'm-link',
     )
@@ -782,7 +800,6 @@
         (kind === 'store' ? s.favStores : s.favDishes).includes(id) +
         '"',
     )
-  const share = (kind, id) => ib('share', tr('分享', 'Share'), jump('P01', { kind, id }), 'icon-action')
   const missing = () =>
     wrap(
       'ENJOY',
@@ -797,6 +814,7 @@
       delete p().forTable
     }
     if (k === 'period') delete p().categoryTarget
+    if (k==='index' || k==='cn')scanLight.resetPage(p())
     p()[k] = v
     render()
   }
@@ -827,7 +845,13 @@
   function addSelection(d, item, done) {
     if (p().chooseTable || ((p().targetTable || menuTableId(d.store)) && !active(store(d.store))))
       return m.switchTable(d.store, done && (() => addSelection(d, item, done)))
-    if (!p().targetTable) return addItem(d.store, item, done)
+    // Keep the options image mounted for the launch measurement. Only a
+    // successful table edit reaches this hook; an opened sheet never counts.
+    const added = saved => {
+      if (saved) dishFlight.added(d)
+      done?.()
+    }
+    if (!p().targetTable) return addItem(d.store, item, added)
     const a = targetFor(store(d.store))
     if (!a)
       return toast(
@@ -841,7 +865,7 @@
       if (window.beforeAdd(a, item) === false) return
       same.qty += Number(item.qty) || 1
       s.active = a.id
-      done?.()
+      added(save())
       render()
       return
     }
@@ -860,9 +884,9 @@
     if (window.beforeAdd?.(a, item) === false) return
     a.items.push(item)
     s.active = a.id
-    save()
-    done?.()
-    render()
+    const stored = save()
+    added(stored)
+    if (!render() || !stored) return
     toast(tr('已加入原桌', 'Added to the existing table'))
   }
   m.openTable = (id, screen) => {
@@ -870,6 +894,21 @@
     if (current().id==='D03' && window.speechSynthesis?.speaking) speechSynthesis.cancel()
     const open = target => {
       if (screen === 'T02' && !s.offline) return openMealAssistant(id, target)
+      // When adding to the same table, reuse it and its original return path.
+      if (screen==='T01' && target) {
+        // A dish, its source and the menu can each sit between a table
+        // and the receipt. Pop only that continuous, same-branch visit.
+        for (let i=historyV2.length-2;i>=0;i--) {
+          const prior=historyV2[i]
+          if (prior.id==='T01' && prior.p.table===target.id && !prior.p.resize) {
+            if (picker.open) picker.close()
+            historyV2.splice(i+2)
+            return back()
+          }
+          if (!['D01','D02','D03'].includes(prior.id) || prior.p.store!==id ||
+              (prior.p.forTable && prior.p.forTable!==target.id)) break
+        }
+      }
       go(screen, {table:(target || newTable(id)).id})
     }
     const linked = targetFor(store(id))
@@ -893,7 +932,7 @@
     if (d.kind) m.openOptions({ store: d.store, dish: id })
     else addSelection(d, menuItem(d))
   }
-  const add = (d) =>
+  const add = (d,label=text(d)) =>
     B(
       d.kind ? tr('选规格','Options') : '<span>+</span>',
       'mn.quick(' + JSON.stringify(d.id) + ')',
@@ -904,8 +943,7 @@
         E(d.id) +
         '" aria-label="' +
         E(tr('加入或选择规格 ', 'Add or customise ')) +
-        text(d) +
-        '"',
+        label + '"'+ (d.spec ? ' aria-description="'+E(sgGuide.portion(d).spec || d.spec)+'"' : ''),
     )
   const dishLink = (d, html, css = 'm-title') =>
     G(html, 'D03', { store: d.store, dish: d.id, targetTable: p().targetTable, chooseTable: p().chooseTable }, css)
@@ -987,6 +1025,7 @@
         : d.kind === 'buffet'
           ? tr('，每位成人', ' per adult')
           : ''
+    if(seating.kind(d))return '<strong>'+E(guides.cost(d))+tr(' / 位',' / guest')+enjoyRates.hint(d.price,currency)+'</strong>'
     const html = menuPrice(d)
     if (!spoken || html.includes('<small')) return '<strong>' + html + '</strong>'
     return '<strong role="text" aria-label="' + E(spoken + unit) + '">' + html + '</strong>'
@@ -1000,7 +1039,7 @@
         k.length>1 && [d.name,d.en,d.ingredients,d.ingredientsEn].join(' ').toLowerCase().includes(k))
       if (matches) signal={reason:tr('符合你的口味','Matches your taste'),label:tr('符合你的口味','Matches your taste')}
     }
-    const signature = d.signature && !signal?.skip && journal.affinity(d) >= 0
+    const signature = d.signature && !store(d.store)?.guide && !signal?.skip && journal.affinity(d) >= 0
     if (!signal && !signature) return ''
     const cls = signal?.reason ? 'taste-tag' : signal?.skip ? 'skip-tag' : 'visit-tag'
     return '<span class="dish-tags">' +
@@ -1008,21 +1047,63 @@
       (signature ? '<span class="signature-tag">' + tr('本店招牌', 'Signature') + '</span>' : '') +
       '</span>'
   }
-  function dishRow(d, a) {
+  // Keep portions as separate actionable menu records. Only their shared
+  // heading and illustration are grouped, without adding a size dialog.
+  function menuSection(rows,context,unpriced) {
+    const families=[]
+    for (const d of rows) {
+      const group=families.at(-1), first=group?.[0]
+      if (first && store(d.store)?.guide && !d.kind && !first.kind &&
+          d.name===first.name && d.en===first.en && d.artKey===first.artKey &&
+          !d.ambiguousName && !first.ambiguousName && d.spec && first.spec &&
+          !group.some(x=>sgGuide.portion(x).spec===sgGuide.portion(d).spec)) group.push(d)
+      else families.push([d])
+    }
+    return families.map(group=>{
+      const d=group[0]
+      if (group.length===1) return dishRow(d,context,unpriced)
+      const original=raw(d)===text(d)?'':'<small class="family-original" hidden>'+raw(d)+'</small>'
+      return '<div class="portion-group" data-motion-key="portions-'+E(d.id)+'">'+
+        '<div class="portion-heading">'+(menuPhoto(d)?art(d,true):'')+
+        '<div><b>'+text(d)+'</b>'+original+'</div></div>'+
+        group.map(item=>dishRow(item,context,unpriced,true)).join('')+'</div>'
+    }).join('')
+  }
+  function dishRow(d, a, unpriced, portion=false) {
+    const guide = store(d.store)?.guide
     const tags = dishTags(d, a)
-    const subtitle = raw(d) === text(d) ? '' : '<small>' + raw(d) + '</small>'
-    return '<article class="m-dish" data-motion-key="dish-' + E(d.id) + '" data-search="' +
-      E([d.name, d.en, d.category, d.categoryEn, d.ingredients, d.ingredientsEn].join(' ').toLowerCase()) +
-      '">' +
-      dishLink(d, art(d), 'm-dish-photo') +
+    const seatingMenu=seating.kind(d)
+    const serving = seatingMenu ? (seatingMenu.whole?tr('全桌同选','Whole table'):guides.descriptor(d)) :
+      guide ? sgGuide.portion(d).spec : servingNote(d)
+    const subtitle = raw(d) === text(d) ? '' : (showMenuOriginal(d) ? '<small>' : '<small hidden class="menu-match">') + raw(d) + '</small>'
+    const calories=dishEnergy.compact(d)
+    const title=portion ? '<span class="portion-name">'+text(d)+'</span><b>'+E(serving)+'</b>'+calories :
+      '<b>'+text(d)+'</b>'+subtitle+
+      (serving||calories?'<span class="dish-meta">'+(serving ? '<small class="serving-note">'+E(serving)+'</small>' : '')+calories+'</span>':'')
+    return '<article class="m-dish'+(unpriced?' price-on-request':'')+(portion?' portion-option':'')+'" data-motion-key="dish-' + E(d.id) + '" data-search="' +
+      E([d.name,d.en,d.category,d.categoryEn,d.spec,d.ingredients,d.ingredientsEn].join(' ').toLowerCase())+
+      '" data-art="'+E(d.artKey || '')+'">' +
+      (!portion && (menuPhoto(d) || !guide) ? dishLink(d, art(d,!!guide), 'm-dish-photo') : '') +
       '<div class="m-dish-copy">' +
-      dishLink(d, '<b>' + text(d) + '</b>' + subtitle +
-        '<small class="serving-note">'+E(servingNote(d))+'</small>' + tags) +
+      dishLink(d,title+tags) +
       warningFor(d, a) + '</div>' +
-      row(priceLine(d), scanQuantity(d)) +
+      (unpriced ? scanQuantity(d) : row(priceLine(d), scanQuantity(d))) +
       '</article>'
   }
-  const coverage = (v) =>
+  // The featured restaurant uses the same dish IDs, dietary checks and
+  // quantity controls as a menu reached from an existing table.
+  m.featureDishes = (v, dishes) => menuSection(dishes,menuContext(v),false)
+  m.featurePick = d => {
+    const a=active(store(d.store))
+    const chosen=a?.items.some(i=>i.dish===d.id)
+    return chosen?ib('check',tr('已选，查看这一桌','Selected, view table'),
+      'mn.openTable('+JSON.stringify(d.store)+',"T01")','salon-selected'):add(d,E(guides.label(d)))
+  }
+  m.featureDock = v => {
+    const a=active(v)
+    return a || activeTables().some(x=>x.store===v.id) ? menuDock(v,a) : ''
+  }
+  const coverage = (v) => v.highlights ? tr('代表菜','Highlights') :
     ({
       complete: tr('完整菜单', 'Full menu'),
       partial: tr('部分收录', 'Partial menu'),
@@ -1086,8 +1167,10 @@
       return m.switchTable(v.id)
     const matches = a.items.filter((i) => i.dish === id)
     if (matches.length !== 1 || a.shared || a.status === 'dining') return go('T01', { table: a.id })
+    const whole=seating.kind(d)?.whole
+    if(whole&&!confirm(tr('这套菜单全桌同选，移除全桌的这套菜单？','Remove this menu for the whole table?')))return
     if (window.beforeAdd(a, matches[0]) === false) return
-    const remaining = --matches[0].qty
+    const remaining = whole ? 0 : --matches[0].qty
     if (!remaining) {
       a.items.splice(a.items.indexOf(matches[0]), 1)
       const previous = a.undo[0]
@@ -1102,8 +1185,9 @@
       (remaining
         ? tr('，还剩 ' + remaining + ' 份', ', ' + remaining + ' remaining')
         : tr('，已移除', ', removed'))
-    save()
-    if (!m.refreshSelection(id)) render()
+    const stored=save()
+    if (seating.kind(d)||!m.refreshSelection(id)) render()
+    if (stored&&!whole) dishFlight.quantity(d,-1)
   }
   function scanQuantity(d) {
     const v = store(d.store),
@@ -1170,7 +1254,7 @@
       : tr('菜单已修改，已选菜保留原价。','Menu changed. Existing picks kept their prices.')
     const categories = [...new Set(items.map(cat))]
     const named = v.publicId || a.target === 'private'
-    const summaryTitle = named ? text(v) : items.length + tr(' 道菜', ' dishes')
+    const summaryTitle = named ? text(v) : '<span data-figure-mode="count" data-figure-enter>'+items.length+'</span>' + tr(' 道菜', ' dishes')
     const resume = (label, mode, i = 0, cls = 'm-link') =>
       B(label, 'mn.resumeScan(' + [JSON.stringify(v.id), JSON.stringify(mode), i].join(',') + ')', cls)
     const pending = pendingPages.get(v.id)
@@ -1224,29 +1308,32 @@
     else mealIdeas.delete(p())
     const brief = pairing ? idea.preview.map(i=>dishLink(dish(i.dish),
       E(name(i)+(i.qty>1?' × '+i.qty:'')), 'scan-ingredient')).join(' + ') : ''
-    const per = pairing && money(idea.summary.total/idea.count,v.currency)
+    const per = pairing && money(moneyShare(idea.summary.total,idea.count,v.currency),v.currency)
+    const photos=pairing?idea.preview.map(i=>menuPhoto(dish(i.dish))).filter(Boolean).slice(0,3):[]
+    const art=photos.length?'<span class="scan-pair" aria-hidden="true">'+photos.map(x=>pic(x.src,'')).join('')+'</span>':''
     const fx = enjoyRates.get(v.currency, s.currency || 'SGD', picked)
     const currency = '<span>' + E(currencySource(a)) + ' <b>' + E(v.currency) + '</b>' + icon('next') + '</span>' +
-      (v.currency !== (s.currency || 'SGD') ? '<small>' + E(scanRate(v,fx)) +
+      (v.currency !== (s.currency || 'SGD') ? '<small data-figure-mode="odometer">' + E(scanRate(v,fx)) +
         (fx?.cached ? tr(' · 缓存',' · Cached') : fx?.manual ? tr(' · 手填',' · Manual') : '') + '</small>' : '')
     const intro = hasLimits(context) || warnings ? tr('有饮食限制，先和店员核对配料','Check your restrictions with staff first') :
       missing || duplicates.length || ok!==a.shots.length ? tr('先核对菜单，再估算人均','Check the menu before estimating cost') :
       categories.map(c=>c+' '+items.filter(d=>cat(d)===c).length).slice(0,4).join(' · ')
     return (
-      '<section class="scan-summary"><div class="scan-meta"><h1>'+label+'</h1><small>'+
-      [...details,range].join(' · ')+'</small></div>'+
+      '<div class="scan-lead"><section class="scan-summary"><div class="scan-meta"><h1>'+label+'</h1><small>'+
+      details.map(metric=>'<span data-figure-mode="count">'+E(metric)+'</span>').join(' · ')+
+      ' · <span data-figure-mode="blur">'+E(range)+'</span></small></div>'+
       resume(currency, 'edit', 0, 'scan-currency') +
-      (pending ? '<div class="scan-brief scan-pending" role="status"><div>'+icon('spark')+
+      (pending ? '<div class="scan-brief scan-pending" role="status"><div data-figure-mode="slide">'+icon('spark')+
         tr('还有 ' + pending.size + ' 页正在识别', 'Reading ' + pending.size + ' more') +
         '</div><b>'+tr('可以先选菜','Start choosing now')+'</b></div>' : '<div class="scan-brief">'+
         '<div>'+(pairing ?
           B(icon('spark')+tr('预览 '+idea.count+' 人搭配','Preview for '+idea.count)+icon('next'),
             'mn.reviewIdea()','scan-plan')+
-          '<strong>'+tr('人均约 ','≈ ')+E(per)+tr('',' each')+'</strong>' :
+          '<strong data-figure-mode="slide">'+tr('人均约 ','≈ ')+E(per)+tr('',' each')+'</strong>' :
           tr('菜单速览','At a glance'))+'</div>'+
-        '<b>'+(brief || E(intro))+'</b></div>') +
+        '<b>'+art+(brief || E(intro))+'</b></div>') +
       '<div class="scan-actions">' +
-      G(tr('看原文', 'Original'), 'D02', { store: v.id }) +
+      G((a.shots[0]?.photo?pic(a.shots[0].photo,'scan-token'):'')+tr('双语对照', 'Bilingual'), 'D02', { store: v.id,cn:true },'scan-original-link') +
       resume(tr('核对菜单', 'Review menu'), 'edit') +
       resume(tr('继续拍', 'Add pages'), 'add', a.shots.length - 1) +
       '</div></section>' +
@@ -1281,12 +1368,13 @@
           '</div>'
         : '') +
       (warnings ? note(warnings + tr(' 道可能涉及忌口。', ' possible dietary matches.')) : '') +
-      '<p class="m-note scan-allergens">'+tr('图片仅供参考，配料和过敏风险请向店员确认。','Images are illustrative. Check ingredients and allergens with staff.')+'</p>' +
+      '<p class="m-note scan-allergens">'+tr('配料和过敏风险请向店员确认。','Check ingredients and allergens with staff.')+'</p>' +
       (scanTargets(v).length
         ? B(targetFor(v)
             ? tr('加到原桌 · ', 'Adding to ') + E(tableLabel(targetFor(v))) + ' ⌄'
             : tr('选择已有的一桌', 'Use an existing table'), 'mn.selectTarget()', 'm-link')
         : '') +
+      '</div><div class="scan-catalogue">'+
       (categories.length > 1
         ? '<div class="scan-cats">' + filter('', tr('全部', 'All')) +
           categories.map((c) => filter(c, c)).join('') + '</div>'
@@ -1316,7 +1404,9 @@
             .map((d) => {
               const warning = dishConflict(context, d)
               const subtitle = raw(d) !== text(d) ? raw(d) : ''
-              const description = desc(d)
+              const description = v.scan ? '' : desc(d)
+              const portion = !v.scan ? servingNote(d) : d.spec ||
+                (d.serving?.[2] ? tr(d.serving[2],d.serving[3]) : tr('份量未知','Portion unknown'))
               return (
                 '<article class="m-sheet-row">' +
                 (v.scan ? scanImage(d) : menuPhoto(d) ? dishLink(d, art(d), 'm-sheet-image') : '') +
@@ -1329,7 +1419,7 @@
                   'm-sheet-name',
                 ) +
                 dishTags(d, context) +
-                '<small class="serving-note">'+E(servingNote(d))+'</small>' +
+                '<span class="dish-meta"><small class="serving-note">'+E(portion)+'</small>'+dishEnergy.compact(d)+'</span>' +
                 (warning
                   ? '<p class="m-warning">' +
                     tr('可能涉及忌口，请核对', 'Possible dietary conflict. Check with staff.') +
@@ -1374,10 +1464,11 @@
               : tr('只看待询价 · ', 'Prices to check · ') + missing,
             action('unpriced', !p().unpriced),
             'm-outline',
+            'data-figure-mode="slide"',
           )
         : '') +
       (sections || note(tr('此分类没有符合条件的菜品。', 'No matching dishes in this category.'))) +
-      dock
+      (v.scan?'</div>':'')+dock
     )
   }
   function energyIssue(d) {
@@ -1439,23 +1530,30 @@
       })
     })
     return (
-      '<b>' +
-      tr(a.shots.length + ' 页 · ' + count + ' 道菜', a.shots.length + ' pages · ' + count + ' dishes') +
-      '</b>' +
-      (actions.length ? note(tr('未知价格可留空', 'Leave unknown prices blank')) + actions.join('') : '')
+      '<b><span data-figure-mode="slide">' + a.shots.length + tr(' 页',a.shots.length===1?' page':' pages') +
+      '</span> · <span data-figure-mode="slide">' + count + tr(' 道菜',count===1?' dish':' dishes') + '</span></b>' +
+      (actions.length>3 ? actions.slice(0,2).join('')+'<details class="more-issues" '+(p().allIssues?'open':'')+
+        ' ontoggle="if(this.isConnected)current().p.allIssues=this.open"><summary data-figure-mode="slide">'+
+          tr('其他 '+(actions.length-2)+' 项', (actions.length-2)+' more checks')+'</summary>'+
+          actions.slice(2).join('')+'</details>' : actions.join(''))
     )
   }
   m.inspect = (i, j, key) => {
-    p().page = i
-    render(0)
+    const same=current().id==='X04' && (p().page||0)===i && document.getElementById('review-item-'+j)
+    p().page=i
+    if(!same) render(0)
+    if(j!=null)scanLens.select(j)
     const el =
       j == null
-        ? document.querySelector('.m-paper-wrap')
+        ? document.querySelector('.scan-picture,.m-paper-wrap,.m-warning')
         : document.getElementById('scan-' + j + '-' + key)
     const extra = el?.closest('details.review-extra')
     if (extra) extra.open = true
     el?.scrollIntoView({ block: 'center' })
-    if (j != null) el?.focus({ preventScroll: true })
+    if (j != null) {
+      el?.focus({ preventScroll: true })
+      scanLens.keepVisible(el)
+    }
   }
   m.switchTable = (id, afterSelect) => {
     const select = (a, linked = false) => {
@@ -1484,7 +1582,7 @@
     const qty = items.reduce((n, i) => n + Number(i.qty), 0)
     const expanded = mode === 'sheet'
     const cart = '<span class="cart-icon" aria-hidden="true">' + icon('cart') +
-      (qty ? '<span data-value>' + (qty > 99 ? '99+' : qty) + '</span>' : '') + '</span>'
+      (qty ? '<span data-value data-figure-mode="slide">' + (qty > 99 ? '99+' : qty) + '</span>' : '') + '</span>'
     if (!qty) {
       // An existing plan or a table with order history still has details to review.
       const resumable = a && (!diningCart.editable(a) || a.date || a.budget || a.request || a.countSet)
@@ -1503,31 +1601,38 @@
       if (delta < 0) over = tr('超预算 ', 'Over by ') + money(-delta, v.currency, true)
       else if (!summary.uncertain) parts.push(tr('预算余 ', 'Left ') + money(delta, v.currency, true))
     }
-    const label = summary.state === 'unknown' ? '' : summary.state === 'partial' ? summary.label : tr('预计', 'Est.')
+    const label = summary.state === 'unknown' ? '' : summary.state === 'partial' || summary.menuOnly ? summary.label : tr('预计', 'Est.')
     const to = s.currency || 'SGD'
     const fx = summary.state !== 'unknown' && enjoyRates.get(v.currency, to, a)
     const approx = fx && '≈ ' + money(summary.total * fx.rate, to)
-    const details = [approx, mode !== 'detail' && count, ...parts].filter(Boolean).map(E)
+    const details = [approx, !v.guide && mode !== 'detail' && count, ...parts].filter(Boolean)
+      .flatMap(part=>part.split(' · ')).map(part=>'<span data-figure-mode="slide">'+E(part)+'</span>')
     if (over) details.push('<span class="over-budget">' + E(over) + '</span>')
     const action = expanded ? tr('收起购物车', 'Collapse cart') : tr('查看购物车', 'View cart')
-    const accessible = [action, count, label + ' ' + summary.value, approx, ...parts, over].filter(Boolean).join(' · ')
+    const accessible = [action, count, (label ? label+' ' : '') + summary.value, approx, ...parts, over].filter(Boolean).join(' · ')
     const copy = '<span class="cart-copy"><span class="cart-total">' +
-      (label ? '<span class="cart-' + summary.state + '">' + label + '</span>' : '') +
-      '<strong data-value>' + E(summary.value) + '</strong>' + icon('next') +
+      (label ? '<span class="cart-' + (summary.menuOnly?'subtotal':summary.state) + '">' + label + '</span>' : '') +
+      '<strong data-value data-figure-mode="slide" data-figure-key="cart-'+mode+'">' + E(summary.value) + '</strong>' + icon('next') +
       '</span>' + (details.length ? '<small>' + details.join(' · ') + '</small>' : '') + '</span>'
     return B(cart + copy, expanded ? 'picker.close()' : 'mn.openCart(' + JSON.stringify(a.id) + ')',
       (expanded ? 'cart-collapse' : 'table-receipt') + ' cart-summary',
       (expanded ? '' : 'aria-haspopup="dialog" ') + 'aria-label="' + E(accessible) + '"')
   }
 
-  function cartLine(a, item, n, editable) {
+  function cartLine(a, item, n, editable, allUnknown) {
     const to = s.currency || 'SGD'
     const fx = item.price != null && enjoyRates.get(a.currency || store(a.store)?.currency, to, a)
     const approx = fx ? '<small>≈ ' + E(money(item.price * item.qty * fx.rate, to)) + '</small>' : ''
     const other = tr(item.en, item.name)
-    const note = [item.pickedBy, item.spec, item.note].filter(Boolean).join(' · ') || (other !== name(item) ? other : '')
-    const photo = item.img
-      ? '<span class="m-pic"><img alt="" src="' + E(item.img) + '"><em>' + E(itemPhotoLabel(item)) + '</em></span>'
+    const d = dish(item.dish)
+    const {spec,quantity} = sgGuide.portion(d,item.qty,item.spec || '')
+    const choice = store(d?.store)?.guide && sgGuide.chosenName(item)
+    const original = other !== name(item) && showMenuOriginal(d) ? other : ''
+    const note = [item.pickedBy, spec, !choice && item.note, d?.ambiguousName && original].filter(Boolean).join(' · ') || original
+    const photo = itemImage(item)
+      ? '<span class="m-pic">'+ (store(d?.store)?.guide
+        ? guideThumbnail(itemImage(item),item.photoKind,itemPhotoLabel(item))
+        : '<img alt="" src="' + E(itemImage(item)) + '"><em>' + E(itemPhotoLabel(item)) + '</em>')+'</span>'
       : '<span class="cart-no-photo">' + icon('food') + '</span>'
     const step = (delta, label, glyph) =>
       '<button type="button" data-step="' + delta + '" aria-label="' +
@@ -1535,17 +1640,21 @@
       (delta > 0 && dish(item.dish)?.soldOut ? ' disabled' : '') + '>' + icon(glyph) + '</button>'
     const amount = editable
       ? '<span class="cart-quantity">' + step(-1, tr('减少 ', 'Decrease '), 'minus') +
-        '<b data-value>' + E(item.qty) + '</b>' + step(1, tr('增加 ', 'Increase '), 'plus') + '</span>'
-      : '<b>× ' + E(item.qty) + '</b>'
-    const d = dish(item.dish)
-    const description = '<strong>' + text(item) + '</strong>' + (note ? '<small>' + E(note) + '</small>' : '')
-    const canEdit = editable && item.optionsChosen && d?.kind && !d.soldOut && d.store === a.store
+        '<b data-value>' + E(quantity || item.qty) + '</b>' + step(1, tr('增加 ', 'Increase '), 'plus') + '</span>'
+      : '<b>' + E(quantity || '× '+item.qty) + '</b>'
+    const market = item.price==null && d?.kind==='market'
+    const cost = allUnknown && !market ? '' :
+      '<span><strong data-value>' + E(market ? displayPrice(d) : diningCart.cost(a, item)) + '</strong>' + approx + '</span>'
+    const description = '<strong>' + E(choice || name(item)) + '</strong>' + (note ? '<small>' + E(note) + '</small>' : '')+
+      dishEnergy.line(item)
+    const canEdit = editable && d && !d.soldOut && d.store===a.store &&
+      (item.optionsChosen || !d.kind || d.kind==='market')
     return '<li class="cart-line" data-line="' + n + '">' + photo +
       '<div>' + (canEdit ? '<button class="cart-edit" aria-haspopup="dialog" aria-label="'+
-        E(tr('修改规格 · ','Edit options · ')+[name(item),item.spec,item.note].filter(Boolean).join(' · '))+
+        E((d.kind?tr('修改规格 · ','Edit options · '):tr('修改份数和备注 · ','Edit quantity and note · '))+
+          [name(item),item.spec,item.note].filter(Boolean).join(' · '))+
         '"><span>'+description+'</span>'+icon('edit')+'</button>' : description) +
-      '<div class="cart-amount"><span><strong data-value>' + E(diningCart.cost(a, item)) + '</strong>' + approx + '</span>' +
-      amount + '</div></div></li>'
+      '<div class="cart-amount">' + cost + amount + '</div></div></li>'
   }
 
   m.openCart = (tableId) => {
@@ -1555,7 +1664,7 @@
     clearNotice()
     const sheet = document.createElement('div')
     sheet.className = 'cart-sheet'
-    let lines, removed
+    let lines, undoEntry
     const refresh = ids => () => {
       if (m.refreshSelection(ids)) save()
       else render()
@@ -1564,10 +1673,17 @@
       const editable = diningCart.editable(a)
       lines = a.items.slice()
       const header = '<header><h2 tabindex="-1" autofocus>' + tr('已选菜品', 'Your cart') + '</h2>' +
-        (removed ? '<button class="plain cart-undo">' + tr('撤销', 'Undo') + '</button>' : '') +
+        (undoEntry && a.undo?.[0]===undoEntry ? '<button class="plain cart-undo">' + tr('撤销', 'Undo') + '</button>' : '') +
         (editable ? '<button class="plain cart-clear">' + icon('trash') + tr('清空', 'Clear') + '</button>' : '') +
         ib('close', tr('关闭购物车', 'Close cart'), 'picker.close()') + '</header>'
-      motion.sync(sheet, header + '<ul>' + lines.map((i, n) => cartLine(a, i, n, editable)).join('') +
+      const summaryCost=diningSummary(a)
+      const allUnknown = summaryCost.state==='unknown'
+      const taxInfo=summaryCost.menuOnly?
+        '<small class="cart-fees">'+(a.children?tr('成人菜单小计，儿童费用与税费另计','Adult menus only. Child rates and fees extra.'):
+          tr('菜单小计，未含服务费和消费税','Menu subtotal before service and GST'))+'</small>':''
+      const summary='<div class="cart-place"><b>'+E(name(v))+'</b><span data-figure-mode="slide">'+E(partyText(a.count))+
+        ' · '+lines.length+tr(' 道菜',lines.length===1?' dish':' dishes')+'</span></div>'
+      motion.sync(sheet, header + '<div class="cart-intro">'+summary+taxInfo+'</div><ul>' + lines.map((i, n) => cartLine(a, i, n, editable, allUnknown)).join('') +
         '</ul><footer aria-live="polite">' + tableReceipt(v, a, 'sheet') +
         '<button class="cart-review">' + tr('核对菜品', 'Review dishes') + '</button></footer>')
     }
@@ -1583,26 +1699,42 @@
       if (button.matches('.cart-edit')) {
         const index = Number(button.closest('li').dataset.line)
         const line = lines[index]
-        if (!diningCart.editable(a) || !line?.optionsChosen) return
-        return m.openOptions({...line.optionsChosen,store:a.store,table:a.id,dish:line.dish,
-          qty:line.qty,note:line.note,replace:index,editLine:line,cart:true}, () => {
-          removed = null
+        if (!line || !diningCart.editable(a))return
+        const source=dish(line.dish)
+        if (!source || source.kind && source.kind!=='market' && !line.optionsChosen) return
+        // A prepared line can already have a visit-specific price or a
+        // hand-written size. A note edit must not reprice or re-create it.
+        const simple=!source.kind || source.kind==='market'
+        const keepY=sheet.querySelector('ul').scrollTop
+        const initial=JSON.stringify([line.qty,line.spec,line.note,line.price])
+        return m.openOptions({...line.optionsChosen,store:a.store,table:a.id,dish:line.dish,keepLine:simple,
+          ...(source.kind==='market'?{market:line.price==null?'':String(line.price)}:{}),
+          qty:line.qty,note:line.note,replace:index,editLine:line,cart:true,initial}, () => {
+          undoEntry = a.undo?.[0]
           refresh([line.dish])()
           drawCart()
+          const list=sheet.querySelector('ul')
+          list.scrollTop=keepY
+          const cell=list.querySelector('[data-line="'+index+'"]')
+          if(cell) {
+            const box=cell.getBoundingClientRect(), area=list.getBoundingClientRect()
+            if(box.bottom>area.bottom)list.scrollTop+=box.bottom-area.bottom
+            cell.querySelector('.cart-edit')?.focus({preventScroll:true})
+          }
         })
       }
       if (button.matches('.cart-clear')) {
         if (!confirm(tr('清空购物车里的所有菜品？', 'Clear all dishes from your cart?'))) return
         diningCart.clear(a, refresh(lines.map(i => i.dish)))
       } else if (button.matches('.cart-undo')) {
-        diningCart.undo(a, removed, refresh(removed.map(i => i.dish)))
-        removed = null
+        if (a.undo?.[0]!==undoEntry || !Array.isArray(undoEntry)) return
+        diningCart.undo(a, undoEntry, refresh([...new Set([...lines,...undoEntry].map(i=>i.dish))]))
+        undoEntry = null
       } else if (button.dataset.step) {
         const item = lines[button.closest('li').dataset.line]
         diningCart.step(a, item, Number(button.dataset.step), refresh([item.dish]))
-        removed = a.items.length < lines.length ? a.undo[0] : null
-        // While the modal is open the page's undo toast isn't reachable.
-        if (removed && a.items.length) clearNotice()
+        undoEntry = a.undo?.[0]
+        if (a.items.length < lines.length && a.items.length) clearNotice()
       } else return
       if (!a.items.length) return picker.close()
       drawCart()
@@ -1621,16 +1753,18 @@
     const origin = current(), menuY = scrollY
     dialog.replaceChildren(sheet)
     dialog.setAttribute('aria-label', label)
-    dialog.addEventListener('close', () => {
+    journey.onClose(dialog, sheet, () => {
       // Focus restoration after closing can scroll a menu at its bottom edge.
-      if (!dialog.open && current() === origin && scrollY !== menuY) scrollTo(0, menuY)
+      if (!dialog.open && !sheet.dataset.follow && current() === origin && scrollY !== menuY) scrollTo(0, menuY)
       if (dialog.contains(sheet)) dialog.removeAttribute('aria-label')
       setTimeout(() => sheet.remove(), motion.timing.travel)
-    }, { once: true })
+    })
     dialog.showModal()
     // WebKit can scroll the document to focus the sheet during its entrance.
     // Restore before go() records the menu's position for the return trip.
-    dialog.addEventListener('beforetoggle', () => scrollTo(0, menuY), { once: true })
+    dialog.addEventListener('beforetoggle', () => {
+      if(!sheet.dataset.follow && current()===origin)scrollTo(0,menuY)
+    },{once:true})
   }
   function menuDock(v, tableNow) {
     const needsChoice =
@@ -1642,14 +1776,22 @@
         B(tr('选择这一餐', 'Choose a table'), 'mn.switchTable(' + JSON.stringify(v.id) + ')', 'm-main') +
         '</div>'
       )
+    const direct = v.guide && tableNow?.items.length
+    const specific=guides.get(v.id)
+    const planCall = specific ? (tableNow?jump('T01',{table:tableNow.id}):salon.planLink(specific,{intent:p().intent})) :
+      'mn.openTable('+JSON.stringify(v.id)+',"T02")'
     const dock =
       '<div class="m-dock">' +
       tableReceipt(v,tableNow) +
       (!targetFor(v) && activeTables().filter((a) => a.store === v.id).length > 1
         ? B(tr('换桌', 'Switch'), 'mn.switchTable(' + JSON.stringify(v.id) + ')', 'm-link')
         : '') +
-      B((v.scan ? '<span class="scan-orb" aria-hidden="true"></span>' : '')+tr('AI 帮我点', 'Plan with AI'),
-        "mn.openTable('" + v.id + "','T02')", v.scan ? 'm-main scan-assist':'m-main') +
+      (direct ?
+        (specific?'':ib('spark',tr('AI 帮我点','Plan with AI'),planCall,'menu-assist'))+
+        B(tr('这一桌','My table'),'mn.openTable('+JSON.stringify(v.id)+',"T01")','m-main menu-direct') :
+        B(specific?icon('calendar')+(tableNow?tr('这一桌','My table'):tr('安排用餐','Plan a visit')):
+          (v.scan ? '<span class="scan-orb" aria-hidden="true"></span>' : icon('spark'))+tr('AI 帮我点', 'Plan with AI'),
+          planCall, v.scan ? 'm-main scan-assist':'m-main menu-plan')) +
       '</div>'
 
     return dock
@@ -1660,6 +1802,7 @@
     const ids = Array.isArray(id) ? [...new Set(id)] : [id]
     const v = store(p().store), dock = document.querySelector('.m-dock')
     if (!dock || !v || !ids.length || ids.some(key => dish(key)?.store !== v.id)) return false
+    if (salon.isFeature(p()) && ids.some(key=>seating.kind(dish(key)))) return false
     const a = targetFor(v) || active(v)
     if ((v.scan && document.querySelector('.scan-change')) || hasLimits(a) || activeTables().filter((x) => x.store === v.id).length > 1) return false
     // Once the diner makes a selection, the scan proposal becomes a receipt.
@@ -1672,9 +1815,10 @@
       // Keep every + button still while the receipt replaces the two dish links.
       header.style.minHeight=header.offsetHeight+'px'
       plan.innerHTML = icon('rows')+tr('查看这一桌','View table')+icon('next')
-      header.querySelector('strong').textContent = summary.label+' '+summary.value
+      figures.write(header.querySelector('strong'),summary.label+' '+summary.value)
       header.querySelector('b').classList.add('selected-dishes')
-      header.querySelector('b').textContent = a.items.map(i=>name(i)+(i.qty>1?' × '+i.qty:'')).join(' + ')
+      motion.sync(header.querySelector('b'),a.items.map(i=>E(name(i))+
+        (i.qty>1?' × <span data-figure-mode="slide">'+E(i.qty)+'</span>':'')).join(' + '),{track:false})
       mealIdeas.set(p(),()=>go('T01',{table:a.id}))
     }
     const card = document.querySelector('.m-idea')
@@ -1682,10 +1826,11 @@
       // Keep the tap target still. Never apply the old preview to a changed table.
       if (!a) return false
       const summary = diningSummary(a)
+      card.style.minHeight = card.offsetHeight + 'px'
       const [title, dishes, cost] = card.querySelector('span').children
-      title.textContent = partyText(a.count) + tr(' · 查看这一桌',' · View table')
+      figures.write(title,partyText(a.count) + tr(' · 查看这一桌',' · View table'))
       dishes.textContent = a.items.map(name).join(' · ') || tr('还没选菜','No dishes yet')
-      cost.textContent = summary.label + ' ' + summary.value
+      figures.write(cost,summary.label + ' ' + summary.value)
       mealIdeas.set(p(), () => go('T01',{table:a.id}))
     }
     const selector = ids.map(key => '[data-add="' + CSS.escape(key) + '"]').join(',')
@@ -1713,26 +1858,41 @@
   m.reviewIdea = () => mealIdeas.get(p())?.()
   function menuIdea(v, tableNow, filtered) {
     mealIdeas.delete(p())
-    if (v.private || p().targetTable || p().chooseTable || tableNow?.guestView || tableNow?.shared) return ''
-    const visit = findMeal(v)[0]
-    const recall = visit ? G(icon('rows') + '<span>' +
-      E([tr('上次来','Last visit') + ' ' + visit.date,
-        visit.items.filter(i => !i.skip).slice(0,2).map(name).join(' · ')].filter(Boolean).join(' · ')) +
-      '</span>' + icon('next'), 'S03', {meal:visit.id}, 'm-recall') : ''
-    if (s.offline || v.coverage === 'old' || menuTableId(v.id) || activeTables().some(a=>a.store===v.id)) return recall
+    if (guides.get(v.id)||v.private || p().targetTable || p().chooseTable || tableNow?.guestView || tableNow?.shared) return ''
+    const visits = findMeal(v),visit=visits[0]
+    const recall = (suggested = '') => {
+      if (!visit) return ''
+      const previous = visit.items.filter(i => !i.skip).slice(0,2).map(name).join(' · ')
+      return G('<span><b>' + tr('上次来','Last visit') + '</b><small>' + E(visit.date) + '</small>' +
+        (previous && previous !== suggested ? '<span>' + E(previous) + '</span>' : '') +
+        '</span>' + icon('next'), 'S03', {meal:visit.id,sequence:visits.map(m=>m.id)}, 'm-recall')
+    }
+    if (s.offline || v.coverage === 'old' || menuTableId(v.id) || activeTables().some(a=>a.store===v.id)) return recall()
     const draft = tableDraft(v.id)
-    if (hasLimits(draft)) return recall
+    if (hasLimits(draft)) return recall()
+    const offer=tonight.menuOffer(v.id,v.guide && draft.count===2 && !draft.budget &&
+      !draft.request && !draft.occasion && !p().criteria && !p().period)
+    if (offer===null) return recall()
+    if (offer) {
+      mealIdeas.set(p(),offer.view)
+      const plate=offer.plan && plating.day() ? plating.art(offer.plan,false) : ''
+      return '<div class="menu-picks">'+
+        B('<span><b>'+tr('双人搭配','Meal for two')+'</b><span>'+E(offer.name)+'</span><small>'+
+          E(offer.price)+'</small></span>'+plate+icon('next'),'mn.reviewIdea()','m-idea')+recall(offer.name)+'</div>'
+    }
     const idea = chatMeal({venue:v,request:{}},'')
     if (!idea || idea.summary.uncertain || idea.preview.length < draft.count ||
-        !idea.preview.every(i => filtered.some(d=>d.id===i.dish))) return recall
+        !idea.preview.every(i => filtered.some(d=>d.id===i.dish))) return recall()
     mealIdeas.set(p(),idea.show)
     const cost = idea.summary.label + ' ' + idea.summary.value +
       (draft.budget ? tr(' · 剩余 ',' · Left ') + money(draft.budget-idea.summary.total,v.currency) : '')
-    return recall + B(icon('spark') + '<span><b>' + E(partyText(draft.count) + tr(' · 搭配建议',' · Suggested meal')) +
-      '</b><span>' + E(idea.preview.map(name).join(' · ')) + '</span><small>' + E(cost) +
+    const suggested = idea.preview.map(name).join(' · ')
+    const preview = B('<span><b>' + E(partyText(draft.count) + tr(' · 搭配建议',' · Suggested meal')) +
+      '</b><span>' + E(suggested) + '</span><small>' + E(cost) +
       '</small></span>' + icon('next'), 'mn.reviewIdea()', 'm-idea')
+    return '<div class="menu-picks">' + preview + recall(suggested) + '</div>'
   }
-  function browse(v) {
+  function browse(v, unpriced=false) {
     const all = menu(v),
       period = p().period || (all.some((d) => d.period) ? plannedPeriod(active(v)) : '') || 'all'
     const filtered = all.filter((d) => period === 'all' || !d.period || d.period === period)
@@ -1764,8 +1924,9 @@
     const dock = menuDock(v, tableNow)
     if (p().illustrated || v.scan) return dietaryNotice(v) + sheet(v, filtered, dock)
     return (
-      menuIdea(v, tableNow, filtered) +
+      (p().searchOpen ? '' : menuIdea(v, tableNow, filtered)) +
       dietaryNotice(v, checkWithStaff) +
+      (p().searchOpen ? '' :
       copies +
       (v.private && v.original
         ? note(
@@ -1798,9 +1959,9 @@
           B(tr('选择已有的一桌', 'Use an existing table'), 'mn.selectTarget()', 'm-outline m-full')
         : '') +
       '<div class="m-menu-links">' +
-      (v.coverage === 'complete' ? '' : '<b>' + coverage(v) + '</b>') +
+      (v.guide || v.coverage === 'complete' ? '' : '<b>' + coverage(v) + '</b>') +
       (all.length
-        ? G(tr('双语图文', 'Picture guide'), 'D01', {
+        ? G(icon('rows')+tr('双语图文', 'Picture guide'), 'D01', {
             store: v.id,
             illustrated: true,
             period,
@@ -1808,7 +1969,7 @@
           })
         : '') +
       (v.coverage !== 'none' || v.original?.length
-        ? G(tr('查看原始菜单', 'Original menu'), 'D02', { store: v.id })
+        ? G(icon('document')+(v.guide ? tr('菜单来源','Source') : tr('查看原始菜单', 'Original menu')), 'D02', { store: v.id })
         : '') +
       G(
         icon('camera') + ' ' + tr('拍菜单', 'Scan menu'),
@@ -1816,16 +1977,17 @@
         { store: v.publicId || v.id, originalTable: p().targetTable || menuTableId(v.id) || active(v)?.id },
         all.length ? 'm-link' : 'm-main m-full',
       ) +
-      '</div>' +
+      '</div>') +
       (!all.length
         ? ''
-        : '<input type="search" ' + (p().searchOpen ? '' : 'hidden ') + 'aria-label="' +
+        : (p().searchOpen ? '<label class="menu-query">'+icon('search')+'<input type="search" enterkeyhint="search" autocorrect="off" aria-label="' +
           tr('店内搜菜', 'Search menu') +
           '" placeholder="' +
           tr('在这家店搜菜', 'Search this menu') +
           '" value="' +
           E(p().q) +
-          '" oninput="mn.filter(this.value)"><p id="m-empty" hidden>' +
+          '" oninput="mn.filter(this.value,true)" onkeydown="if(event.key===&quot;Enter&quot; &amp;&amp; !event.isComposing)this.blur()"></label>' : '') +
+          '<p id="m-empty" role="status" hidden>' +
           tr('未找到匹配菜品，试试原名。', 'No match. Try the original name.') +
           '</p>' +
           '<div class="m-cols"><div class="menu-nav">' +
@@ -1841,7 +2003,7 @@
               B(E(c), 'mn.jump(' + i + ')', '', 'data-group="' + i + '" aria-current="' + !i + '"'),
             )
             .join('') +
-          '</div></div><div>' +
+          '</div>'+(cats.length>4?ib('rows',tr('跳到分类','Jump to category'),'detailMedia.sections()','section-index'):'')+'</div><div>' +
           cats
             .map(
               (c, i) =>
@@ -1850,10 +2012,7 @@
                 '" class="m-group"><h3>' +
                 E(c) +
                 '</h3>' +
-                filtered
-                  .filter((d) => cat(d) === c)
-                  .map(d => dishRow(d, context))
-                  .join('') +
+                menuSection(filtered.filter(d=>cat(d)===c),context,unpriced) +
                 '</section>',
             )
             .join('') +
@@ -1866,32 +2025,48 @@
     if (params.searchOpen) {
       params.searchOpen = false
       params.q = ''
+      params.categoryTarget=params.preSearchCategory
       return render(params.beforeSearchY || 0)
     }
     params.beforeSearchY = scrollY
     params.searchOpen = true
-    render()
+    params.preSearchCategory=params.categoryTarget
+    delete params.categoryTarget
+    render(0)
     const field = document.querySelector('.m-view input[type="search"]')
     if (!field) return
     field.focus({ preventScroll: true })
-    field.scrollIntoView({ block: 'start' })
   }
-  m.filter = (q) => {
+  m.filter = (q,typing=false) => {
+    if (typing && scrollY) scrollTo(0,0)
     p().q = q
+    const query = q.normalize('NFKC').trim().toLowerCase()
+    const terms=query.split(/\s+/).filter(Boolean)
+    const art=query && dishArt.identity({en:query})
     let visible = 0
     document.querySelectorAll('.m-group').forEach((group, i) => {
       let count = 0
       group.querySelectorAll('[data-search]').forEach((el) => {
-        const match = el.dataset.search.includes(q.trim().toLowerCase())
+        const match = terms.every(term=>el.dataset.search.includes(term)) || (art && art===el.dataset.art)
         el.style.display = match ? '' : 'none'
+        const alias = el.querySelector('.menu-match')
+        if (alias && match) alias.hidden = !query || !alias.textContent.toLowerCase().includes(query) ||
+          el.querySelector('.m-title b').textContent.toLowerCase().includes(query)
         if (match) count++
       })
+      for (const family of group.querySelectorAll('.portion-group')) {
+        family.hidden=![...family.querySelectorAll('.m-dish')].some(el=>el.style.display!=='none')
+        const original=family.querySelector('.family-original')
+        if (original) original.hidden=!query || !terms.every(term=>original.textContent.toLowerCase().includes(term))
+      }
       group.hidden = !count
       document.querySelector('[data-group="' + i + '"]').style.display = count ? '' : 'none'
       visible += count
     })
     const empty = document.querySelector('#m-empty')
     if (empty) empty.hidden = visible > 0
+    const jumpButton=document.querySelector('.menu-nav .section-index')
+    if(jumpButton)jumpButton.hidden=document.querySelectorAll('.m-group:not([hidden])').length<3
     highlight()
   }
   m.jump = (i) => {
@@ -1907,7 +2082,10 @@
     const groups = Array.from(document.querySelectorAll('.m-group:not([hidden])'))
     if (!groups.length) return
     const nav = document.querySelector('.menu-nav')
-    const top = (nav?.getBoundingClientRect().bottom || 60) + 12
+    // At larger text sizes scrollIntoView leaves more room above each group.
+    // Include that landing position in the active category, allowing pixel rounding.
+    const landing = parseFloat(getComputedStyle(groups[0]).scrollMarginTop) || 0
+    const top = Math.max((nav?.getBoundingClientRect().bottom || 60) + 12, landing + 1)
     const bottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 2
     const target = groups.find(el=>el.id===p().categoryTarget)
     const cur = bottom && target && target.getBoundingClientRect().top >= top-16
@@ -1949,7 +2127,7 @@
     },
     { passive: true },
   )
-  // These links are cross-checks only. The local prices and menu entries are independent.
+  // Existing local records keep the link they originally carried.
   const officialMenus = {
     song: 'https://songfa.com.sg/pages/menu',
     din: 'https://www.dintaifung.com.sg/menu/',
@@ -1958,6 +2136,34 @@
   }
   function menuSource(v) {
     if (v.private) return ''
+    if (v.guide) {
+      const g = v.guide
+      const anchor = (index,label) => '<a class="official-menu" rel="noreferrer" href="'+E(menuLinks[index])+'">'+
+        icon('document')+E(label)+icon('next')+'</a>'
+      const scope = v.highlights ? tr('代表菜','Highlights') :
+        g.scope==='branch' ? tr('分店菜单选录','Branch selection') : tr('品牌菜单选录','Brand selection')
+      const label = (index,i) => {
+        const url = new URL(menuLinks[index])
+        const host = url.hostname.replace(/^www\./,'')
+        if (host==='guide.michelin.com') return tr('米其林指南 · 店铺资料','MICHELIN Guide listing')
+        if (host==='jtc.gov.sg') return tr('JTC · 2025 年档口名录','JTC stall directory · 2025')
+        if (host==='capitaland.com') return tr('凯德商场 · 店铺资料','CapitaLand listing')
+        if (host==='foodpanda.sg' || host==='order.jacksplace.com.sg')
+          return tr('外送菜单 · 仅参考菜名','Delivery menu · names only')
+        const type = /\.pdf$/i.test(url.pathname) ? ' · PDF' : ''
+        return (i===0 ? tr('查看菜单来源','View menu source') : tr('菜单 ','Menu ')+(i+1)) + type
+      }
+      const links = g.sources.map((index,i)=>anchor(index,label(index,i)))
+      const age = g.brand==='sweet' ? tr('官网提供的是 2023 年版菜单。','The website lists a 2023 menu. ') :
+        g.brand==='sushitei' ? tr('官网握寿司与军舰菜单图片较早，请到店核价。','These sushi listings use older menu images. Check prices at the restaurant. ') :
+        g.brand==='jacks' ? tr('菜名参考外送菜单，堂食请向门店核对。','Dish names from the delivery menu. Confirm dine-in availability. ') :
+        g.brand==='bop' ? tr('品牌口味参考，各店轮换供应。','Flavours rotate by location. ') : ''
+      return '<section class="menu-source"><b>'+scope+' · '+menu(v).length+tr(' 项',' items')+' · SGD</b>'+
+        note(age+tr('2026-12-16 查阅。供应、标价及税费以店内为准。','Accessed 16 Dec 2026. Check availability, prices and charges at this outlet.'))+
+        links[0]+(links.length>1 ? '<details><summary>'+tr('其他菜单来源','More menu sources')+'</summary>'+links.slice(1).join('')+'</details>' : '')+
+        g.site.filter(i=>!g.sources.includes(i)).map(i=>anchor(i,tr('分店资料 · ','Locations · ')+
+          new URL(menuLinks[i]).hostname.replace(/^www\./,''))).join('')+'</section>'
+    }
     const url = officialMenus[v.id]
     const date = v.coverage==='old' ? '2025-06-01' : '2026-12-01'
     return '<section class="menu-source">' +
@@ -1970,7 +2176,11 @@
       '</section>'
   }
   function visitHistory(v) {
-    return findMeal(v).map(meal => {
+    const history=findMeal(v)
+    if(!history.length)return '<section class="new-visit">'+icon('star')+
+      '<h3>'+tr('还没有在这里记过一顿饭。','No meals recorded here yet.')+'</h3>'+
+      G(icon('plus')+tr('记一顿','Log a meal'),'S02',{store:v.id},'primary')+'</section>'
+    return history.map(meal => {
       const items = meal.items.filter(item => !item.skip)
       // Only photos saved with this visit belong here. item.img is a menu illustration.
       const photos = [...new Set([meal.photo, ...items.map(item => item.photo)].filter(Boolean))]
@@ -1981,15 +2191,23 @@
         'aria-haspopup="dialog" aria-label="' + E(meal.date + tr(' 用餐照片 ', ' Meal photo ') + (i + 1)) + '"',
       )).join('')
       const review = [feedback(meal, false), meal.note].filter(Boolean).join(' · ')
-      const fallback = !pictures && items.find(i=>i.img)
+      const fallback = !pictures && items.find(itemImage)
       const details = G((fallback ? menuThumbnail(fallback) : '') + '<span><small>' +
         E([meal.date,meal.time].filter(Boolean).join(' · ')) + '</small><strong>' +
         E(items.map(name).join(' · ') || tr('到店记录', 'Visit')) + '</strong>' +
         (review ? '<small>' + E(review) + '</small>' : '') + '</span>' + icon('next'),
-        'S03', { meal: meal.id }, 'visit-link')
-      return '<article class="visit-entry">' + details +
+        'S03', { meal:meal.id, sequence:history.map(m=>m.id) }, 'visit-link')
+      return '<article class="visit-entry" data-visit-id="'+E(meal.id)+'">' + details +
         (pictures ? '<div class="visit-photos">' + pictures + '</div>' : '') + '</article>'
-    }).join('') || note(tr('还没有在这里记过一顿饭。', 'No meals recorded here yet.'))
+    }).join('')
+  }
+  m.pickBranch=()=>{
+    const from=current(),v=store(from.p.store)
+    if(from.id!=='D01'||!v?.brand)return
+    const venues=stores().filter(x=>x.brand===v.brand && (!s.offline||locallyAvailable(x.id)))
+    venuePicker.open({value:v.id,venues,accept:id=>{
+      if(id!==v.id && current()===from)go('D01',{store:id})
+    }})
   }
   pages.D01 = (params) => {
     const v = store(params.store)
@@ -2004,9 +2222,15 @@
       }
       return wrap(tr('现场菜单', 'Scanned menu'), browse(v))
     }
+    if (salon.isFeature(params)) return salon.restaurant(params)
     if (params.illustrated) return wrap(tr('双语图文菜单', 'Bilingual menu'), browse(v))
     const tab = params.tab === 'reviews' ? 'history' : params.tab || 'menu',
       peers = stores().filter((x) => x.brand && x.brand === v.brand && x.id !== v.id)
+    const guideMenu = v.guide && tab==='menu'
+    const artwork = !v.private && menuPhoto(v)
+    const unpriced = guideMenu && menu(v).length>0 && menu(v).every(d=>d.price==null && !d.kind)
+    const area = v.area.split(' · ')[s.lang==='en'?1:0]
+    const hours = v.open==null ? '' : v.open ? tr('营业时段内','Within hours') : tr('非营业时段','Outside hours')
     const origin = historyV2.at(-2)
     const fromPlan = origin?.id === 'L03' && origin.p.draft?.store === v.id
     const upcoming = tab==='details' && nextSavedPlan(v.id)
@@ -2014,7 +2238,7 @@
       '<section class="place-details"><div class="place-info">' +
         (v.address ? '<div>' + icon('map') + '<span>' + E(v.address) + '</span></div>' : '') +
         (v.private ? note(tr('仅自己可见', 'Private') + ' · ' + E(v.scannedAt || '')) :
-          '<div>' + icon('clock') + '<span>' + E(v.hours) + '</span></div>' +
+          '<div>' + icon('clock') + '<span>' + E(v.hours || tr('营业时间请向分店确认','Confirm hours with this outlet')) + '</span></div>' +
           B(icon('directions')+tr('Google 地图 · 导航','Google Maps · Directions'),
             'venueMapLinks('+JSON.stringify(v.id)+')','place-route')) +
       '</div><div class="place-links">' +
@@ -2025,30 +2249,45 @@
             upcoming ? {plan:upcoming.id} : {store:v.id}, 'place-action')) +
         (v.private ? '' : B(icon('list')+'<span>'+tr('加入自建清单','Add to custom list')+'</span>'+icon('next'),
             'saveToList("store",'+JSON.stringify(v.id)+')','place-action')) +
-        peers.map(x=>G(icon('map')+'<span>'+tr('切换分店 · ','Switch branch · ')+text(x)+
-          '<small>'+E(x.address)+'</small></span>'+icon('next'),'D01',{store:x.id},'place-action')).join('') +
+        (v.guide ? menuSource(v) : '')+
+        (peers.length>3 ? B(icon('map')+'<span>'+tr('切换分店','Switch branch')+'</span>'+icon('next'),
+          'mn.pickBranch()','place-action branch-switch') : peers.map(x=>G(icon('map')+'<span>'+tr('切换分店 · ','Switch branch · ')+text(x)+
+          '<small>'+E(x.address)+'</small></span>'+icon('next'),'D01',{store:x.id},'place-action')).join('')) +
       '</div>' +
-      menuSource(v) + '</section>'
+      (v.guide ? '' : menuSource(v)) + '</section>'
     if (tab === 'menu')
       requestAnimationFrame(() => {
-        if (current().id === 'D01' && p() === params) m.filter(params.q || '')
+        if (current().id === 'D01' && p() === params){
+          m.filter(params.q || '')
+          if(params.focusDish){
+            const key=params.focusDish
+            delete params.focusDish
+            detailMedia.revealDish(key)
+          }
+        }
       })
+    if (params.searchOpen && tab==='menu' && !v.scan) {
+      return wrap(text(v),browse(v,unpriced),ib('close',tr('收起搜菜','Close menu search'),'mn.findDish()'))
+    }
     return wrap(
       v.private ? tr('本次菜单', 'Personal menu') : tr('门店', 'Restaurant'),
-      '<section class="venue-heading">' +
-        '<div><h2>' + text(v) + '</h2>' +
-        note(v.private ? E(v.address || '') : E(v.area.split(' · ')[s.lang==='en'?1:0])+' · '+averagePrice(v) +
-          ' · ' + (v.open ? tr('营业中', 'Open') : tr('休息中', 'Closed')) +
-          enjoyRates.hint(v.avg,v.currency,{unit:tr('/人',' pp')})) +
+      (artwork ? '<section class="venue-heading poster" data-cover>'+cinema.art(artwork)+cinema.credit(artwork)
+        : '<section class="venue-heading">') +
+        '<div><h2>' + E(cinema.restaurant(v)) + '</h2>' +
+        note(v.private ? E(v.address || '') : guideMenu ?
+          E([cinema.branch(v) || area,coverage(v),
+            unpriced ? tr('到店询价','Ask for prices') : '',hours].filter(Boolean).join(' · ')) :
+          E(cinema.branch(v) || area)+' · '+averagePrice(v) + (hours ? ' · ' + hours : '') +
+          enjoyRates.hint(v.avg,v.currency,{unit:v.guide?'':tr('/人',' pp')})) +
         (!v.private && tab==='menu' && (params.criteria?.when || params.criteria?.quiet) ?
           note(E([params.criteria.when && tr(params.criteria.when+' 营业待确认','Check hours for '+params.criteria.when),
             params.criteria.quiet && tr('请确认是否安静','Ask about noise levels')].filter(Boolean).join(' · '))) : '')+
         (tab === 'details' && raw(v) !== text(v) ? note(raw(v)) : '') +
-        '</div>' + (menuPhoto(v) ? art(v) : '') + '</section>' +
+        '</div></section>' +
         tabs(
           'tab',
           [
-            ['menu', tr('点什么', 'Menu')],
+            ['menu', guides.get(v.id)?tr('菜单','Menu'):tr('点什么', 'Menu')],
             ['details', tr('详情', 'Details')],
             ['history', tr('我的记录', 'My visits')],
           ],
@@ -2056,24 +2295,27 @@
         ) +
         (
           {
-            menu: () => browse(v),
+            menu: () => browse(v, unpriced),
             details: () => details,
             history: () => visitHistory(v),
           }[tab] || (() => '')
         )(),
-      (tab === 'menu' && menu(v).length
-        ? (params.searchOpen
-            ? ib('close', tr('收起搜菜', 'Close menu search'), 'mn.findDish()')
-            : ib('search', tr('店内搜菜', 'Search menu'), 'mn.findDish()'))
-        : '') + (v.private ? '' : fav('store', v.id) + share('store', v.id)),
+      (tab === 'menu' && menu(v).length && !v.scan
+        ? ib('search', tr('店内搜菜', 'Search menu'), 'mn.findDish()')
+        : '') + (v.private ? '' : fav('store', v.id)),
     )
   }
-  function paper(title, items, translated, focus) {
-    return '<span class="m-paper" id="original-paper"><span class="paper-title">' + E(title) + '</span>' +
-      items.map((d, j) =>
-        '<span class="paper-line' + (focus === j ? ' m-original-focus' : '') + '"><span>' +
-        E((translated ? d.name : d.en) || d.en || d.name) + '</span><b>' + price(d) + '</b></span>',
-      ).join('') + '</span>'
+  function paper(title, items, translated, focus, shot) {
+    const paired=translated && Array.isArray(shot?.rows)
+    const labels=paired?scanLight.comparison(shot):null
+    return '<span class="m-paper'+(paired?' bilingual-paper':'')+'" id="original-paper">'+
+      (title?'<span class="paper-title">'+E(title)+'</span>':'')+
+      items.map((d,j)=>{
+        const focused=focus!=null && focus===(shot?d.sourceLine:j)
+        const [primary,other]=labels?labels[j]:[(translated?d.name:d.en)||d.en||d.name]
+        return '<span class="paper-line'+(focused?' m-original-focus':'')+'"><span>'+
+          E(primary)+(other?'<small>'+E(other)+'</small>':'')+'</span><b>'+price(d)+'</b></span>'
+      }).join('')+'</span>'
   }
 
   // Preview the original photo or the current menu page, preserving its translation.
@@ -2084,17 +2326,20 @@
       '<div class="menu-viewport"><button class="menu-zoom" type="button"></button></div>'
     const viewport = viewer.querySelector('.menu-viewport')
     const zoom = viewer.querySelector('.menu-zoom')
-    const content = source.firstElementChild.cloneNode(true)
-    if (content.tagName === 'IMG') {
-      content.removeAttribute('class')
-      content.removeAttribute('loading')
-      content.removeAttribute('onerror')
+    function replaceContent(next) {
+      const content=figures.copy(next)
+      if (content.tagName==='IMG') {
+        content.removeAttribute('class')
+        content.removeAttribute('loading')
+        content.removeAttribute('onerror')
+      }
+      if(content.id){
+        content.id='preview-paper'
+        zoom.setAttribute('aria-describedby',content.id)
+      }
+      zoom.replaceChildren(content)
     }
-    if (content.id) {
-      content.id = 'preview-paper'
-      zoom.setAttribute('aria-describedby', content.id)
-    }
-    zoom.append(content)
+    replaceContent(source.firstElementChild)
     let scale = 1
     function magnify(next, x, y) {
       const bounds = zoom.getBoundingClientRect()
@@ -2128,7 +2373,18 @@
     }, { passive: false })
     viewport.ontouchcancel = viewport.ontouchend = () => { pinch = null }
     viewport.onclick = event => { if (event.target === viewport) picker.close() }
+    detailMedia.viewer(source,viewer,{
+      magnified:()=>scale!==1,
+      change:el=>{
+        magnify(1)
+        zoom.removeAttribute('aria-describedby')
+        replaceContent(el)
+        viewport.scrollTo(0,0)
+        motion.reveal(zoom,0)
+      }
+    })
     showMenuLayer(viewer, visit ? source.getAttribute('aria-label') || tr('照片预览','Photo preview') : tr('菜单预览', 'Menu preview'))
+    scanLens.zoom(source,viewer)
   }
 
   pages.D02 = q => {
@@ -2143,14 +2399,16 @@
     const scan = G(icon('camera') + tr('拍摄最新菜单', 'Scan the latest menu'), 'X03',
       { store: v.publicId || v.id, originalTable: p().targetTable || menuTableId(v.id) || active(v)?.id },
       'original-scan')
-    const heading = '<div class="original-heading"><h2>' + text(v) + '</h2>' + scan + '</div>' + menuSource(v)
-    const title = tr('原始菜单', 'Original menu')
+    const heading = '<div class="original-heading"><h2>' +
+      (v.scan?.target==='skip'?tr('现场菜单','Scanned menu'):text(v))+'</h2>'+scan+'</div>'+menuSource(v)
+    const title = v.guide ? tr('菜单来源','Menu sources') :
+      shot && q.cn && rows?.length ? tr('双语对照','Bilingual menu') : tr('原始菜单', 'Original menu')
     if (i < 0) return wrap(title, heading + note(tr('暂无可展示的原始菜单。', 'No original menu available.')))
 
     const photo = shot?.photo && (!q.cn || !rows?.length)
     const page = photo
       ? '<img alt="' + tr('菜单原图', 'Original menu') + '" src="' + E(shot.photo) + '">'
-      : rows?.length ? paper(name(v), rows, q.cn, i === q.originPage ? q.line : null) : ''
+      : rows?.length ? paper(shot?'':name(v), rows, q.cn, i === q.originPage ? q.line : null, shot) : ''
     const preview = page
       ? B(page, 'mn.previewImage(this)', 'original-page ' + (photo ? 'scan-original' : 'm-paper-wrap'),
           'aria-haspopup="dialog" aria-label="' + tr('查看菜单大图', 'Preview menu page') + '"' +
@@ -2159,40 +2417,57 @@
     const pagination = pages.length > 1
       ? '<div class="original-pages">' +
         (i ? link(tr('上一页', 'Previous'), 'set("index",' + (i - 1) + ')') : '<span></span>') +
-        '<span aria-live="polite">' + (i + 1) + ' / ' + pages.length + '</span>' +
+        '<label class="page-selector"><span aria-live="polite" data-figure-mode="slide" data-figure-key="menu-page">' + (i + 1) + ' / ' + pages.length + '</span>'+icon('next')+
+        '<select aria-label="'+tr('跳到菜单页','Go to page')+'" onchange="mn.set(\'index\',Number(this.value))">'+
+        pages.map((_,index)=>'<option value="'+index+'"'+(i===index?' selected':'')+'>'+tr('第 '+(index+1)+' 页','Page '+(index+1))+'</option>').join('')+'</select></label>' +
         (i + 1 < pages.length ? link(tr('下一页', 'Next'), 'set("index",' + (i + 1) + ')') : '') +
         '</div>' : ''
-    const toggle = q.cn ? tr('看原文', 'Original') :
-      v.scan ? tr('识别文字', 'Recognized text') : tr('看译文', 'Translation')
-    const dock = rows?.length
-      ? '<div class="m-dock original-dock">' + B(toggle, action('cn', !q.cn), 'm-main') + '</div>' : ''
-    return wrap(title, heading + preview + pagination + dock)
+    const toggle = q.cn ? (shot?.photo?tr('查看原图','View photo'):tr('看原文', 'Original')) :
+      v.scan ? tr('双语对照', 'Bilingual') : tr('看译文', 'Translation')
+    // Keep paging and translation together, even when a long name wraps on
+    // the next page. An empty scan must still allow moving to another page.
+    const dock = rows?.length || pagination
+      ? '<div class="m-dock original-dock">' + pagination +
+        (rows?.length ? B(toggle, action('cn', !q.cn), 'm-main') +
+          (photo?scanLight.annotateAction(shot,q):'') : '')+'</div>' : ''
+    const sheet=photo?'<div class="paper-photo">'+preview+(q.annotation?'<div class="caption-links"></div>':'')+'</div>':preview
+    return wrap(title, heading + sheet +
+      (q.annotation ? '<div class="caption-note">'+tr('译名仅供参考，价格以原图为准。','Check translations and prices against the original.')+'</div>' : '') + dock +
+      (photo && q.annotation ? '<div class="caption-rail" hidden></div>' : ''))
   }
   m.returnToMenu = () => {
-    const {store, targetTable, chooseTable} = p()
+    const {store, targetTable, chooseTable, dish:focusDish} = p()
     const prior = historyV2.at(-2)
-    if (prior?.id==='D01' && prior.p.store===store && !prior.p.illustrated &&
+    const previous=historyV2.at(-3)
+    if(p().fromPhoto && prior?.id==='D02' && prior.p.store===store &&
+       previous?.id==='D01' && previous.p.store===store && !previous.p.illustrated &&
+       (!previous.p.tab || previous.p.tab==='menu'))return returnTo(historyV2.length-3)
+    if (prior?.id==='D01' && prior.p.store===store && !prior.p.illustrated && !salon.isFeature(prior.p) &&
         (!prior.p.tab || prior.p.tab==='menu')) return back()
-    go('D01',{store,targetTable,chooseTable,forTable:menuTableId(store)})
+    go('D01',{store,targetTable,chooseTable,focusDish,forTable:menuTableId(store)})
   }
-  m.generatePhoto = async () => {
+  m.generatePhoto = async (device=false) => {
     const page = current(), q = page.p, d = dish(q.dish)
-    if (!window.enjoyCloud || !d || q.generating) return
-    if (!confirm(tr('将菜名和分类发给阿里云百炼生成示意图，可能产生费用。继续吗？','Send dish name and category to Alibaba Cloud? Usage charges may apply.'))) return
+    if (!(device?window.enjoyLocalArtwork:window.enjoyCloud) || !d || q.generating || menuPhoto(d)) return
     q.generating=true
     render()
     try {
-      const result=await agentTools.vision.image(d)
-      if (!result?.src?.startsWith('data:image/jpeg;base64,')) throw Error('Invalid image')
-      if (dish(d.id)!==d) return
-      d.img=result.src
-      d.imageKind='ai'
-      if (current()===page) render(0)
+      const result = device ? await artLibrary.obtain(d,async()=>{
+        if(current()!==page || dish(d.id)!==d)return
+        const src=await window.webkit.messageHandlers.enjoyMedia.postMessage({action:'illustrateDish',dish:(d.en||d.name).slice(0,180)})
+        return {src}
+      }) : await agentTools.vision.image(d, () => current()===page && dish(d.id)===d &&
+        confirm(tr('将菜名和分类发给阿里云百炼生成示意图，可能产生费用。继续吗？','Send dish name and category to Alibaba Cloud? Usage charges may apply.')))
+      if (result?.temporary && current()===page) toast(tr('本机空间不足，图片暂存于本次会话。','Image available this session only. Check storage.'))
     } catch {
-      if (current()===page) toast(tr('配图失败，请检查本地服务后重试。','Could not generate the image. Check the local service.'))
+      if (current()===page) toast(device ? tr('这台设备暂时无法生成菜图。','On-device artwork is unavailable.') :
+        tr('配图失败，请检查本地服务后重试。','Could not generate the image. Check the local service.'))
     } finally {
       q.generating=false
-      if (current()===page) render()
+      if (current()===page){
+        render()
+        if(menuPhoto(d))scanLight.arrive(document.querySelector('.dish-lead .m-hero'))
+      }
     }
   }
   m.readName = () => {
@@ -2208,12 +2483,93 @@
       speechSynthesis.speak(speech)
     } catch { toast(tr('暂时无法朗读','Playback unavailable')) }
   }
+  function sequence(q,d) {
+    if (!d || !store(d.store)?.guide) return []
+    const menu=menuFor(d.store)
+    const candidates=menu.filter(x=>!x.soldOut && x.artKey!==d.artKey && x.img)
+    // Prefer the next items of the same meal, then other distinct pictures
+    // from this branch. Do not carry a selection to another restaurant.
+    const meal=historyV2.at(-2)?.id==='H07' ? tonight.resolve(tonight.plans.find(x=>x.id===historyV2.at(-2).p.idea)) : null
+    const sorted=meal?.venue===d.store ? meal.rows.map(x=>x.d).concat(candidates) : candidates
+    const images=new Set([d.img])
+    const entries=sorted.filter(x=>{
+      if (x.store!==d.store || !x.img || images.has(x.img) || x.soldOut) return false
+      images.add(x.img)
+      return true
+    })
+    return entries
+  }
+  const visibleReel=q=>(q.reel || []).map(dish).filter(x=>x?.store===q.store && !x.soldOut)
+  m.dishIndex=()=>{
+    const entry=current(),q=entry.p
+    if(entry.id!=='D03'||q.generating)return
+    const items=visibleReel(q)
+    if(items.length<2)return
+    const content=items.map((item,i)=>{
+      const selected=item.id===q.dish
+      return '<button type="button" data-place="'+i+'"'+(selected?' aria-current="true"':'')+'>'+
+        '<span class="index-photo">'+art(item,true)+'</span><span class="grow"><b>'+text(item)+'</b>'+
+        '<small>'+price(item)+'</small></span>'+icon(selected?'check':'next')+'</button>'
+    }).join('')
+    const panel=journey.sheet(tr('同店菜品','More from this menu'),'<div class="task-body">'+content+'</div>','dish-index',sheet=>{
+      sheet.addEventListener('click',event=>{
+        const choice=event.target.closest('[data-place]')
+        if(!choice || current()!==entry)return
+        const item=items[Number(choice.dataset.place)]
+        picker.close()
+        if(item && item.id!==q.dish)m.nextDish(item.id)
+      })
+    })
+    const active=panel?.querySelector('[aria-current=true]')
+    if(active)active.parentElement.scrollTop=Math.max(0,active.offsetTop-active.parentElement.clientHeight/2)
+  }
+  function dishSequence(q,d) {
+    if (!store(d.store)?.guide) return ''
+    if (!q.reel || !q.reel.includes(d.id)) q.reel=[d.id,...sequence(q,d).map(x=>x.id)]
+    const items=visibleReel(q)
+    if (items.length<2) return ''
+    const currentIndex=items.findIndex(x=>x.id===d.id)
+    if (currentIndex<0) return ''
+    const next=items.slice(currentIndex+1).concat(items.slice(0,currentIndex)).slice(0,8)
+    const heading=tr('同店菜品','More from this menu')
+    return '<section class="more-dishes"><div class="between"><h3>'+heading+'</h3>'+
+      '<div class="episode-controls">'+ib('back',tr('上一道','Previous dish'),'mn.turn(-1)')+
+      '<button type="button" class="dish-position" data-figure-mode="slide" data-figure-key="dish-position" aria-haspopup="dialog" onclick="mn.dishIndex()" aria-label="'+
+        tr('浏览同店菜品','Browse dishes here')+' · '+(currentIndex+1)+' / '+items.length+'">'+(currentIndex+1)+' / '+items.length+icon('rows')+'</button>'+
+      ib('next',tr('下一道','Next dish'),'mn.turn(1)')+'</div></div>'+
+      cinema.shelf('other-dishes',heading,next.map(item=>B(
+        '<span class="compact-art">'+art(item,true)+'</span><b>'+text(item)+'</b>'+
+        '<small>'+price(item)+'</small>','mn.nextDish('+arg(item.id)+')','related-plate')).join(''))+
+      '</section>'
+  }
+  m.nextDish=id=>{
+    const q=p(), d=dish(id)
+    if (current().id!=='D03' || !d || d.soldOut || d.store!==q.store || !q.reel?.includes(id) || q.generating) return
+    if (window.speechSynthesis?.speaking) speechSynthesis.cancel()
+    clearNotice()
+    q.dish=id
+    if (q.shelves) delete q.shelves['other-dishes']
+    render(0)
+    const gallery=document.querySelector('.m-gallery')
+    if (gallery) gallery.scrollLeft=0
+    document.querySelector('.m-credit')?.removeAttribute('open')
+    document.querySelector('#announcement').textContent=name(d)+' · '+displayPrice(d)
+    const h=document.querySelector('.dish-heading h2')
+    if (h) {h.tabIndex=-1;h.focus({preventScroll:true})}
+    motion.reveal(gallery || h)
+  }
+  m.turn=delta=>{
+    const q=p(), ids=visibleReel(q).map(x=>x.id)
+    if (!ids?.length) return
+    m.nextDish(ids[(ids.indexOf(q.dish)+delta+ids.length)%ids.length])
+  }
   pages.D03 = (q) => {
     const d = dish(q.dish),
       v = store(d?.store)
     if (!v || !d) return missing()
 
     q.store = v.id
+    if(q.consultation&&seating.kind(d)&&!q.forTable&&!q.targetTable)return tastingGuide.booklet(q,d)
     const currentTable = active(v)
     const selected = currentTable?.items.some(i=>i.dish===d.id)
     const visits = visitsFor(d)
@@ -2238,54 +2594,71 @@
       )
       .join('')
     const risk = dishConflict(menuContext(v), d)
+    const preview = targetNote(v)
+    const tasting=seating.kind(d)
+    const poster = !preview && !!menuPhoto(d)
+    const walkthrough=dishSequence(q,d)
+    const media=gallery(d,visits,poster)
+    const sizes=detailMedia.sizes(d,v)
+    const story=v.scan && scanFlow.style(d)
+    const serving=story ? d.spec || (d.serving?.[2] && tr(d.serving[2],d.serving[3])) : servingNote(d)
+    const subtitle=raw(d)!==text(d)?raw(d):''
     return wrap(
-      tr('菜品详情', 'Dish details'),
-      targetNote(v) +
-        gallery(d, visits) +
-        (window.enjoyCloud && !d.img?.startsWith('data:image/') && (!menuPhoto(d) || v.scan || d.imageKind==='ai') ?
-          B(q.generating ? tr('正在生成示意图…','Generating…') : tr('生成 AI 菜图','Generate dish image'),
-            'mn.generatePhoto()','plain cloud-action',q.generating?'disabled':'') : '') +
-        sourceLink(d) +
-        '<div class="dish-heading"><h2>' + text(d) + '</h2><strong>' + menuPrice(d, true) + '</strong></div>' +
+      tasting?tr('套餐详情','Menu details'):tr('菜品详情', 'Dish details'),
+      preview +
+        (tasting&&!poster?'<section class="menu-still" data-cover><img alt="" src="'+tasting.g.image+'">'+
+          '<span>'+E(tasting.g.name)+'</span></section>':'')+
+        '<section class="dish-lead'+(poster?' pictured':'')+'" data-motion-key="lead-'+E(d.id)+'">'+
+        media.content +
+        (tasting?'':!menuPhoto(d) && q.generating ? '<div class="image-working" role="status"><i></i>'+
+          icon('spark')+tr('正在生成示意图…','Creating your illustration…')+'</div>' :
+          !menuPhoto(d) && window.enjoyLocalArtwork ? B(icon('spark')+tr('在本机生成菜图','Create image on device'),
+            'mn.generatePhoto(true)','plain local-art') :
+          window.enjoyCloud && !s.offline && !menuPhoto(d) ?
+            B(tr('生成 AI 菜图','Generate dish image'),'mn.generatePhoto()','plain cloud-action') : '') +
+        '<div class="dish-heading'+(poster?' over-art':'')+'"><h2>' + (tasting?E(guides.label(d)):text(d)) + '</h2>' + (tasting?'':'<strong>' + menuPrice(d, true) + '</strong>')+'</div>' +
+        (q.fromPhoto?'':sourceLink(d)) +
         (v.scan ? '<div class="scan-pronounce">'+(raw(d)!==text(d)?raw(d):'')+
           B('<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>'+tr('听原文','Listen'),'mn.readName()','m-link')+'</div>' :
-          note((raw(d) !== text(d) ? raw(d) + ' · ' : '') + text(v))) +
-        '<p class="dish-serving">'+E(servingNote(d))+'</p>' +
-        (!menuPhoto(d) ? note(tr('暂无菜图','No dish photo')) : '') +
+          '<div class="dish-byline"><div>'+(tasting&&s.lang==='zh'?'<span>'+text(d)+'</span>':!tasting&&subtitle?'<span>'+subtitle+'</span>':'')+
+            (tasting&&!poster?'':'<small>'+text(v)+'</small>')+'</div>'+
+            (subtitle && v.guide && d.en?ib('speaker',tr('听原文','Listen'),'mn.readName()','say-dish'):'')+'</div>')+
+        (tasting?guides.detail(d,menuContext(v)):sizes || (v.guide ? (sgGuide.portion(d).spec ? '<p class="dish-serving">'+E(sgGuide.portion(d).spec)+'</p>' : '') :
+          serving?'<p class="dish-serving">'+E(serving)+'</p>':'')) +
+        dishEnergy.details(d) +
+        (!v.guide && !menuPhoto(d) && !q.generating && !window.enjoyLocalArtwork ? note(tr('暂无菜图','No dish photo')) : '') +
         (d.cloud ? note(tr('AI 译名，请核对原文','AI translation. Check original')) : '') +
-        (d.verified ? note(tr('已对照原图核对','Checked against your photo')) : '') +
+        (d.verified ? note(v.scan?.shots?.[d.sourcePage]?.manual?tr('已手动核对','Checked manually'):tr('已对照原图核对','Checked against your photo')) : '') +
         dishTags(d, targetFor(v) || menuContext(v)) +
         (risk ? '<b class="m-warning">' + tr('可能与你的忌口冲突', 'Check dietary restrictions') + '</b>'
           : '') +
-        (v.scan && scanFlow.style(d) ? '<div class="scan-story"><b>'+icon('spark')+tr('风味参考 · ','Typical flavour · ')+
-          E(scanFlow.style(d).flavour)+'</b><p>'+E(scanFlow.style(d).story)+'</p></div>' : '') +
-        (desc(d) ? '<p class="dish-description">' + (v.scan ? tr('配料参考 · ','Typical ingredients · ') : '') + desc(d) + '</p>' : '') +
+        (story ? '<div class="scan-story"><b>'+E(story.flavour)+'</b><p>'+E(story.story)+'</p>' +
+          (desc(d)?'<p class="typical-ingredients">'+tr('配料参考 · ','Typical ingredients · ')+desc(d)+'</p>':'')+'</div>' :
+          desc(d) ? '<p class="dish-description">' + (v.scan ? tr('配料参考 · ','Typical ingredients · ') : '') + desc(d) + '</p>' : '') +
+        '</section>'+
         (v.private ? '' : '<div class="dish-actions">' + listButton('dish', d.id) +
-          (sampleDishes.some(x => x.name === d.name && x.store !== d.store)
-            ? B(tr('同菜比一比','Compare across places'), 'compareByDish(' + JSON.stringify(d.id) + ')', 'm-link') : '') +
+          (relatedDishes(d,true).length
+            ? B(icon('compare')+tr('同菜比一比','Compare across places'), 'compareByDish(' + JSON.stringify(d.id) + ')', 'm-link') : '') +
           '</div>') +
         (v.scan && !s.offline ? B(icon('spark')+tr('问 AI 这道菜','Ask AI about this dish'),
           'mn.openTable('+JSON.stringify(v.id)+',"T02")','m-link ask-scan') : '') +
         '<div class="dish-check">' +
-        note(
-          tr(
-            '配料、份量和交叉接触情况请向店员确认。',
-            'Confirm ingredients, portions and cross-contact with staff.',
-          ),
-        ) +
+        note(v.guide && !d.spec && !d.serving
+          ? tr('份量未标。配料和交叉接触风险请问店员。',
+              'Portion not listed. Ask staff about size, ingredients and cross-contact.')
+          : tr('配料、份量和交叉接触情况请向店员确认。',
+              'Confirm ingredients, portions and cross-contact with staff.')) +
         G(icon('comment')+tr('帮我问店员', 'Ask the staff'), 'X05', { table: currentTable?.id, dish:d.id }) +
         '</div>' +
-        (d.kcal!=null || d.kcalRange ? '<details class="dish-nutrition"><summary>' + tr('营养参考', 'Nutrition') + '</summary>' + note(
+        (d.kcal!=null || d.kcalRange ? '<details class="dish-nutrition"><summary>' + tr('营养参考', 'Nutrition') + ' · '+E(dishEnergy.label(dishEnergy.get(d)))+'</summary>' + note(
               (d.kind === 'weight' ? tr('每 100 克', 'Per 100 g') : tr('每份', 'Per serving')) +
-                tr(' · 估算 ', ' · Estimate ') +
-                (d.kcalRange ? E(d.kcalRange.join('–')) : E(d.kcal)) +
-                ' kcal'+(v.private ? tr(' · 手动核对',' · User-entered') : tr(' · 本地样本',' · Sample data')),
+                (v.private || v.scan ? tr(' · 手动核对',' · User-entered') : tr(' · 本地样本',' · Sample data')),
             ) +
             (d.kcalRange || v.private ? '' : '<div class="dish-macros">'+[[tr('蛋白质','Protein'),d.protein],[tr('碳水','Carbs'),d.carbs],
               [tr('脂肪','Fat'),d.fat]].map(([label,value])=>
               '<div><small>'+label+'</small><b>'+(value==null?'—':E(value)+' g')+'</b></div>').join('')+
             '</div>')+'</details>' : '') +
-        community.dishContext(d) +
+        walkthrough + community.dishContext(d) + media.credits +
         (history ? '<h3>' + tr('我吃过的', 'My visits') + '</h3>' + history : '') +
         '<div class="m-dock dish-dock">' +
         B(tr('看菜单', 'Menu'), 'mn.returnToMenu()', 'dish-menu') +
@@ -2296,7 +2669,7 @@
           'm-main',
         )) +
         '</div>',
-      fav('dish', d.id) + (v.private ? '' : share('dish', d.id)),
+      fav('dish', d.id),
     )
   }
   const field = (label, key, value, type = 'text', extra = '') =>
@@ -2402,7 +2775,7 @@
     if (d.kind === 'weight') {
       const g = q.grams ?? 500
       optionsChosen.grams = g
-      form += field(tr('预计重量（克）', 'Estimated grams'), 'grams', g, 'number', 'min="1" step="1"')
+      form += field(tr('预计重量（克）', 'Estimated grams'), 'grams', g, 'number', 'inputmode="numeric" min="1" step="1"')
       if (!Number.isInteger(+g) || +g <= 0 || +g > 100000)
         error = tr(
           '重量请填 1 到 100,000 之间的整数，单位为克。',
@@ -2419,15 +2792,11 @@
           'market',
           q.market,
           'number',
-          'min="0" step="0.01"',
+          'min="0" '+moneyInput(currency),
         ) + note(tr('留空则不计入已知小计。', 'Leave blank to exclude from the known subtotal.'))
       optionsChosen.market = q.market ?? ''
       cost = q.market ? Number(q.market) : null
-      if (cost != null && (!Number.isFinite(cost) || cost < 0 || Math.round(cost * 100) / 100 !== cost))
-        error = tr(
-          '单价不能为负，最多两位小数。不知道价格可以留空。',
-          'Use a nonnegative price with up to two decimals, or leave it blank.',
-        )
+      if (!validPrice(cost,currency)) error=priceHint(currency)
     }
     if (d.kind === 'buffet') {
       const a = q.adults ?? 1,
@@ -2450,6 +2819,17 @@
     form += field(tr('备注', 'Requests'), 'note', q.note, 'text',
       'placeholder="' + tr('选填，如酱汁单放', 'Optional, e.g. sauce on the side') + '"')
 
+    // Preserve the paid/quoted unit price and all provenance of simple
+    // cart rows. Only a market line accepts an explicit new quote here.
+    if(q.keepLine && q.editLine){
+      const line=q.editLine
+      const item={...line,qty:q.qty ?? line.qty,note:q.note?.trim() || ''}
+      if(d.kind==='market'){
+        item.price=cost
+        item.optionsChosen={...line.optionsChosen,market:q.market ?? ''}
+      }
+      return {form,item,error}
+    }
     const item = {
       ...menuItem(d),
       price: cost,
@@ -2464,6 +2844,7 @@
     if (d.kind==='size' || (d.kind==='extras' && spec.length) || d.kind==='cook') item.noServing=true
     for (const k of ['kcal', 'protein', 'carbs', 'fat'])
       if (item[k] != null) item[k] = Math.round(item[k] * factor)
+    if (item.kcalRange && factor!==1) item.kcalRange=item.kcalRange.map(k=>Math.round(k*factor))
     return { form, item, error }
   }
   m.partyItem = (d, choices) => {
@@ -2481,6 +2862,16 @@
     clearNotice()
     const sheet = document.createElement('div')
     sheet.className = 'm-view option-sheet'
+    const picture=menuPhoto(d)
+    if(picture)sheet.dataset.photo='true'
+    const notes=[
+      [tr('少辣','Mild'),tr('少辣','Mild, please.')],
+      [tr('酱料另放','Sauce aside'),tr('请分开放酱料。','Please serve the sauce on the side.')],
+      [tr('不加香菜','No coriander'),tr('请不要放香菜。','No coriander, please.')]
+    ]
+    const suggests=!['饮料','饮品','咖啡','甜品','甜点','酒水'].includes(d.category) && !['buffet'].includes(d.kind)
+    const shortcuts=suggests?'<div class="quick-requests">'+notes.map(([caption],i)=>
+      '<button type="button" data-request="'+i+'">'+E(caption)+'</button>').join('')+'</div>':''
     const label = q.forSet ? tr('确认规格','Confirm options') : q.editLine ? tr('保存修改', 'Save changes') :
       q.replace != null ? tr('确认替换', 'Replace') : tr('加入这一桌', 'Add to table')
     const replacing = q.replaceLine ? '<div class="replace-preview">' +
@@ -2489,34 +2880,61 @@
       (hasLimits(table(q.table)) ? warningFor(d, table(q.table)) ||
         note(tr('配料待核实，请询问店员。', 'Ask staff to verify ingredients.')) : '') + '</div>' : ''
     sheet.innerHTML =
-      '<header class="option-dish">' + (menuPhoto(d) ? art(d) : '') +
+      '<header class="option-dish">' + (picture ? art(d) : '') +
         '<div class="grow"><h2 tabindex="-1" autofocus>' + text(d) + '</h2>' +
         '<div class="option-price"></div></div>' +
         ib('close', tr('关闭规格', 'Close options'), 'optionsDialog.close()') + '</header>' +
       '<div class="option-body">' + (!q.forSet && q.replace == null ? targetNote(store(d.store)) : '') + replacing +
-        '<div class="option-fields"></div></div>' +
+        '<div class="option-fields"></div>'+shortcuts+'</div>' +
       '<footer class="option-total"><p id="m-error" class="m-warning" role="status"></p>' +
-        '<div class="option-amount" aria-live="polite"><strong id="m-cost"></strong><small class="m-fx"></small></div>' +
+        '<div class="option-amount" aria-live="polite"><strong id="m-cost"></strong><small class="m-fx"></small><small class="option-change"></small></div>' +
         '<button type="button" class="m-main" id="m-submit" aria-describedby="m-error">' + label + '</button></footer>'
     const fields = sheet.querySelector('.option-fields')
     const submit = sheet.querySelector('#m-submit')
     const errorMessage = sheet.querySelector('#m-error')
     const cost = sheet.querySelector('#m-cost')
-    function update(redraw = false) {
+    const hints=sheet.querySelector('.quick-requests')
+    function updateNotes(){
+      if(!hints)return
+      const value=q.note?.trim() || ''
+      const match=notes.findIndex(([,text])=>text===value)
+      hints.hidden=!!value && match<0
+      for(const b of hints.children)b.setAttribute('aria-pressed',String(+b.dataset.request===match))
+    }
+    if(hints)hints.onclick=event=>{
+      const button=event.target.closest('[data-request]')
+      if(!button || hints.hidden)return
+      const input=fields.querySelector('[name="note"]')
+      const val=notes[button.dataset.request][1]
+      input.value=input.value.trim()===val?'':val
+      input.dispatchEvent(new Event('input',{bubbles:true}))
+    }
+    function update(redraw = false, rates = false) {
       const { form, item, error } = configuration(d, q)
       if (redraw) motion.sync(fields, form, { track: false })
+      updateNotes()
+      for(const input of fields.querySelectorAll('input[type=number]')){
+        input.setAttribute('aria-invalid',!!error && ['grams','market'].includes(input.name)?'true':'false')
+        if(input.getAttribute('aria-invalid')==='true')input.setAttribute('aria-describedby','m-error')
+        else input.removeAttribute('aria-describedby')
+      }
       submit.disabled = !!error
       if (errorMessage.textContent !== error) errorMessage.textContent = error
       const amount = item.price == null ? null : item.price * item.qty
       const v = store(d.store), to = s.currency || 'SGD'
       const total = error ? '—' : money(amount, v.currency)
-      if (cost.textContent !== total) cost.textContent = total
+      figures.write(cost,total)
+      const before=q.editLine||q.replaceLine
+      const diff=before?.price!=null && amount!=null && !error ? Math.round((amount-before.price*before.qty)*100)/100 : 0
+      const delta=sheet.querySelector('.option-change')
+      figures.write(delta,diff ? (diff>0?'+':'−')+money(Math.abs(diff),v.currency) : '')
       const fx = !error && amount != null && enjoyRates.get(v.currency, to, q.forSet ? null : (q.table && table(q.table)) || active(v))
-      cost.nextElementSibling.textContent = fx ? '≈ ' + money(amount * fx.rate, to) : ''
+      figures.write(cost.nextElementSibling,fx ? '≈ ' + money(amount * fx.rate, to) : '',rates?'odometer':'slide')
     }
     sheet.refreshRates = (redraw = false) => {
-      sheet.querySelector('.option-price').innerHTML = menuPrice(d, true, q.forSet ? {} : q.table && table(q.table))
-      update(redraw)
+      const intro=q.keepLine && q.editLine && d.kind!=='market' ? {...d,price:q.editLine.price,spec:q.editLine.spec} : d
+      motion.sync(sheet.querySelector('.option-price'),menuPrice(intro,true,q.forSet ? {} : q.table && table(q.table)),{track:false})
+      update(redraw,true)
     }
     fields.oninput = event => {
       const input = event.target
@@ -2548,9 +2966,15 @@
       const prior = a?.items[q.replace]
       if (!a || a.left || a.status === 'ended' || a.store !== d.store || !prior ||
           (q.cart && (!picker.open || active(store(d.store)) !== a || !diningCart.editable(a))) ||
-          (q.replaceLine || q.editLine) !== prior) {
+          (q.verify && !q.verify()) || (q.replaceLine || q.editLine) !== prior ||
+          (q.initial && q.initial!==JSON.stringify([prior.qty,prior.spec,prior.note,prior.price]))) {
         close()
+        q.finishSwap?.()
         return toast(tr('清单已变化，请重新选择', 'Table changed. Please choose again.'))
+      }
+      if(seating.kind(item)){
+        const issue=seating.issue({...a,items:a.items.map((i,n)=>n===q.replace?item:i)})
+        if(issue)return toast(issue)
       }
       if (window.beforeAdd(a, item) === false) return
       if (q.editLine) Object.assign(prior, item, {locked:prior.locked, note:item.note || '', noServing:item.noServing})
@@ -2558,8 +2982,11 @@
       a.editing = a.swapping = null
       close()
       if (q.cart) return done()
+      q.finishSwap?.()
       render()
-      toast(q.editLine ? tr('已更新规格', 'Options updated') : tr('已替换', 'Replaced'))
+      const snapshot=a.undo?.[0]
+      toast(q.editLine ? tr('已更新规格', 'Options updated') : tr('已替换', 'Replaced'),
+        snapshot && diningCart.editable(a) ? ()=>diningCart.undo(a,snapshot,render) : undefined)
     }
     sheet.refreshRates(true)
     showMenuLayer(sheet, name(d) + tr(' · 规格与数量', ' · Options'), optionsDialog)
@@ -2620,6 +3047,35 @@
       shots: q.shots,
       saved: q.saved,
     })
+  // Typed menus use the same price and currency checks, without OCR or sample data.
+  m.enterMenu=(text,replace=false)=>{
+    const q=p()
+    if(current().id!=='X03'||q.processing||q.busy||!text.trim())return false
+    const shot={manual:true,rows:[]}
+    scanMoney.read(shot,text)
+    if(!shot.rows.length)return false
+    shot.original=structuredClone(shot.rows)
+    const a=copyScan(q)
+    let page=0
+    if(replace&&a.shots.some(row=>row.failed)){
+      page=a.shots.findIndex(row=>row.failed)
+      if(a.shots[page].photo)shot.photo=a.shots[page].photo
+      a.shots[page]=shot
+    }else{
+      a.shots.push(shot)
+      page=a.shots.length-1
+    }
+    scanMoney.resolve(a,shot)
+    q.captureId??=uid()
+    q.problem=false
+    Object.assign(q,copyScan(a),{selected:page})
+    s.captureDrafts=[{...copyScan(a),id:q.captureId,store:q.store,selected:page,lockVenue:q.lockVenue},
+      ...(s.captureDrafts||[]).filter(row=>row.id!==q.captureId)]
+    picker.close()
+    go('X04',{draft:{...a,captureId:q.captureId},page,fromCapture:true,inviteAfterScan:q.inviteAfterScan})
+    scanLens.guideIssue()
+    return true
+  }
   // Ignore late Vision replies when a scan is cancelled or the user leaves.
   let run = 0
   const pendingPages = new Map()
@@ -2627,14 +3083,15 @@
     let timer
     try {
       return await Promise.race([
-        window.webkit.messageHandlers.enjoyMedia.postMessage({action:'read',photo}),
-        new Promise((_,reject) => { timer = setTimeout(() => reject(Error('Read timeout')),30000) }),
+        deviceRequest({action:'read',photo}),
+        new Promise((_,reject) => { timer = setTimeout(() => reject(Error('Read timeout')),macMenu?45500:30000) }),
       ])
     } finally {
       clearTimeout(timer)
     }
   }
   m.cancelScan = () => {
+    scanLight.cancel()
     run++
     p().processing = false
     p().problem = false
@@ -2643,8 +3100,14 @@
   m.review = async (cloud=false) => {
     const q = p()
     if (q.processing || q.busy || !q.shots.length) return
+    if(!cloud&&q.shots.some(shot=>shot.manual)&&q.shots.every(shot=>usable(shot)||shot.info||shot.failed)){
+      go('X04',{draft:{...copyScan(q),captureId:q.captureId},page:q.selected||0,fromCapture:true,inviteAfterScan:q.inviteAfterScan})
+      scanLens.guideIssue()
+      return
+    }
     if (cloud && (!window.enjoyCloud || !confirm(tr('将待识别的菜单照片发给阿里云百炼，可能产生费用。继续吗？','Send pending menu photos to Alibaba Cloud? Usage charges may apply.')))) return
     const token = ++run
+    const from=scanLight.source()
     q.processing = true
     q.problem = false
     const remaining = new Set(q.shots.flatMap((x,i) => usable(x) || x.info ? [] : [i]))
@@ -2670,13 +3133,18 @@
           }
           if (!cloud && shot.lines) {
             for (const row of shot.rows) {
-              const known = sampleDishes.find(d => d.en === row.en)
+              const origin=store(q.target)?.publicId || q.target
+              const known = (sgGuide.menu(origin) || sampleDishes).find(d => d.en === row.en)
               if (known) Object.assign(row, {name:known.name, category:known.category})
             }
           }
           shot.failed = !shot.rows.length
           shot.original = structuredClone(shot.rows)
           scanMoney.resolve(q, shot)
+          for (const row of shot.rows) if (!validPrice(row.price,q.currency)) {
+            row.uncertain=true
+            row.verified=false
+          }
         } catch {
           if (!canRead()) return
           shot.failed = true
@@ -2690,17 +3158,22 @@
     }
     const reading = readPages()
     const uncheckedPage = () => q.shots.findIndex(shot => usable(shot) &&
-      (!q.currency || shot.rows.some(d=>needsReview(d)||energyIssue(d))))
-    await scanFlow.present(q, () => !remaining.size || (!cloud && q.shots.some(usable) && uncheckedPage()<0), active)
+      (!q.currency || shot.rows.some(d=>needsReview(d)||energyIssue(d)||!validPrice(d.price,q.currency))))
+    await scanFlow.present(q, () => !remaining.size || (!cloud && q.shots.some(usable) && uncheckedPage()<0), active,from)
     if (!active()) return
     if (uncheckedPage()>=0) await reading
     if (!active()) return
     if (!q.saved) scanMoney.resolve(q)
     q.processing = false
-    if (!q.shots.some(usable)) { q.problem = true; return render(0) }
+    if (!q.shots.some(usable)) { scanLight.cancel(); q.problem=true; return render(0) }
     const uncertain = uncheckedPage()
-    if (uncertain>=0) return go('X04',{draft:{...copyScan(q),captureId:q.captureId},page:uncertain,
-      fromCapture:true,inviteAfterScan:q.inviteAfterScan})
+    if (uncertain>=0) {
+      go('X04',{draft:{...copyScan(q),captureId:q.captureId},page:uncertain,
+        fromCapture:true,inviteAfterScan:q.inviteAfterScan})
+      scanLight.reveal(q)
+      scanLens.guideIssue()
+      return
+    }
     // Persist unfinished pages as retryable so interruption cannot strand a menu.
     if (remaining.size) {
       for (const i of remaining) q.shots[i].failed = true
@@ -2709,6 +3182,8 @@
       pendingPages.set(published, remaining)
     }
     m.useScan(true)
+    if(current().id==='D01')scanLight.reveal(q)
+    else scanLight.cancel()
   }
   m.retryScan = m.review
   m.resumeScan = (id, mode, index = 0) => {
@@ -2762,6 +3237,7 @@
         (retry ? note(tr('照片已保留。可直接重试，或避开反光，靠近拍清菜名和价格。',
           'Photos kept. Retry or move closer to capture names and prices without glare.')) : '') +
         (retry ? B(tr('重试识别', 'Retry scan'), 'mn.retryScan()', 'm-main m-full') : '') +
+        B(tr('手动输入菜单','Enter menu text'),'cam.writeMenu(true)','m-outline m-full')+
         B(tr('返回补拍', 'Back to camera'), 'mn.cancelScan()', 'm-outline m-full') +
         '</div>',
     )
@@ -2787,11 +3263,6 @@
     }
     if (q.processing) return processing(q)
     if (q.problem) return failedScan(q)
-    const options = [
-      ['skip', tr('不绑定门店', 'Skip venue')],
-      ['private', tr('新建私人临时门店', 'New private venue')],
-      ...stores().map((v) => [v.id, name(v)]),
-    ]
     const history =
       s.extraStores
         .slice()
@@ -2813,7 +3284,7 @@
           ),
         )
         .join('') || note(tr('还没有拍摄记录', 'No scans yet'))
-    return captureScreen(q, options, history)
+    return captureScreen(q, history)
   }
   m.edit = (i, j, key, value) => {
     const entry = p().draft.shots[i].rows[j]
@@ -2833,7 +3304,15 @@
     if (summary) summary.textContent = tr('编辑详情 · ','Details · ') + ([entry.name === entry.en ? '' : entry.name,entry.category,entry.spec]
       .filter(Boolean).join(' · ') || tr('译名、分类与规格','Translation, category and size'))
     save()
-    document.querySelector('#m-review-issues').innerHTML = reviewIssues(p().draft)
+    motion.sync(document.querySelector('#m-review-issues'),reviewIssues(p().draft),{track:false})
+    const marker=document.getElementById('review-item-'+j)
+    if (marker) {
+      marker.classList.toggle('reviewed',!!entry.verified)
+      marker.querySelector('.m-row b').textContent=(j+1)+' · '+(entry.name || entry.en)
+    }
+    const nav=document.querySelector('.review-jump')
+    if (nav) motion.sync(nav,reviewControls(p().draft.shots[i],i),{track:false})
+    if(key==='verified'&&value)scanLens.guideIssue(j)
   }
   m.scanCurrency = currency => {
     const draft=p().draft
@@ -2846,6 +3325,20 @@
   }
   m.scanOp = async (i, j, op) => {
     const shot = p().draft.shots[i]
+    if(op==='heading' && shot.headings?.[j]){
+      const [row]=shot.headings.splice(j,1)
+      const next=shot.rows.findIndex(x=>x.sourceLine>row.sourceLine)
+      shot.rows.splice(next<0?shot.rows.length:next,0,row)
+      render()
+      toast(tr('已恢复为待核对菜品','Restored for review'),()=>{
+        const n=shot.rows.indexOf(row)
+        if(n<0)return
+        shot.rows.splice(n,1)
+        shot.headings.splice(j,0,row)
+        render()
+      })
+      return
+    }
     if (op === 'remove' && shot.rows[j]) {
       const [removed] = shot.rows.splice(j, 1)
       toast(tr('已移除', 'Removed') + ' · ' + name(removed), () => {
@@ -2885,7 +3378,8 @@
     '" type="' +
     type +
     '" ' +
-    (type === 'number' ? 'step=".01" min="0"' : '') +
+    (type === 'number' ? moneyInput(key==='price'?p().draft.currency:null)+' min="0" enterkeyhint="next"' : 'enterkeyhint="next"') +
+    (key==='price'?' placeholder="'+tr('待询价','Unknown')+'"':'') +
     ' value="' +
     E(value) +
     '" oninput="mn.edit(' +
@@ -2915,6 +3409,8 @@
   const needsSeparateMenu = a => a.saved && store(a.saved)?.currency !== a.currency &&
     (s.tables.some(x=>x.store === a.saved) || s.meals.some(x=>x.store === a.saved))
   function reviewRateText(a, fx) {
+    if (!a.currency && a.shots.some(shot => usable(shot) && shot.rows.some(d => d.unit === 'yen')))
+      return tr('¥ 可能是人民币或日元，请核对菜单的币种。', '¥ may mean CNY or JPY. Check the menu currency.')
     if (!a.currency) return tr('请核对菜单的币种', 'Check the menu currency')
     return [scanRate(a, fx), fx && enjoyRates.label(fx)].filter(Boolean).join(' · ')
   }
@@ -2929,10 +3425,30 @@
     if (current().id !== 'X04' || !a) return
     const fx = enjoyRates.get(a.currency, s.currency || 'SGD')
     const quote = document.querySelector('#scan-rate')
-    if (quote) quote.textContent = reviewRateText(a, fx)
+    if (quote) figures.write(quote,reviewRateText(a, fx),'odometer')
     for (const output of document.querySelectorAll('.scan-price-fx')) {
-      output.textContent = reviewPrice(document.getElementById(output.htmlFor[0]).value, fx)
+      figures.write(output,reviewPrice(document.getElementById(output.htmlFor[0]).value, fx),'odometer')
     }
+  }
+  function reviewControls(shot,page) {
+    const remaining=shot.rows.flatMap((d,n)=>needsReview(d) || energyIssue(d) ? [n] : [])
+    const label=tr('跳到菜品','Jump to dish')
+    return '<label class="scan-skip">'+icon('rows')+'<span>'+label+'</span>'+icon('next')+
+      '<select aria-label="'+label+'" onchange="mn.inspect('+page+',Number(this.value),&quot;en&quot;)">'+
+      '<option disabled selected>'+label+'</option>'+
+      shot.rows.map((d,k)=>'<option value="'+k+'">'+(remaining.includes(k)?'• ':'')+(k+1)+' · '+E(d.en || d.name)+'</option>').join('')+
+      '</select></label>'+
+      (remaining.length ? B(remaining.length+tr(' 项待核对',' to review'),'mn.nextCheck()','m-link remaining','data-figure-mode="slide"') : '')+
+      (shot.photo ? B(icon('photo')+tr('原图','Photo'),'mn.openOriginal()','m-link quick-original','data-motion-key="review-photo"') : '')
+  }
+  m.openOriginal=()=>document.querySelector('.m-view > .scan-picture')?.click()
+  m.nextCheck=()=>{
+    const q=p(),page=q.page || 0,shot=q.draft.shots[page]
+    const pending=shot.rows.flatMap((d,n)=>needsReview(d) || energyIssue(d) ? [n] : [])
+    if (!pending.length) return
+    const top=document.querySelector('.review-jump')?.getBoundingClientRect().bottom || 0
+    const row=pending.find(n=>document.getElementById('review-item-'+n)?.getBoundingClientRect().top>top+12) ?? pending[0]
+    m.inspect(page,row,energyIssue(shot.rows[row]) || 'en')
   }
   pages.X04 = (q) => {
     if (q.draft?.saved && !q.fromCapture) journal.beginDraft(q, 'scan-review:' + q.draft.saved)
@@ -2945,7 +3461,7 @@
     return wrap(
       tr('核对菜单', 'Review menu'),
       (q.resumed ? note(tr('已恢复上次核对的内容，确认后才会更新菜单。', 'Draft restored. Confirm to update the menu.')) : '') +
-      '<section class="scan-rate-card"><label class="review-currency"><span>' +
+      '<section class="scan-rate-card" data-home-currency="'+(a.currency===(s.currency||'SGD'))+'"><label class="review-currency"><span>' +
         tr('菜单币种', 'Menu currency') +
         (a.currency ? '<small>' + E(currencySource(a)) + '</small>' : '') + '</span>' +
         '<select aria-describedby="scan-rate" onchange="mn.scanCurrency(this.value)">' +
@@ -2963,6 +3479,12 @@
         (shot.photo
           ? m.photo(shot.photo,tr('菜单原图', 'Original menu'),'scan-picture','capture-preview')
           : '') +
+        (!shot.info && !shot.failed && shot.rows.length>1 ?
+          '<div class="review-jump">'+reviewControls(shot,i)+'</div>' : '') +
+        (shot.headings?.length ? '<details class="scan-headings"><summary>'+
+          tr('页眉文字 · ','Page headings · ')+shot.headings.length+'</summary>'+
+          shot.headings.map((row,n)=>B('<span>'+E(row.originalText||row.en)+'</span><small>'+
+            tr('恢复为菜品','Restore as dish')+'</small>','mn.scanOp('+i+','+n+',"heading")','m-link')).join('')+'</details>':'')+
         (shot.info
           ? note(tr('说明页，不参与点菜。', 'Information page, excluded.'))
           : shot.failed
@@ -2976,24 +3498,24 @@
             : shot.rows
                 .map(
                   (d, j) =>
-                    '<div class="m-block">' +
+                    '<div id="review-item-'+j+'" class="m-block review-item'+(d.verified?' reviewed':'')+'">' +
                     row(
                       '<b>' + (j + 1) + ' · ' + E(d.name || d.en) + '</b>',
                       link(tr('移除', 'Remove'), 'scanOp(' + i + ',' + j + ',"remove")'),
                     ) +
                     (d.uncertain ? '<div class="read-check">'+
-                      (d.originalText ? '<small>'+tr('识别原文 · ','Read as · ')+E(d.originalText)+'</small>' : '')+
-                      (d.currencyCheck ? tr('请先核对整份菜单的币种。','Check the menu currency first.') :
+                      (d.originalText ? '<small>'+(shot.manual?tr('输入内容 · ','Entered · '):tr('识别原文 · ','Read as · '))+E(d.originalText)+'</small>' : '')+
+                      (d.currencyCheck && a.currency ? tr('币种不符，请核对单价。','Currency mismatch. Check the price.') :
                        d.multiple ? tr('有多个价格，请核对规格。','Multiple prices. Check the size.') :
                        d.confidence!=null && d.confidence<0.8 ? tr('识别把握较低，请对照原图。','Low confidence. Check the photo.') :
-                       tr('请对照原图。','Check the photo.'))+
-                      tr('看不清价格可留空。',' Leave unclear prices blank.')+'</div>' : '') +
+                       d.currencyOnly ? '' : shot.manual ? tr('请核对菜名，未知价格可留空。','Check the name. Leave the price blank if unknown.') : tr('请对照原图。','Check the photo.')) + '</div>' : '') +
                     scanField(i, j, 'en', tr('原名', 'Original name'), d.en) +
                     '<div class="scan-price-field">' + scanField(
                       i,
                       j,
                       'price',
-                      tr('单价', 'Price') + (a.currency ? ' · ' + E(a.currency) : '') + tr('（未知可留空）', ' (blank if unknown)'),
+                      tr('单价','Price') + (a.currency?' · '+E(a.currency):'')+
+                        '<span class="visually-hidden">'+tr('（未知可留空）',' (blank if unknown)')+'</span>',
                       d.price,
                       'number',
                     ) +
@@ -3025,6 +3547,26 @@
         '</div>',
     )
   }
+  function scanIdentity(d) {
+    const key = Object.keys(food).find(k => {
+      const [cn,en] = food[k]
+      const original = d.en.trim().toLowerCase()
+      return (original === en.toLowerCase() || original === cn) &&
+        (!d.name.trim() || d.name === d.en || d.name.trim() === cn)
+    })
+    const match = key && fixture('scan',key)
+    // An untouched recognition row holds the original text twice. Editing
+    // the original or clearing the optional translation leaves it blank.
+    const suggestedName = d.name===d.en ? dishArt.displayName(d) : ''
+    const displayName = d.name && d.name !== d.en ? d.name.trim() :
+      match?.name || suggestedName || d.name.trim() || d.en.trim()
+    return {match,displayName}
+  }
+  m.scanLabel=(row,language='zh-Hans')=>{
+    const reading=scanIdentity(row)
+    if(language==='en')return reading.match?.en || dishArt.englishName(row) || row.en
+    return reading.displayName
+  }
   m.useScan = (automatic = false, background = null) => {
     const a = background || (automatic ? p() : p().draft)
     if (!enjoyRates.codes.includes(a.currency)) {
@@ -3036,6 +3578,12 @@
     if (separate && automatic) return
     const previous = !separate && store(a.saved)
     if (!automatic) {
+      const badPrice=row=>!validPrice(row.price,a.currency)
+      const badPage=a.shots.findIndex(shot=>usable(shot) && shot.rows.some(badPrice))
+      if (badPage>=0) {
+        m.inspect(badPage,a.shots[badPage].rows.findIndex(badPrice),'price')
+        return toast(priceHint(a.currency))
+      }
       const invalid=a.shots.findIndex(shot=>usable(shot) && shot.rows.some(energyIssue))
       if (invalid>=0) {
         const rows=a.shots[invalid].rows
@@ -3055,7 +3603,7 @@
         ? []
         // A late page may arrive after the diner has already started selecting.
         // Keep the original for review without exposing any unconfirmed rows.
-        : shot.rows.filter(d=>!needsReview(d)).map((d) => {
+        : shot.rows.filter(d=>!needsReview(d)&&validPrice(d.price,a.currency)).map((d) => {
             d.localId ??= uid()
             return { ...d, sourcePage }
           }),
@@ -3115,20 +3663,15 @@
     for (const d of rows) {
       const price = d.price === '' || d.price == null ? null : +d.price
       const spec = d.spec || ''
-      const key = Object.keys(food).find(k => {
-        const [cn,en] = food[k]
-        const original = d.en.trim().toLowerCase()
-        return (original === en.toLowerCase() || original === cn) &&
-          (!d.name.trim() || d.name === d.en || d.name.trim() === cn)
-      })
-      const match = key && fixture('scan',key)
+      const {match,displayName}=scanIdentity(d)
       const originalDish = a.shots[d.sourcePage].lines ? match : null
-      const displayName = d.name && d.name !== d.en ? d.name.trim() : match?.name || d.name.trim() || d.en.trim()
       const matches = publicId
         ? menu(store(publicId)).filter(
             (x) => x.name === displayName && x.en === d.en.trim() && !x.kind && !spec,
           )
         : []
+      const bundled = matches.length===1 && matches[0].img
+        ? {src:matches[0].img,kind:matches[0].imageKind} : dishArt.lookup(d)
       const previousDish = d.cloud && dish(id + '-' + d.localId)
       const retained = previousDish?.imageKind==='ai' && previousDish.en===d.en.trim() &&
         previousDish.name===displayName && previousDish.category===d.category ? previousDish : null
@@ -3149,8 +3692,8 @@
         categoryEn: originalDish?.category === d.category ? originalDish.categoryEn : d.category,
         name: displayName,
         en: d.en.trim() || d.name.trim(),
-        img: d.cloud ? (retained?.img || '') : match?.img || '',
-        imageKind: d.cloud ? retained?.imageKind : match?.imageKind,
+        img: retained?.img || bundled?.src || match?.img || '',
+        imageKind: retained?.imageKind || bundled?.kind || match?.imageKind,
         price,
         spec,
         kind: spec ? 'custom' : '',

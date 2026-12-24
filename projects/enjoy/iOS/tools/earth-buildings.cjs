@@ -1,0 +1,98 @@
+// Convert the published OneMap snapshot into public catalogue building points.
+// Run from iOS. The input stays outside the app and contains no journal data.
+// Source and Singapore Open Data Licence are in EARTH-LOCAL.md.
+const fs=require('node:fs')
+const catalog=require('../V2/sg-catalog.js')
+const postal=new Map()
+const normalize=s=>(' '+String(s||'').toUpperCase().replace(/[’']/g,'').replace(/[^0-9A-Z]+/g,' ')
+  .replace(/\bST (ANDREWS|MARTINS|THOMAS|GEORGES|MICHAELS)\b/g,'SAINT $1')
+  .replace(/\b(RD|AVE|DR|ST|CTRL|CL|HWY|BLVD|PL|CRES|JLN|LOR|PK|SQ|GRN|WY)\b/g,abbrev=>({
+    RD:'ROAD',AVE:'AVENUE',DR:'DRIVE',ST:'STREET',CTRL:'CENTRAL',CL:'CLOSE',HWY:'HIGHWAY',
+    BLVD:'BOULEVARD',PL:'PLACE',CRES:'CRESCENT',JLN:'JALAN',LOR:'LORONG',PK:'PARK',SQ:'SQUARE',
+    GRN:'GREEN',WY:'WAY'
+  }[abbrev]||abbrev))
+  .replace(/\b(TOA PAYOH|GEYLANG) (LORONG \d+)\b/g,'$2 $1')
+  .replace(/\bSENG KANG\b/g,'SENGKANG').replace(/\bSENGKANG W AVENUE\b/g,'SENGKANG WEST AVENUE')
+  .replace(/\bCOMMONWEALTH AVENUE W\b/g,'COMMONWEALTH AVENUE WEST')
+  .replace(/\bN (BRIDGE|COAST)\b/g,'NORTH $1')
+  .replace(/\bHABOURFRONT\b/g,'HARBOURFRONT').replace(/\bCRESENT\b/g,'CRESCENT')
+  .replace(/\bKITCHENERS ROAD\b/g,'KITCHENER ROAD').replace(/\bRAFFLE PLACE\b/g,'RAFFLES PLACE')
+  .trim()+' ')
+if(!process.argv[3])throw new Error('Usage: node tools/earth-buildings.cjs database.json sg_postal_codes.csv [output.js]')
+for(const r of JSON.parse(fs.readFileSync(process.argv[2],'utf8'))){
+  if(!/^\d{6}$/.test(r.POSTAL)||!/^\d+[A-Z]*$/.test(r.BLK_NO)||!r.ROAD_NAME)continue
+  const lat=+r.LATITUDE,lng=+r.LONGITUDE
+  if(!(lat>1.15&&lat<1.49&&lng>103.57&&lng<104.1))continue
+  if(!postal.has(r.POSTAL))postal.set(r.POSTAL,[])
+  postal.get(r.POSTAL).push({street:normalize(r.BLK_NO+' '+r.ROAD_NAME),building:normalize(r.BUILDING),lat,lng})
+}
+// The newer snapshot has just one row per postcode. Use it for new
+// addresses only, never to resolve conflicts at multi-building sites.
+const modern=new Map()
+for(const line of fs.readFileSync(process.argv[3],'utf8').split(/\r?\n/).slice(1)){
+  if(!line)continue
+  // Only the building and address columns can contain quoted commas.
+  const fields=line.split(',')
+  const [zip,number,road]=fields,lat=Number(fields.at(-5)),lng=Number(fields.at(-4))
+  if(!/^\d{6}$/.test(zip)||!/^\d+[A-Z]*$/.test(number)||!road||road.includes('"'))continue
+  if(!(lat>1.15&&lat<1.49&&lng>103.57&&lng<104.1))continue
+  if(modern.has(zip))throw new Error('Duplicate postal code '+zip)
+  modern.set(zip,{street:normalize(number+' '+road),lat,lng})
+}
+// Alternative building names in the historical source. Even with an alias
+// the postal code, block number and street must independently match.
+const landmarks={
+  '038983':'SUNTEC CITY MALL',
+  '769098':'NORTHPOINT CITY (NORTH WING)',
+  '579837':'JUNCTION 8 SHOPPING CENTRE',
+  '819643':'CHANGI AIRPORT TERMINAL 2 BUILDING',
+  '819663':'CHANGI AIRPORT TERMINAL 3 BUILDING',
+  '819642':'CHANGI AIRPORT TERMINAL 1 BUILDING',
+  '237994':'GREAT WORLD CITY',
+  '238859':'THE PARAGON',
+  '129588':'THE CLEMENTI MALL',
+  '556083':'NEX',
+  '098585':'VIVOCITY',
+  '119963':'ALEXANDRA RETAIL CENTRE (ARC)',
+  '238873':'NGEE ANN CITY',
+  '310500':'HDB HUB',
+  '310019':'KIM KEAT PALM'
+}
+const points={}
+let exact=0,unlocated=0,newer=0
+for(const {code,outlets} of catalog)for(const [slug,branch,address,,,lat,lng] of outlets){
+  if(Number.isFinite(lat)&&Number.isFinite(lng)){exact++;continue}
+  const zip=address.match(/\b\d{6}\b/)?.[0]
+  const street=normalize(address.replace(/#\w+-[\w/]+/g,' '))
+  const matches=(postal.get(zip)||[]).filter(b=>street.includes(b.street))
+  const recent=modern.get(zip)
+  if(!matches.length&&recent&&street.includes(recent.street)){
+    points['sg-'+code+'-'+slug]=[Math.round(recent.lat*1e6),Math.round(recent.lng*1e6)]
+    newer++
+    continue
+  }
+  // Prefer the named building, not a tenant or an ATM sharing its postcode.
+  const building=normalize(branch)
+  const tower=street.match(/ TOWER ([ABC]) /)?.[1]
+  const named=matches.filter(m=>m.building&&m.building!==' NIL '&&
+    (m.building===building||m.building===building+'SINGAPORE '||
+    (landmarks[zip]&&m.building===normalize(landmarks[zip]))))
+  const options=zip==='609606'&&tower?matches.filter(m=>m.building.endsWith(' TOWER '+tower+' ')):named.length?named:matches
+  const first=options[0]
+  if(!first||options.some(v=>Math.hypot(v.lat-first.lat,v.lng-first.lng)>.00065)){
+    unlocated++
+    continue
+  }
+  // Use a real source point nearest the centre of the matches, never a
+  // synthetic coordinate from averaging points in different buildings.
+  const cost=p=>options.reduce((v,b)=>v+Math.hypot(b.lat-p.lat,b.lng-p.lng),0)
+  const best=options.reduce((a,b)=>cost(b)<cost(a)?b:a)
+  points['sg-'+code+'-'+slug]=[Math.round(best.lat*1e6),Math.round(best.lng*1e6)]
+}
+const output='// OneMap public building points, microdegrees. Generated by tools/earth-buildings.cjs.\n'+
+  '// Singapore Open Data Licence v1.0 — https://www.onemap.gov.sg/legal/opendatalicence.html\n'+
+  '// https://github.com/xkjyeah/singapore-postal-codes/tree/7730c57d77c851b51fddbf2a259cf5564f42997a\n'+
+  '// https://github.com/shahrizal18/singapore_postal_code/tree/de23303ee41ea38c84500f64c6622ec76cdce43b\n'+
+  'const earthBuildings=Object.freeze({\n'+Object.entries(points).map(([k,v])=>"  '"+k+"':["+v+"],").join('\n')+'\n})\n'
+if(process.argv[4])fs.writeFileSync(process.argv[4],output)
+console.log({exact,building:Object.keys(points).length,newer,unlocated})

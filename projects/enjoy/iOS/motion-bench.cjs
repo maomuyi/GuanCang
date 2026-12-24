@@ -10,6 +10,8 @@ const { webkit } = require('playwright'),
       process.exitCode = 1
     })
     await p.goto(pathToFileURL(path.join(process.argv[2], 'V2/index.html')).href)
+    await p.evaluate(()=>{window.directoryRows=[...sgGuide.venues]})
+    await require('./sample-catalog.cjs')(p,'H03')
     console.log(
       JSON.stringify(
         await p.evaluate(async () => {
@@ -43,7 +45,7 @@ const { webkit } = require('playwright'),
           await measure('idle', () => {}, 40)
           const base = dish('bay-nasi')
           for (let i = 0; i < 226; i++)
-            sampleDishes.push({
+            s.extraDishes.push({
               ...base,
               id: 'long' + i,
               name: '菜单样例 ' + i,
@@ -97,34 +99,18 @@ const { webkit } = require('playwright'),
             100,
           )
           if (!table().items.some((a) => a.qty === 20)) throw Error('lost visible taps')
+          // Real map motion runs in the native SDK. Exercise the current web
+          // directory rather than synthesizing events on the retired canvas.
+          sgGuide.venues.splice(0,sgGuide.venues.length,...directoryRows)
           root('H01')
-          s.map = true
-          render()
-          document.querySelector('.mapbox').setPointerCapture = () => {}
-          await measure('pan', (i) => {
-            const m = document.querySelector('.mapbox')
-            if (!i)
-              m.dispatchEvent(
-                new PointerEvent('pointerdown', {
-                  pointerId: 1,
-                  clientX: 100,
-                  clientY: 180,
-                  bubbles: true,
-                }),
-              )
-            m.dispatchEvent(
-              new PointerEvent('pointermove', {
-                pointerId: 1,
-                clientX: 100 + Math.sin(i / 20) * 60,
-                clientY: 180,
-                bubbles: true,
-              }),
-            )
-            if (i === 99)
-              m.dispatchEvent(
-                new PointerEvent('pointerup', { pointerId: 1, clientX: 50, clientY: 180, bubbles: true }),
-              )
+          go('H04',{all:true})
+          await wait(380)
+          await measure('directoryScroll', (i) => {
+            const bottom=document.documentElement.scrollHeight-innerHeight
+            if(bottom<=0)throw Error('No directory rows')
+            scrollTo(0,Math.min(bottom,i*65))
           })
+          root('H01')
           await wait(2900)
           results.idleAnimations = document
             .getAnimations()

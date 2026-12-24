@@ -1,0 +1,58 @@
+const sources={
+  "juice": "https://xhslink.com/o/83APaWErlXI",
+  "clock": "https://www.xiaohongshu.com/explore/6b23989d000000001203fd8f",
+  "receipt": "https://xhslink.com/o/274Y6Q6Qv30",
+  "tv": "https://support.apple.com/guide/tvapp/find-things-to-watch-atvbb35c9fc3/web",
+  "prime": "https://www.aboutamazon.com/news/entertainment/prime-video-makes-it-easier-to-find-your-favorite-content",
+  "disney": "https://help.disneyplus.com/en-GB/article/disneyplus-en-lc-managing-watchlist",
+  "spotify": "https://support.spotify.com/au/article/now-playing/",
+  "music": "https://support.apple.com/en-ca/guide/iphone/ipha4521ef7d/27/ios/27",
+  "netflix": "https://help.netflix.com/en/node/115312/",
+  "uber": "https://help.uber.com/en-GB/ubereats/restaurants/article/com-puc-fer-una-comanda-de-grup-?nodeId=886fdace-3cee-4658-9d3c-7cadfbec5280",
+  "doordash": "https://help.doordash.com/en-us/business/article/group-orders-faq",
+  "translate": "https://support.google.com/translate/answer/6142483/?co=GENIE.Platform%3DiOS&hl=en",
+  "beli": "https://apps.apple.com/us/app/beli/id1478375386",
+  "maps": "https://support.google.com/maps/answer/7280933?co=GENIE.Platform%3DiOS&hl=en",
+  "airbnb": "https://www.airbnb.com/help/article/1236",
+  "resy": "https://blog.resy.com/2021/09/notify/",
+  "photos": "https://support.apple.com/guide/iphone/browse-your-photo-library-iph7d24753a5/27",
+  "journal": "https://support.apple.com/en-euro/guide/iphone/iph6257be047/26/ios/26",
+  "letterboxd": "https://support.letterboxd.com/hc/en-us/articles/15178763117967-How-should-I-use-Letterboxd",
+  "sheets": "https://developer.apple.com/design/human-interface-guidelines/sheets",
+  "apple": "https://developer.apple.com/videos/play/wwdc2025/284/",
+  "duo": "https://developer.apple.com/videos/play/tech-talks/111461/"
+}
+// [product, interaction, decision in ENJOY, scene, link]
+const studies={
+  juice:['果汁卡片','饮品斜着探出白卡，名字放在左边。滑到下一杯，黑色圆按钮还在原处。','拖动餐厅卡，整张卡随手指倾斜。松手划走，下一家从下方接上。','Meals','看果汁切换'],
+  clock:['闹钟与日程','向上拉，原来占大半屏的闹钟缩到上方，腾出位置给列表。','上拉店名时，主图收至页顶，下方露出菜单。下拉回到刚才那家店。','Meals','看上下拉动'],
+  receipt:['收据扫描','原图保持稳定，光带经过时浮出金额。识别完成，光圈带出可以操作的清单。','把菜名和标价对到原图上。核价时点一行回看对应位置，读不清的金额留给用户确认。','Light','看收据扫描'],
+  tv:['Apple TV','首屏是精选内容。可以直接继续观看，也能点栏目标题看整组，进详情后再浏览剧集。','打开先看一家餐厅。点封面进菜单，返回时保留刚才那家店。','H01','浏览精选内容'],
+  prime:['Prime Video','大幅海报让主推内容先被看见，下一行再按主题组织更多选择。','一张卡推荐一家店。想换口味，点「换一家」或横滑。','H01','产品设计介绍'],
+  disney:['Disney+','片单用加号保存感兴趣的内容，可以再点一次移除。','点爱心把这家店放进「想吃」。点菜单里的「＋」才会加菜。','Want','管理片单'],
+  spotify:['Spotify','手机的播放条贴着底部导航，点开就回到正在播放的内容。','只在有进行中餐桌时显示一条捷径。展开侧栏时，把它放进侧栏，留出正文空间。','Resume','正在播放'],
+  music:['Apple Music','轻点迷你播放器后可以打开待播清单，调整顺序或移除单曲。','已选菜品从菜单底部展开。加减数量后随时收起，刚才看到的分类和菜品不会被推走。','Cart','待播清单'],
+  netflix:['Netflix','「继续观看」允许移走不想留在这一行的内容。','收起餐桌入口只影响显示。用撤销就能找回来，也可以从「我的餐桌」继续。','Resume','移出继续观看'],
+  uber:['Uber Eats','同伴用各自的设备加菜，发起人在最后一步核对整单，再锁定选择。','客人看自己的菜和整桌菜，发起人汇总后给店员看。ENJOY 到这一步仍然没有下单。','C01','多人点餐流程'],
+  doordash:['DoorDash','团体订餐可以由组织者设置每位参与者的预算上限。','把按人和按桌的金额分开。换人数时先看变化，时价不按零元处理。','T02','团体订单与预算'],
+  translate:['Google 翻译','从相机或相册读取文字，图片的清晰度会影响识别和翻译。','核价时能随时放大原图。币种不明确、多个价格或低置信度的行要单独核对。','X04','翻译图片'],
+  beli:['Beli','用去过和想去两类清单记录餐厅，地点也能放到地图上查看。','把地图放进主动探索和个人记录。首页留给这一餐，相册按用餐日期排列。','Map','应用介绍'],
+  maps:['Google 地图','地点可以存进不同清单，并给单个地点添加备注。','店名、分店地址和自己的备注留在同一行。移除后点撤销，顺序和备注一起恢复。','L02','创建地点清单'],
+  airbnb:['Airbnb','心愿单可以沿用搜索时的日期，之后还可以继续修改。','从想吃的菜开始约饭，带上分店和菜名。改时间只调整这一份计划。','Plans','使用心愿单'],
+  resy:['Resy','设置候位提醒要选日期、时段和人数。收到提醒之后才有机会完成预订。','保留时间和人数的快捷修改。计划只记录打算去的时间，不写成已经订到位。','L03','Notify 提醒'],
+  photos:['Apple 照片','相片图库可以按年、月定位，也能回到全部照片继续浏览。','在相册里按时间找饭，切到月度或年度看回顾。缺照片的记录照日期保留。','S05','浏览图库'],
+  journal:['Apple 手记','既能搜正文，也可以按照片和地点等内容筛选条目。','在本机用同行人、菜名和手记组合搜索。结果详情按筛选后的顺序翻看。','Find','搜索手记'],
+  letterboxd:['Letterboxd','写观影日记时可以补日期和影评，标记看过和写一篇评论是两个动作。','吃过就能记一顿，不要求同时写短评。换一道写也不会自动带进私人手记。','F02','记录与评论'],
+  sheets:['Apple · 弹出表单','单项任务要有清楚的取消与确认方式，结束后回到原来的上下文。','清单命名、调整规格和编辑备注用就地表单，收起不提交。需要删除时单独确认。','Options','Sheets'],
+  apple:['Apple · 导航栏','内容滚动时，系统控制可以让出更多阅读空间。','继续点菜放在导航旁。向下浏览时缩小底栏，往回滚动就恢复文字。','Resume','WWDC25 · UIKit'],
+  duo:['Apple · iPhone Duo','折叠和展开会改变 App 的可用空间。系统状态栏有时在侧面，需要给它留位置。','读系统安全区，把导航放在对应侧边。内屏竖向使用底栏。切换时，同一桌菜和没填完的表单都留在原处。','H07','Duo 适配指南']
+}
+const chapters=[
+  ['第一眼','第一眼，先回答去哪吃','主参考是 Apple TV。让人先看懂这一餐，再决定要不要看更多。',['tv','prime','disney'],'H01','看首页'],
+  ['继续点菜','关掉一层，接着刚才的事','用户记得那道菜，不一定记得它在菜单的第几行。',['spotify','music','netflix'],'Cart','试着改数量'],
+  ['多人点菜','同一桌，分清谁在做什么','客人选菜，发起人核对。递给店员时，屏幕上只留下要沟通的内容。',['uber','doordash','translate'],'C01','试试同桌点菜'],
+  ['想吃和计划','从有点想去，到定下时间','收藏一家店很轻松。真正安排一顿饭，还需要分店、日期和同行人。',['beli','maps','airbnb','resy'],'Plans','看下一顿'],
+  ['用餐回忆','从一段回忆找到那家店','记得谁同行，或者只记得一道菜，也应该能找回那一顿。',['photos','journal','letterboxd'],'S01','打开相册'],
+  ['屏幕与导航','展开手机，继续手上的事','在 iOS 27.2 模拟器核对了 Duo 内外屏的横竖四种布局。预览里可以手动换边，App 会跟随系统状态栏。',['apple','duo','sheets'],'X04','横屏核对菜单'],
+  ['餐厅与拍摄','横滑换店，上拉看菜单','对照三段参考，试试封面切换、详情展开和拍菜单时的识别反馈。',['juice','clock','receipt'],'Meals','试试滑动换店']
+]

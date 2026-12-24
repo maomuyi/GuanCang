@@ -1,6 +1,15 @@
 {
-  "originHash" : "beb66280c2db8e18a0f0ee7ff9075837c4828ff9ed2ca5b83d0b1f84f96607f3",
+  "originHash" : "ed366f00da13602122ef1a76742b0a2df3815022bc82bf8962f58c03153faa89",
   "pins" : [
+    {
+      "identity" : "ios-maps-3d-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/googlemaps/ios-maps-3d-sdk.git",
+      "state" : {
+        "revision" : "d9dabf699995ea705c4cb354c43ec8998fa8405c",
+        "version" : "1.0.0"
+      }
+    },
     {
       "identity" : "ios-maps-sdk",
       "kind" : "remoteSourceControl",
@@ -8,6 +17,15 @@
       "state" : {
         "revision" : "0a12af046bb5c5dec6b600e23f251d2e610596b1",
         "version" : "11.4.0"
+      }
+    },
+    {
+      "identity" : "ios-places-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/googlemaps/ios-places-sdk",
+      "state" : {
+        "revision" : "6b262913ab32cb6d319074c54c2a060c9ba300ef",
+        "version" : "11.4.1"
       }
     }
   ],

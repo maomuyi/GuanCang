@@ -1,0 +1,172 @@
+/* Edge-to-edge artwork, a single primary action and horizontal shelves. */
+body.cinema { --bg:#050505; background:var(--bg) }
+.cinema #app { padding:0 0 calc(var(--bottom) + 112px); max-width:760px; position:relative }
+.cinema #app:has(.offline) { padding-top:var(--safe) }
+.tonight-top {
+  position:absolute; inset:calc(var(--safe) + 9px) 17px auto;
+  z-index:3; display:flex; align-items:center; gap:8px; color:white;
+}
+.tonight-top h1 {
+  flex:1; margin:0; font-size:clamp(1.65rem,7.6vw,2.2rem); line-height:1;
+  font-weight:860; letter-spacing:-.052em; text-shadow:0 1px 12px #0005;
+}
+.tonight-top .plain, .tonight-save {
+  position:relative; background:#17171959; border:1px solid #ffffff26; padding:0;
+  display:grid; place-items:center; color:white; border-radius:50%; width:44px; height:44px;
+  backdrop-filter:blur(20px) saturate(145%); -webkit-backdrop-filter:blur(20px) saturate(145%);
+}
+.tonight-top .ic { width:21px; height:21px; stroke-width:2 }
+.tonight-top .has-unread::after { top:7px; right:7px; background:#f55e54; width:7px; height:7px }
+.spotlights, .food-strip {
+  display:flex; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-inline:contain;
+  scrollbar-width:none; -webkit-overflow-scrolling:touch;
+}
+.spotlights::-webkit-scrollbar, .food-strip::-webkit-scrollbar {display:none}
+.spotlight {
+  isolation:isolate; position:relative; display:flex; flex:0 0 100%; min-width:0;
+  align-items:flex-end; justify-content:center; scroll-snap-align:center; scroll-snap-stop:always;
+  padding:calc(var(--safe) + max(150px,26svh)) 16px 5px;
+  min-height:clamp(395px,72svh,815px); color:white;
+}
+.spotlight-art {
+  position:absolute; inset:0; width:100%; height:100%; min-height:0; z-index:-1;
+  background:#111; border-radius:0; padding:0; overflow:hidden;
+}
+.spotlight-art img, .cover-art img, .meal-cover img {
+  display:block; width:100%; height:100%; object-fit:cover; object-position:50% 40%;
+}
+.spotlight[data-idea="square"] img { object-position:50% 59% }
+.spotlight-art::after {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(180deg, #0006, #0000 26%, #0000 43%, #03030366 60%, #040404db 82%, var(--bg) 100%);
+}
+.spotlight-info { width:100%; text-align:center; pointer-events:none; text-shadow:0 2px 12px #0008 }
+.spotlight-info h2 {
+  font-size:clamp(2.36rem,11.8vw,4rem); font-weight:800; line-height:1.12; letter-spacing:-.045em;
+  margin:0 auto 8px; text-wrap:balance; max-width:100%;
+}
+:lang(en) .spotlight-info h2 { font-size:clamp(1.95rem,9.1vw,3.65rem) }
+.spotlight-info p { margin:0; font-size:1rem; line-height:1.4; font-weight:500; color:#f5f5f7; text-wrap:balance }
+.spotlight-actions { display:flex; justify-content:center; align-items:center; gap:12px; margin:17px 0 0 }
+.spotlight-actions button { pointer-events:auto }
+button.tonight-main {
+  background:#fafafa; color:#0a0a0b; display:inline-flex; gap:8px; padding:10px 25px;
+  border-radius:48px; min-height:48px; align-items:center; justify-content:center;
+  font-size:1rem; font-weight:700; line-height:1.22; min-width:min(44vw,194px);
+}
+.tonight-main .ic { width:19px; height:19px; stroke-width:2.4; flex:none }
+.tonight-save { background:#ffffff24; width:48px; height:48px; flex:none }
+.tonight-save .ic { width:25px; height:25px; stroke-width:2.4 }
+.tonight-save[aria-pressed=true] { color:#fff; background:#ffffff38 }
+.tonight-dots { display:flex; justify-content:center; align-items:center; padding:1px 0 6px }
+.tonight-dots button { display:grid; place-items:center; background:none; margin:0; padding:0; width:clamp(32px,10vw,44px); min-height:44px }
+.tonight-dots i { width:7px; height:7px; border-radius:8px; background:#ffffff59 }
+.tonight-dots button[aria-pressed=true] i { width:20px; background:#fff }
+.tonight-empty { padding:calc(var(--safe) + 124px) 24px 44px }
+.tonight-more { padding-inline:18px }
+.home-resume { margin:0 auto 16px }
+.home-resume :is(.resume,.line) { width:100%; text-align:left; padding:12px 0; background:none; margin:0 }
+.home-resume .resume { display:flex; align-items:center; gap:12px }
+.food-rail { margin-bottom:22px }
+.food-rail h2 { margin:0 0 5px; font-size:1.33rem; letter-spacing:-.02em }
+button.rail-head { display:flex; align-items:center; gap:3px; text-align:left; font:inherit; padding:0; background:none }
+.rail-head .ic { color:#8a8a90; width:18px; height:18px; stroke-width:3 }
+.food-strip { gap:12px; margin:0 -18px; padding:0 18px 3px; scroll-padding-inline:18px }
+.food-tile { flex:0 0 min(68%,320px); scroll-snap-align:start; text-align:left; padding:0; color:#fff; background:none; border-radius:12px }
+.cover-art {display:block; aspect-ratio:1.7; border-radius:13px; overflow:hidden; background:#222}
+.food-tile b { display:block; font-size:1.04rem; margin-top:7px; font-weight:650 }
+.food-tile small { display:block; font-size:.85rem; color:#b3b3b8; margin-top:1px }
+.art-caption { color:var(--muted); margin:18px 0 0; font-size:.78rem }
+.tabbed #tabs:not([hidden]) {
+  width:min(calc(100% - 32px),560px); padding:5px; margin:auto; bottom:max(12px,calc(var(--bottom) - 11px));
+  border:1px solid #ffffff38; border-radius:60px; background:#242426c7;
+  backdrop-filter:blur(30px) saturate(168%); -webkit-backdrop-filter:blur(30px) saturate(168%);
+  box-shadow:inset 0 1px 2px #ffffff12,0 6px 24px #0004;
+}
+.tabbed #tabs button { position:relative; border-radius:46px; min-height:48px; padding:4px 0; color:white; font-weight:550 }
+.tabbed #tabs .selected { color:#66afff; background:#ffffff18; font-weight:660 }
+.tabbed #tabs .tab-mark { display:none }
+.tabbed #tabs button:nth-child(3) .ic { padding:0; width:26px; height:26px; margin:0 auto; background:none; color:inherit }
+.tabbed #tabs .ic { stroke-width:2; margin-bottom:2px }
+.meal-feature { display:flex; flex-direction:column }
+.meal-feature h2 { font-size:1.57rem; letter-spacing:-.025em; margin:18px 0 3px; text-wrap:balance }
+.meal-items { margin-top:12px; border-top:1px solid var(--line) }
+.meal-feature p { font-size:1rem; color:#d2d2d7; margin:12px auto 0; line-height:1.6 }
+.meal-cover { border-radius:20px; position:relative; aspect-ratio:1.8; max-height:330px; overflow:hidden }
+.meal-cover small { position:absolute; bottom:9px; left:10px; font-size:.69rem; background:#0009; color:white; padding:2px 7px; border-radius:6px }
+.meal-address { display:flex; align-self:flex-start; text-align:left; align-items:center; background:none; color:var(--focus); padding:4px 0; gap:7px; font-size:.91rem }
+.meal-address .ic { width:18px; height:18px; flex:none }
+.meal-address span { flex:1 }
+.meal-dish .meal-thumb { width:44px; height:44px; flex:none; object-fit:cover; border-radius:10px }
+.meal-dish .grow { min-width:0; overflow-wrap:anywhere }
+.meal-dish .price { text-align:right; min-width:4em }
+.meal-qty { color:var(--muted); white-space:nowrap }
+.meal-total { display:flex; gap:8px; justify-content:space-between; flex-wrap:wrap; align-items:baseline;
+  margin:15px 0; color:var(--muted); font-variant-numeric:tabular-nums }
+.meal-total strong { color:var(--ink); font-size:1.18rem }
+.meal-total:has(strong) { margin-bottom:0 }
+.meal-items .line { padding-block:14px }
+.meal-feature > small { line-height:1.5; display:block; margin:7px 0 18px }
+.meal-actions { display:flex; gap:11px; padding-top:12px; margin-top:auto; border:none; background:#151515f0; -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px) }
+#app:has(> .meal-feature) { display:flex; flex-direction:column; min-height:100svh }
+#app > .meal-feature { flex:1 }
+.meal-feature > .caution { margin-bottom:12px }
+.meal-actions .tonight-main { flex:1; padding-inline:14px }
+.meal-menu { border-radius:45px; min-width:26% }
+@media (prefers-reduced-motion:no-preference) {
+  .tonight-dots i { transition:width .18s ease-out,background-color .18s }
+  :is(.tonight-save,.tonight-main,.food-tile) { transition:transform .16s ease-out }
+  :is(.tonight-save,.tonight-main,.food-tile):active { transform:scale(.96) }
+}
+@media (max-width:365px), (max-height:700px) {
+  .spotlight-info h2 { margin-block:6px; font-size:2.15rem }
+  .spotlight-actions { margin-top:12px }
+  .spotlight { padding-top:calc(var(--safe) + 145px); min-height:clamp(358px,65svh,485px) }
+  .tonight-dots { padding:0 }
+  .food-rail h2 { font-size:1.15rem }
+}
+@media (min-aspect-ratio:1/1) {
+  .spotlight { min-height:480px }
+}
+@media (prefers-contrast: more) {
+  .tonight-top .plain,.tonight-save,.tabbed #tabs:not([hidden]) { background:#171719 }
+}
+
+.directory-filters { display:flex; gap:7px; overflow:auto; margin:4px -18px 0; padding:10px 18px; scrollbar-width:none }
+.directory-filters button { flex:none }
+#app > .searchbox { container:search-field / inline-size }
+@container search-field (max-width:19rem) {
+  .searchbox .scan-entry { min-width:44px; justify-content:center }
+  .searchbox .scan-entry span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+}
+.venue-no-art { display:none }
+.venue:has(.venue-no-art),.m-view .m-dish:not(.price-on-request):not(:has(.m-dish-photo)) { grid-template-columns:minmax(0,1fr) }
+.venue .photoBtn:has(.venue-no-art) { display:none }
+.map-return { display:flex; align-items:center; gap:5px }
+.map-return .searchbox { flex:1 }
+.map-return > button { border-radius:50%; background:#151515; flex:none }
+.menu-source summary { min-height:44px; padding-block:10px }
+
+/* Night mode keeps its full-height photograph and the same meal terms. */
+.spotlight .poster-terms {
+  font-size:clamp(13px,.92rem,19px); font-weight:550; font-variant-numeric:tabular-nums;
+  margin-top:7px; line-height:1.3; color:#ffffffde
+}
+#app .spotlight:not(.plated) .tonight-save[aria-pressed=true],
+#app .film-tile .film-save[aria-pressed=true] { color:#141510; background:var(--lime) }
+@media(prefers-reduced-motion:no-preference) {
+  #app .spotlight:not(.plated) .spotlight-art img { transform:translateX(var(--drift,0%)) }
+}
+#app .meal-tile .cover-art {
+  display:grid; align-items:end; position:relative; isolation:isolate; aspect-ratio:1.7;
+  min-height:5.5rem; background:#1a1715
+}
+#app .meal-tile .cover-art img { position:absolute; inset:0; z-index:-2 }
+#app .meal-tile .cover-art::after {
+  content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(transparent 25%,#100b0866 67%,#0d0906d4)
+}
+#app .meal-tile .cover-art b {
+  margin:0; padding:12px; text-align:start; color:white; font-size:1.14rem; line-height:1.2;
+  letter-spacing:-.022em; font-weight:710; text-shadow:0 1px 5px #0004; overflow-wrap:anywhere
+}
+#app .meal-tile small { margin:6px 2px 0; line-height:1.35; font-variant-numeric:tabular-nums }

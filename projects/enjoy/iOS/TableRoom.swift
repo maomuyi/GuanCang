@@ -35,18 +35,14 @@ import WebKit
             token.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) })
       else { return reply(nil, invalid) }
       start(token, web: web, reply: reply)
-    case "roomQR", "roomCopy":
+    case "roomQR":
       guard let link = body["url"] as? String, link.utf8.count <= 1024,
             let parts = URLComponents(string: link), parts.host?.isEmpty == false,
             parts.user == nil, parts.password == nil,
             (!TableRelay.endpoint.isEmpty && link.hasPrefix(TableRelay.endpoint + "/#key=")) ||
             (!authority.isEmpty && link == invitation && stillValid())
       else { return reply(nil, invalid) }
-      if action == "roomCopy" {
-        UIPasteboard.general.setItems([["public.utf8-plain-text": link]],
-          options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(7200)])
-        reply(true, nil)
-      } else if let png = Self.qr(link) {
+      if let png = Self.qr(link) {
         reply(["qr": png], nil)
       } else { reply(nil, invalid) }
     default:
@@ -177,7 +173,14 @@ import WebKit
         case .invalid(let code):
           self.send(client, status: code)
         case .file(let url, let mime):
-          guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return self.send(client, status: 404) }
+          guard var data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return self.send(client, status: 404) }
+          if url.lastPathComponent == "join.html",
+             let script = Bundle.main.url(forResource: "figures", withExtension: "js", subdirectory: "V2"),
+             let source = try? String(contentsOf: script, encoding: .utf8) {
+            let js = source.replacingOccurrences(of: "</script", with: "<\\/script", options: .caseInsensitive)
+            let html = String(decoding: data, as: UTF8.self)
+            data = Data(html.replacingOccurrences(of: "<!-- ENJOY:figures -->", with: "<script>\(js)</script>").utf8)
+          }
           self.send(client, mime: mime, data: data)
         case .table(let object):
           guard object["key"] as? String == self.key else { return self.send(client, status: 403) }

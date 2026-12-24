@@ -1,0 +1,214 @@
+/* One calendar and aligned fields for the plan, advisor and party editor. */
+.reservation {
+  --warm-edge:#e7c69b; --field-ink:#f7f6f4; --engraving:#bdbbb8; --field-bg:#ffffff10;
+  --face:#1b1b1d; --border:#ffffff16; --digit:"Baskerville","Iowan Old Style",Georgia,serif;
+  --field-width:clamp(138px,8.6rem,170px);
+  color:var(--field-ink); border-radius:24px; padding:7px 16px 12px;
+  position:relative; isolation:isolate; container:timepiece / inline-size;
+  background:var(--face); box-shadow:inset 0 0 0 1px #ffffff0c;
+  font-variant-numeric:tabular-nums; -webkit-user-select:none; user-select:none;
+  -webkit-touch-callout:none; margin:0 auto 14px
+}
+:root[data-appearance=day] .reservation {
+  --warm-edge:#805628; --field-ink:#191818; --engraving:#65625e; --field-bg:#1f17100e;
+  --border:#251b1217; --face:#fff; box-shadow:inset 0 0 0 1px #2718060c,0 4px 14px #31251808
+}
+.reservation>header,.reservation .date-picker,.clock-face label {
+  display:flex; align-items:center; gap:6px; min-width:0
+}
+.reservation>header {
+  justify-content:space-between; font-size:.79rem; font-weight:480;
+  color:var(--engraving); padding-inline:2px; line-height:1.32
+}
+.reservation>header>span { flex:none; max-width:45%; text-align:right; text-wrap:balance; overflow-wrap:normal; font-size:clamp(12px,.76rem,17px) }
+.reservation>header label,.clock-face label {
+  position:relative; min-height:44px; cursor:pointer; -webkit-user-select:none; user-select:none
+}
+.reservation .date-picker b { font-size:clamp(15px,.96rem,21px); font-weight:560; color:var(--field-ink) }
+.reservation :is(.date-picker,.clock-face) .ic { width:16px; height:16px; stroke-width:1.8; color:var(--warm-edge) }
+.reservation .date-picker .ic:last-of-type,.reservation .clock-face label .ic { width:12px; height:12px; rotate:90deg }
+.reservation label:focus-within { outline:1px solid var(--warm-edge); outline-offset:1px; border-radius:6px }
+:root[data-skin] body :is(#app,#picker) .reservation label input:not(.place-count) {
+  position:absolute; inset:0; width:100%; height:100%; cursor:pointer;
+  min-width:0; padding:0; margin:0; opacity:0; z-index:2; font-size:16px
+}
+.calendar-band { margin:3px -3px 4px }
+.calendar-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; perspective:700px }
+:root[data-skin] body :is(#app,#picker) .reservation button.calendar-leaf {
+  position:relative; padding:6px 0 7px; background:none; border:0; display:grid; justify-items:center; align-content:center;
+  min-height:62px; min-width:0; border-radius:13px; color:var(--field-ink); font-size:1rem; gap:5px;
+  text-align:center; box-shadow:none; text-shadow:none; touch-action:manipulation; overflow:visible
+}
+:root[data-skin] body :is(#app,#picker) .calendar-days button.calendar-leaf small {
+  color:var(--engraving); font-size:clamp(10px,3.45cqi,14px); font-weight:500; line-height:1.1; margin:0
+}
+.calendar-days b { font:400 clamp(20px,7.2cqi,31px)/1 var(--digit); letter-spacing:-.035em; font-variant-numeric:lining-nums tabular-nums }
+:root[data-skin] body :is(#app,#picker) .reservation button.calendar-leaf[aria-pressed=true] {
+  background:linear-gradient(128deg,#fff9ea,#f6ead4 59%,#d9b98e);
+  color:#2d2113; box-shadow:inset 0 1px 1px #fff9,inset 0 -1.5px 0 #b99263,0 4px 16px #0003; z-index:2
+}
+:root[data-appearance=day] body :is(#app,#picker) .reservation button.calendar-leaf[aria-pressed=true] {
+  background:linear-gradient(135deg,#493625,#241d18); color:#fff5df; box-shadow:inset 0 1px 1px #fff6,0 3px 9px #35231830
+}
+:root[data-skin] body :is(#app,#picker) .reservation button.calendar-leaf[aria-pressed=true] small { color:inherit }
+.calendar-glint {
+  display:block; position:absolute; top:50%; left:50%; width:2px; height:2px;
+  border-radius:50%; box-shadow:0 0 5px #ffe3ab; background:#ffdfa4; pointer-events:none
+}
+.glass-flash {
+  position:absolute; display:block; inset:0; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(113deg,transparent 34%,#fff1 43%,#fff8 49%,#fff1 55%,transparent 65%) no-repeat;
+  background-size:310% 100%; mix-blend-mode:screen
+}
+.timepiece {
+  display:grid; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--border)
+}
+.reservation .visit-field,.reservation.resize-party {
+  display:flex; align-items:center; justify-content:space-between; min-width:0; gap:10px
+}
+.visit-field>span { font-size:.96rem; font-weight:510; line-height:1.3; text-align:start }
+.visit-clock,.guest-stepper {
+  flex:none; width:var(--field-width); height:44px; display:grid; align-items:center;
+  grid-template-columns:44px minmax(0,1fr) 44px; border-radius:24px;
+  background:var(--field-bg); color:inherit; font-variant-numeric:tabular-nums
+}
+:root[data-skin] body :is(#app,#picker) .guest-stepper :is(button,.place-count,b) {
+  display:grid; place-items:center; min-height:44px; min-width:0; width:100%; height:44px;
+  border:0; padding:0; margin:0; background:none; box-shadow:none; text-align:center;
+  color:inherit; font-size:clamp(16px,1rem,21px); line-height:1.25; font-weight:540
+}
+:root[data-skin] body :is(#app,#picker) .guest-stepper button { border-radius:50%; touch-action:manipulation }
+:root[data-skin] body :is(#app,#picker) .guest-stepper[data-wheel] button { touch-action:pan-y }
+:root[data-skin] body :is(#app,#picker) .guest-stepper button:disabled { opacity:.32 }
+.reservation .guest-stepper .ic { flex:none; width:19px; height:19px; stroke-width:1.9; pointer-events:none }
+.reservation .place-count {
+  appearance:textfield; -webkit-appearance:none; font-variant-numeric:tabular-nums;
+  -webkit-user-select:text; user-select:text; border-radius:8px
+}
+.reservation .place-count::-webkit-inner-spin-button,.reservation .place-count::-webkit-outer-spin-button { appearance:none; margin:0 }
+.reservation .place-count:focus-visible,.time-part:focus-visible { outline:2px solid var(--warm-edge); outline-offset:-3px }
+.visit-clock {
+  display:flex; justify-content:center; position:relative; cursor:pointer;
+  font-size:clamp(16px,1rem,21px); font-weight:550
+}
+.time-part {
+  display:flex; flex:none; width:44px; height:44px; align-items:center; padding-inline:1px;
+  touch-action:none; cursor:ns-resize; border-radius:9px
+}
+.time-part:first-child { justify-content:flex-end }
+.time-part.turning,.guest-stepper.turning .place-count { color:var(--warm-edge) }
+.reservation .visit-clock label { position:absolute; inset:0 0 0 auto; width:38px; justify-content:center; border-radius:22px; padding-right:6px }
+.reservation .visit-clock label .ic { color:var(--engraving); width:15px; height:15px; stroke-width:2 }
+.reservation .visit-clock label:focus-within { width:100%; padding:0 }
+:root[data-skin] body :is(#app,#picker) .reservation .visit-clock label input[type=time]:focus {
+  opacity:1; background:var(--face); color:var(--field-ink); padding-inline:10px; border:0; border-radius:22px
+}
+@media(prefers-reduced-motion:no-preference) {
+  .reservation button { transition:scale .17s,background-color .2s }
+  .reservation button:active { scale:.94 }
+}
+@container timepiece (max-width:282px) {
+  .calendar-days { gap:1px }
+  .visit-field { gap:6px }
+  .visit-field>span { font-size:.89rem }
+  .guest-stepper,.visit-clock { width:136px }
+}
+@media(prefers-contrast:more) {
+  .reservation { --engraving:var(--field-ink) }
+  .guest-stepper,.visit-clock { box-shadow:inset 0 0 0 1px var(--engraving) }
+}
+
+#app .host-plan:has(>.reservation) { position:relative; isolation:isolate; margin-top:-38px; padding-top:0 }
+#app .host-plan>.reservation { width:100%; min-width:0 }
+#app:has(.reservation) .host-cover button { bottom:49px }
+#app:has(.reservation) .host-cover small { bottom:50px }
+:root[data-skin] #app:has(.reservation) .host-cover { min-height:calc(173px + var(--safe)); height:clamp(221px,28svh,296px) }
+#app .host-cover:has(+.host-plan)::before { background:linear-gradient(#0808089c,transparent 32%,#0808089c 86%,var(--bg)) }
+@media(min-width:800px) and (min-aspect-ratio:11/10){
+  #app .host-plan:has(.host-courses)>.reservation { grid-column:1; grid-row:1/4 }
+  #app .host-plan:has(.host-courses)>.host-options { grid-column:2; grid-row:1; padding-top:52px; margin-bottom:9px }
+  #app .host-plan:has(.host-courses)>.host-courses { grid-column:2; grid-row:2/4; padding-top:4px }
+}
+
+
+:root[data-skin] body #app .host-cover .host-advisor {
+  left:auto; right:18px; top:auto; bottom:49px; border-radius:24px;
+  color:white; font:510 .9rem/1.25 -apple-system,sans-serif; letter-spacing:0;
+  backdrop-filter:blur(18px) saturate(128%); -webkit-backdrop-filter:blur(18px) saturate(128%);
+  background:linear-gradient(155deg,#ffffff25,transparent 64%),#120e0957;
+  box-shadow:var(--burnish); padding:10px 14px; min-height:44px; gap:6px;
+}
+#app .host-cover .host-advisor .ic { width:18px; height:18px }
+#app .host-cover:has(.host-advisor)>button:first-of-type { right:122px }
+#app:has(.reservation) .host-cover small {
+  bottom:106px; background:#0006; color:#fffd; border-radius:5px; padding:2px 5px; line-height:1.2
+}
+:root[data-skin] body #app .hosting-dock {
+  display:flex; gap:8px; flex-wrap:nowrap; align-items:center;
+  padding:10px clamp(11px,4.2vw,22px) calc(11px + var(--bottom));
+  border-top:0; box-shadow:inset 0 1px #fff2,0 -12px 34px #0001;
+  background:linear-gradient(165deg,#28241ff9,#111011fd 64%);
+  -webkit-backdrop-filter:blur(25px) saturate(130%); backdrop-filter:blur(25px) saturate(130%)
+}
+:root[data-skin=day] body #app .hosting-dock {
+  background:linear-gradient(165deg,#fffffffa,#fffaf3fc); box-shadow:inset 0 1px #37271513,0 -6px 22px #45311b0c
+}
+:root[data-skin] body #app .hosting-dock button { flex:1 1 33%; min-width:0; padding:8px; line-height:1.32; font-size:clamp(.89rem,3.9vw,1.02rem) }
+:root[data-skin] body #app .hosting-dock>.plain { background:#ffffff10; box-shadow:inset 0 1px #fff2,inset 0 0 0 1px #fff1; font-weight:500 }
+:root[data-skin=day] body #app .hosting-dock>.plain { background:#5d401910; box-shadow:inset 0 0 0 1px #47331712 }
+:root[data-skin] body #app .hosting-dock .host-subtotal {
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+  color:var(--ink); flex:0 1 auto; min-width:min-content; padding:0 4px 0 1px;
+  border-radius:0; background:none; font-weight:500; gap:2px
+}
+.host-subtotal span { display:flex; align-items:center; font-size:.76rem; gap:3px; color:var(--muted) }
+.host-subtotal .ic { width:13px; height:13px; rotate:-90deg }
+#app .host-subtotal b { font:500 clamp(1.12rem,5.2vw,1.45rem)/1.18 var(--serif); white-space:nowrap; letter-spacing:-.03em; font-variant-numeric:tabular-nums lining-nums }
+#app .hosting-dock .host-subtotal+.plain { flex:1.12 1 36% }
+#app .host-courses small.quote-budget { color:var(--warm); display:block; margin-top:6px }
+#app .host-courses h3:focus { outline:none }
+#app .host-courses h3:focus-visible { outline:1px solid var(--focus) }
+#app .reservation.resize-party { padding:16px }
+#app .resize-party>div:first-child b { font-size:1rem; font-weight:560 }
+#app .resize-party>div:first-child small { display:block; margin-top:4px; color:var(--engraving); font-size:.83rem }
+@media(max-width:366px) {
+  :root[data-skin] body #app .hosting-dock { gap:5px; padding-inline:10px }
+  :root[data-skin] body #app .hosting-dock button { font-size:.85rem; padding-inline:5px }
+  #app .host-subtotal b { font-size:1.12rem }
+  #app .host-cover:has(.host-advisor)>button:first-of-type { left:16px; right:108px; font-size:1.44rem }
+  :root[data-skin] body #app .host-cover .host-advisor { padding-inline:11px; right:13px }
+}
+@media(prefers-reduced-transparency:reduce){
+  :root[data-skin] body #app .hosting-dock { background:var(--bg); backdrop-filter:none; -webkit-backdrop-filter:none }
+  :root[data-skin] body #app .host-cover .host-advisor { background:#302d28; backdrop-filter:none; -webkit-backdrop-filter:none }
+}
+
+:root[data-skin] body #app>.reservation[data-owner=plan] { width:100%; margin:16px auto 0 }
+:root[data-skin] body #app .plan-schedule.plan-shifts {
+  background:none; padding:0; margin:7px 0 12px; box-shadow:none; border:0
+}
+:root[data-skin] body #app .plan-schedule.plan-shifts .plan-times { margin-block:0 }
+:root[data-skin] body #app .plan-shifts .time-restore { display:block; margin:0 0 6px auto; color:var(--gold-ink) }
+
+
+/* Keep the calendar and all three fields together on short screens. */
+@media(max-height:590px) and (min-width:582px) {
+  #picker .advisor-editor>header { padding-block:11px 3px }
+  #picker .advisor-editor>footer { padding-block:7px max(13px,calc(var(--bottom) - 9px)) }
+  :root[data-skin] body #picker .advisor-editor .task-body { padding-inline:13px }
+  :root[data-skin] body :is(#app,#picker) .reservation:not(.resize-party) {
+    padding:6px 12px 11px; display:grid;
+    grid-template-columns:36fr 64fr; grid-template-rows:auto 1fr;
+    align-items:center; column-gap:13px; margin-bottom:12px
+  }
+  .reservation>header { align-self:start; gap:0; display:block; text-align:center; padding:0 }
+  .reservation>header .date-picker { min-height:33px; justify-content:center }
+  .reservation>header .date-picker b { font-size:.85rem }
+  .reservation>header>span { line-height:1.17; font-size:.68rem; display:block; text-align:center }
+  .reservation .calendar-band { grid-column:1; grid-row:2; margin:2px 0 0 }
+  .reservation .calendar-days { grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px }
+  :root[data-skin] body :is(#app,#picker) .reservation button.calendar-leaf { min-height:50px; padding-block:5px; gap:3px; border-radius:10px }
+  :root[data-skin] body :is(#app,#picker) .calendar-days button.calendar-leaf small { font-size:10px }
+  .calendar-days b { font-size:1.15rem }
+  .reservation .timepiece { grid-column:2; grid-row:1/3; margin:0; gap:6px; border:0; padding:0; align-self:center }
+}

@@ -9,6 +9,7 @@ const { webkit } = require('playwright'),
       errors = []
     p.on('pageerror', (e) => errors.push(e.message))
     await p.goto(pathToFileURL(path.join(process.argv[2], 'V2/index.html')).href)
+    await require('./sample-catalog.cjs')(p, 'H03')
     for (const width of [320, 390, 768, 1280]) {
       for (const colorScheme of ['light', 'dark']) {
         await p.setViewportSize({ width, height: 844 })
@@ -62,9 +63,17 @@ const { webkit } = require('playwright'),
     assert(await p.evaluate(() => getComputedStyle(picker).display === 'none' && !picker.inert))
     await p.evaluate(() => {
       document.querySelector('#picker').close()
-      root('H01')
+      root('H03')
     })
     await p.waitForTimeout(350)
+    // Wide screens keep the map and results beside one another.
+    assert(await p.evaluate(()=>{
+      const map=document.querySelector('.map-base').getBoundingClientRect()
+      const rows=document.querySelector('.sheet-track').getBoundingClientRect()
+      return map.right<=rows.left+1 && map.height>0 && rows.height>0
+    }))
+    await p.setViewportSize({width:390,height:844})
+    await p.waitForFunction(()=>document.documentElement.dataset.device==='slab')
     await p.evaluate(()=>mapSheet.snap(0))
     await p.waitForFunction(()=>current().sheetStop===0)
     await p.locator('.map-deck').evaluate(el => el.scrollTo({left:el.scrollWidth,behavior:'smooth'}))

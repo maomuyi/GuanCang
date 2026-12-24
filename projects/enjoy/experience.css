@@ -2106,3 +2106,13 @@ dialog[open]:has(> .largeTicket) {
 .largeTicket { font-size: clamp(26px, 6vw, 44px); line-height: 1.35; overflow-wrap: anywhere; }
 .largeTicket .row { padding: 18px 0; border-bottom: 1px solid #ddd; }
 .largeTicket .row b { flex-shrink: 0; }
+
+.journal .journal-status:not(:empty) {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  line-height: 1.5;
+  background: #fff1dd;
+  color: #853b09;
+  scroll-margin-block: 80px;
+}

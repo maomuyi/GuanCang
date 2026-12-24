@@ -39,7 +39,12 @@ async function asset(path, res) {
     file = /^(sg-|[0-7]\.jpg$)/.test(name) ? '../../' + name : '../V2/images/' + name
   }
   try {
-    const data = await readFile(new URL(file, import.meta.url))
+    let data = await readFile(new URL(file, import.meta.url))
+    if (path === '/') {
+      const source = await readFile(new URL('../V2/figures.js', import.meta.url), 'utf8').catch(() => '')
+      if (source) data = Buffer.from(data.toString().replace('<!-- ENJOY:figures -->',
+        () => '<script>' + source.replace(/<\/script/gi, '<\\/script') + '</script>'))
+    }
     send(res, 200, data, path === '/' ? 'text/html; charset=utf-8' : 'image/jpeg')
   } catch { send(res, 404) }
 }

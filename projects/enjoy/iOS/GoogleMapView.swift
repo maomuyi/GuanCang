@@ -1,11 +1,13 @@
 import GoogleMaps
+import MapKit
+import ImageIO
 import WebKit
 
 // The home map sits behind the web content. Keep touches on the sheet and
-// floating controls in WebKit, and hand the exposed band to Google Maps.
+// floating controls in WebKit, and hand the exposed band to the active map.
 @MainActor final class ExploreCanvas: UIView {
   let web = WKWebView()
-  weak var baseMap: GMSMapView?
+  weak var baseMap: UIView?
   var exposedMap = CGRect.zero
 
   init() {
@@ -35,10 +37,29 @@ import WebKit
           key.hasPrefix("AIza"), key.count == 39 else { return false }
     return GMSServices.provideAPIKey(key)
   }()
+  private lazy var apple = NativeVenueMap()
   private weak var web: WKWebView?
   private var map: GMSMapView?
   private weak var canvas: ExploreCanvas?
   private var photos: [String: UIImage] = [:]
+  private let pinImages = NSCache<NSString, UIImage>()
+
+  // Pins share the same small thumbnail across branches. Avoid decoding a
+  // full-size menu photograph for each marker when the map is redrawn.
+  private func pinImage(_ asset: String) -> UIImage? {
+    guard asset.range(of: #"\A(?:sg-[a-z-]+|V2/images/[a-z0-9-]{1,64})\.jpg\z"#,
+                      options: .regularExpression) != nil else { return nil }
+    if let cached = pinImages.object(forKey: asset as NSString) { return cached }
+    guard let url = Bundle.main.resourceURL?.appendingPathComponent(asset),
+          let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+    let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                   kCGImageSourceCreateThumbnailWithTransform: true,
+                                   kCGImageSourceThumbnailMaxPixelSize: 224]
+    guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+    let image = UIImage(cgImage: cgImage)
+    pinImages.setObject(image, forKey: asset as NSString)
+    return image
+  }
   private var markers: [String: GMSMarker] = [:]
   private var session = ""
   private var moved = false
@@ -93,6 +114,7 @@ import WebKit
   }
 
   func close() {
+    if !Self.configured { apple.close(); return }
     endRequest()
     locationButton.removeFromSuperview()
     locationButton.configuration?.baseForegroundColor = .white
@@ -111,7 +133,12 @@ import WebKit
   }
 
   func handle(_ message: [String: Any], web: WKWebView) {
-    guard Self.configured, let action = message["action"] as? String else { return }
+    if !Self.configured {
+      apple.locate = locate
+      apple.handle(message, web: web)
+      return
+    }
+    guard let action = message["action"] as? String else { return }
     if action == "close" { close(); return }
     if action == "license" {
       let text = GMSServices.openSourceLicenseInfo()
@@ -168,6 +195,10 @@ import WebKit
     }
     guard let map else { return }
     map.frame = frame
+    // Keep one SDK view and its current camera when switching base layers.
+    // Hybrid retains street labels above satellite imagery.
+    let type: GMSMapViewType = message["satellite"] as? Bool == true ? .hybrid : .normal
+    if map.mapType != type { map.mapType = type }
     let obscured = message["hidden"] as? Bool ?? false
     map.isHidden = canvas == nil && obscured
     map.isUserInteractionEnabled = !obscured
@@ -182,8 +213,8 @@ import WebKit
       guard let key = pin["id"] as? String, let lat = pin["lat"] as? Double,
             let lng = pin["lng"] as? Double, let label = pin["label"] as? String else { continue }
       let marker = GMSMarker(position: CLLocationCoordinate2D(latitude: lat, longitude: lng))
-      if let asset = pin["photo"] as? String, asset.hasPrefix("sg-"), !asset.contains("/") {
-        photos[key] = UIImage(named: asset)
+      if let asset = pin["photo"] as? String {
+        photos[key] = pinImage(asset)
       }
       marker.userData = key
       marker.title = pin["name"] as? String
@@ -211,7 +242,9 @@ import WebKit
     locationButton.frame = CGRect(x: map.bounds.width - 62, y: bottom - 62, width: 48, height: 48)
     map.bringSubviewToFront(locationButton)
     guard let canvas else { return }
-    canvas.exposedMap = CGRect(x: 0, y: top, width: map.bounds.width, height: space)
+    // The journal map can be offset by either side of the navigation rail.
+    let exposed = CGRect(x: 0, y: top, width: map.bounds.width, height: space)
+    canvas.exposedMap = map.convert(exposed, to: canvas)
     map.accessibilityElementsHidden = space < 44 || !map.isUserInteractionEnabled
     // Keep attribution above the sheet. Avoid a degenerate projection when the
     // sheet fully covers the map or the keyboard shrinks a landscape viewport.
@@ -341,3 +374,235 @@ import WebKit
     moved = false
   }
 }
+
+// Without a configured Google SDK, the same sheet uses MapKit. Only the
+// supplied public outlet coordinates are plotted. No place search or billing
+// key is necessary for panning, selecting or re-centering the map.
+@MainActor private final class NativeVenueMap: NSObject, @MainActor MKMapViewDelegate {
+  private final class Outlet: MKPointAnnotation {
+    let key: String
+    init(key: String) { self.key = key; super.init() }
+  }
+  private weak var web: WKWebView?
+  private weak var canvas: ExploreCanvas?
+  private var map: MKMapView?
+  private var token = ""
+  private var focus = ""
+  private var moved = false
+  private var fullFrame = CGRect.zero
+  private var exposed = CGRect.zero
+  private var target: (center: CLLocationCoordinate2D, zoom: Double)?
+  private var refit: Task<Void,Never>?
+  private var points: [String:Outlet] = [:]
+  private var requestID: UUID?
+  var locate: ((@escaping (CLLocationCoordinate2D?, String?) -> Void) -> Void)?
+  private lazy var locateButton: UIButton = {
+    var style = UIButton.Configuration.filled()
+    style.image = UIImage(systemName: "scope")
+    style.baseBackgroundColor = .secondarySystemBackground
+    style.baseForegroundColor = .label
+    style.cornerStyle = .capsule
+    let button = UIButton(configuration: style)
+    button.accessibilityIdentifier = "map.recenter"
+    button.addTarget(self, action: #selector(recenter), for: .touchUpInside)
+    return button
+  }()
+  func close() {
+    requestID = nil
+    locateButton.configuration?.showsActivityIndicator = false
+    locateButton.removeFromSuperview()
+    canvas?.baseMap = nil
+    map?.delegate = nil
+    map?.showsUserLocation = false
+    map?.removeFromSuperview()
+    map = nil
+    canvas = nil
+    points.removeAll()
+    refit?.cancel()
+    target = nil
+    web = nil
+    token = ""
+    focus = ""
+    moved = false
+  }
+  private func emit(_ data: [String:Any]) {
+    web?.callAsyncJavaScript("window.receiveMapEvent(token, value)",
+      arguments: ["token":token,"value":data], in:nil, in:.page) { _ in }
+  }
+  @objc private func recenter() {
+    guard let locate,requestID == nil else { return }
+    let request = UUID()
+    requestID = request
+    locateButton.configuration?.showsActivityIndicator = true
+    locate { [weak self] point,error in
+      guard let self,requestID == request,let map else { return }
+      requestID = nil
+      locateButton.configuration?.showsActivityIndicator = false
+      guard !locateButton.isHidden,map.isUserInteractionEnabled else { return }
+      guard let point else { emit(["event":"locationError","denied":error == "denied"]); return }
+      map.showsUserLocation = true
+      frame(point, zoom:15, animated:!UIAccessibility.isReduceMotionEnabled)
+      emit(["event":"located","lat":point.latitude,"lng":point.longitude,"zoom":15])
+    }
+  }
+  func handle(_ message: [String:Any], web: WKWebView) {
+    guard let action = message["action"] as? String else { return }
+    if action == "close" { close(); return }
+    guard let key = message["session"] as? String else { return }
+    if action == "sheet",key == token { layout(message); return }
+    if action == "focus",key == token,let value = message["id"] as? String {
+      select(value, move:true)
+      return
+    }
+    guard action == "show",let x = message["x"] as? CGFloat,let y = message["y"] as? CGFloat,
+          let w = message["w"] as? CGFloat,let h = message["h"] as? CGFloat,w > 0,h > 0,
+          let pins = message["pins"] as? [[String:Any]] else { return }
+    if key != token { close() }
+    self.web = web
+    token = key
+    let frame = CGRect(x:x,y:y,width:w,height:h)
+    let fresh = map == nil
+    if fresh {
+      let view = MKMapView(frame:frame)
+      view.delegate = self
+      view.isRotateEnabled = false
+      view.isPitchEnabled = false
+      view.accessibilityIdentifier = "enjoy.outlets"
+      view.insetsLayoutMarginsFromSafeArea = false
+      view.layoutMargins = .zero
+      view.pointOfInterestFilter = .excludingAll
+      if message["sheetTop"] != nil,let host = web.superview as? ExploreCanvas {
+        canvas = host
+        host.baseMap = view
+        host.insertSubview(view, belowSubview:web)
+      } else { web.scrollView.addSubview(view) }
+      view.addSubview(locateButton)
+      map = view
+    }
+    guard let map else { return }
+    fullFrame = frame
+    let type: MKMapType = message["satellite"] as? Bool == true ? .hybrid : .standard
+    if map.mapType != type { map.mapType = type }
+    let hidden = message["hidden"] as? Bool ?? false
+    map.isHidden = canvas == nil && hidden
+    map.isUserInteractionEnabled = !hidden
+    locateButton.accessibilityLabel = message["locationLabel"] as? String ?? "My location"
+    layout(message)
+    let active = Set(pins.compactMap { $0["id"] as? String })
+    for id in Array(points.keys) where !active.contains(id) {
+      if let old = points.removeValue(forKey:id) { map.removeAnnotation(old) }
+    }
+    for pin in pins {
+      guard let id = pin["id"] as? String,let lat = pin["lat"] as? Double,let lng = pin["lng"] as? Double else { continue }
+      let coord = CLLocationCoordinate2D(latitude:lat,longitude:lng)
+      guard CLLocationCoordinate2DIsValid(coord) else { continue }
+      let item = points[id] ?? Outlet(key:id)
+      if item.coordinate.latitude != lat || item.coordinate.longitude != lng { item.coordinate = coord }
+      if item.title != pin["name"] as? String { item.title = pin["name"] as? String }
+      if item.subtitle != pin["label"] as? String { item.subtitle = pin["label"] as? String }
+      if points[id] == nil { points[id] = item;map.addAnnotation(item) }
+    }
+    if fresh {
+      if let lat=message["lat"] as? Double,let lng=message["lng"] as? Double {
+        let point=CLLocationCoordinate2D(latitude:lat,longitude:lng)
+        if CLLocationCoordinate2DIsValid(point) {
+          let zoom=min(20,max(1,message["zoom"] as? Double ?? 12))
+          self.frame(point, zoom:zoom, animated:false)
+        }
+      } else if !points.isEmpty {
+        map.showAnnotations(Array(points.values),animated:false)
+      }
+    }
+    select(message["id"] as? String ?? "",move:false)
+  }
+  // A region fitted to the whole device can put every pin behind the sheet.
+  // Fit only the unobstructed area. MapKit's layout margins reserve the rest.
+  private func frame(_ coordinate: CLLocationCoordinate2D, zoom: Double, animated: Bool) {
+    guard let map else { return }
+    target=(coordinate,zoom)
+    // MapKit fits an edge-padded rect to the safe area. A short strip can
+    // leave it with zero height. Use the whole surface, offset the centre
+    // to the visible band, and keep the sheet out of the map projection.
+    let scale=MKMapRect.world.width/256/pow(2,min(20,max(1,zoom)))
+    let point=MKMapPoint(coordinate)
+    let rect=MKMapRect(x:point.x-exposed.midX*scale,y:point.y-exposed.midY*scale,
+                       width:map.bounds.width*scale,height:map.bounds.height*scale)
+    map.setVisibleMapRect(rect,edgePadding:.zero,animated:animated)
+  }
+  private func layout(_ data:[String:Any]) {
+    guard let map else { return }
+    let height=fullFrame.height
+    let top=max(0,data["controlsBottom"] as? CGFloat ?? 0)
+    let bottom=min(height,data["sheetTop"] as? CGFloat ?? height)
+    let space=max(0,bottom-top)
+    let previous=exposed
+    var visibleFrame=fullFrame
+    if canvas != nil { visibleFrame.size.height=min(height,max(145,bottom)) }
+    if map.frame != visibleFrame { map.frame=visibleFrame }
+    exposed=CGRect(x:0,y:top,width:map.bounds.width,height:space)
+    locateButton.isHidden=space<92 || !map.isUserInteractionEnabled
+    locateButton.frame=CGRect(x:map.bounds.width-62,y:bottom-62,width:48,height:48)
+    map.bringSubviewToFront(locateButton)
+    if let canvas {
+      canvas.exposedMap=map.convert(exposed,to:canvas)
+      map.accessibilityElementsHidden = space<44 || !map.isUserInteractionEnabled
+      if previous != exposed {
+        refit?.cancel()
+        if target != nil && space>=64 {
+          // Wait for the sheet to settle before centring, never fight a pan.
+          refit=Task { [weak self] in
+            try? await Task.sleep(for:.milliseconds(120))
+            guard !Task.isCancelled,let self,let target=self.target,!self.moved else { return }
+            self.frame(target.center,zoom:target.zoom,animated:false)
+          }
+        }
+      }
+    }
+  }
+  private func select(_ id:String, move:Bool) {
+    let prior=focus
+    focus=id
+    guard let map else { return }
+    for key in [prior,id] {
+      guard let pin=points[key],let mark=map.view(for:pin) as? MKMarkerAnnotationView else { continue }
+      mark.markerTintColor = key == id ? .systemOrange : .systemIndigo
+      mark.displayPriority = key == id ? .required : .defaultHigh
+    }
+    if move,let item=points[id] {
+      let z=log2(Double(map.bounds.width)/256*MKMapRect.world.width/max(1,map.visibleMapRect.width))
+      frame(item.coordinate,zoom:z,animated:!UIAccessibility.isReduceMotionEnabled)
+    }
+  }
+  func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+    guard let pin=annotation as? Outlet else { return nil }
+    let view=mapView.dequeueReusableAnnotationView(withIdentifier:"branch") as? MKMarkerAnnotationView ??
+      MKMarkerAnnotationView(annotation:pin,reuseIdentifier:"branch")
+    view.annotation=pin
+    view.glyphImage=UIImage(systemName:"fork.knife")
+    view.markerTintColor = focus == pin.key ? .systemOrange : .systemIndigo
+    view.displayPriority = focus == pin.key ? .required : .defaultHigh
+    return view
+  }
+  func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+    guard let pin=view.annotation as? Outlet else { return }
+    select(pin.key,move:false)
+    emit(["event":"pin","id":pin.key])
+    mapView.deselectAnnotation(pin,animated:false)
+  }
+  func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
+    moved=mapView.subviews.contains { $0.gestureRecognizers?.contains {
+      $0.state == .began || $0.state == .changed
+    } == true }
+  }
+  func mapView(_ view: MKMapView,regionDidChangeAnimated animated: Bool) {
+    guard view === map else {return}
+    guard exposed.height>20 else { return }
+    let r=view.convert(exposed,toRegionFrom:view),c=r.center,lat=r.span.latitudeDelta/2,lng=r.span.longitudeDelta/2
+    let z=log2(Double(exposed.width)/256.0*360.0/max(0.000001,r.span.longitudeDelta))
+    if moved { target=(c,z);refit?.cancel() }
+    emit(["event":"camera","lat":c.latitude,"lng":c.longitude,"zoom":z,
+          "north":c.latitude+lat,"south":c.latitude-lat,"west":c.longitude-lng,"east":c.longitude+lng,"moved":moved])
+    moved=false
+  }
+}
+

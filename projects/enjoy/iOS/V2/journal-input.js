@@ -3,13 +3,26 @@ const journalInput = (() => {
   const norm = value => String(value || '').normalize('NFKC').toLowerCase().replace(/[\s·]/g,'')
   const pad = n => String(n).padStart(2,'0')
   const shift = (date,n) => new Date(Date.parse(date) + n*86400000).toISOString().slice(0,10)
-  function dayOf(text, today, plan) {
-    const explicit = text.match(/\b(20\d\d)[-年/](\d{1,2})[-月/](\d{1,2})/)
-    if (explicit) {
-      const day = explicit[1]+'-'+pad(explicit[2])+'-'+pad(explicit[3])
-      return Number.isFinite(Date.parse(day)) && shift(day,0) === day ? day : ''
+  // Calendar expressions are shared by search, planning and the advisor. A
+  // malformed date must never become a clock-only edit to an earlier visit.
+  function calendar(text, today, plan) {
+    const input=String(text||'').normalize('NFKC')
+    const token=input.match(/(?:20\d\d\s*年\s*)?\d{1,2}\s*月\s*\d{1,2}\s*[日号]?|\b20\d\d[-/]\d{1,2}[-/]\d{1,2}\b|(?:本|这|下|上)?(?:周|星期)[一二三四五六日天末]|大后天|前天|昨天|昨晚|今天|今晚|今早|明天|明日|明早|明晚|后天|\b(?:day before yesterday|day after tomorrow|last night|today|tonight|yesterday|tomorrow|(?:this |next )?weekend)\b/i)
+    if(!token)return {raw:'',day:'',uncertain:false}
+    const raw=token[0].trim()
+    const explicit=raw.match(/^(?:(20\d\d)\s*[-年/]\s*)?(\d{1,2})\s*[-月/]\s*(\d{1,2})/)
+    if(explicit){
+      const [,year,m,d]=explicit
+      const tail='-'+pad(m)+'-'+pad(d)
+      let full=Number(year||today.slice(0,4))
+      // The next occurrence for plans, the most recent one for journal entries.
+      if(!year && (plan?full+tail<today:full+tail>today))full+=plan?1:-1
+      const day=full+tail
+      const valid=Number.isFinite(Date.parse(day))&&shift(day,0)===day
+      return {raw,day:valid?day:'',uncertain:!valid,yearInferred:!year}
     }
-    const weekday = text.match(/(上|下|本|这)?(?:周|星期)([一二三四五六日天])/)
+    if(/末|weekend/i.test(raw))return {raw,day:'',uncertain:true}
+    const weekday=raw.match(/(上|下|本|这)?(?:周|星期)([一二三四五六日天])/)
     if (weekday) {
       const now = new Date(today).getUTCDay() || 7
       const target = '一二三四五六日'.indexOf(weekday[2].replace('天','日')) + 1
@@ -18,21 +31,30 @@ const journalInput = (() => {
       if (weekday[1]==='下') offset += 7
       if (!weekday[1] && plan && offset<0) offset += 7
       if (!weekday[1] && !plan && offset>0) offset -= 7
-      return shift(today,offset)
+      return {raw,day:shift(today,offset),uncertain:false}
     }
-    const days = [/前天|day before yesterday/i,/昨天|昨晚|yesterday|last night/i,
-      /今天|今晚|今早|today|tonight/i,/明天|明晚|tomorrow/i,/后天|day after tomorrow/i]
-    const index = /day after tomorrow/i.test(text) ? 4 : days.findIndex(re=>re.test(text))
-    return index < 0 ? '' : shift(today,index-2)
+    const days=[/前天|day before yesterday/i,/昨天|昨晚|yesterday|last night/i,
+      /今天|今晚|今早|today|tonight/i,/明天|明日|明早|明晚|tomorrow/i,/后天|day after tomorrow/i,/大后天/]
+    const index=days.findIndex(re=>re.source&&new RegExp('^(?:'+re.source+')$','i').test(raw))
+    return {raw,day:index<0?'':shift(today,index-2),uncertain:index<0}
   }
-  function clockOf(text, model) {
+  const dayOf=(text,today,plan)=>calendar(text,today,plan).day
+  function clockOf(text, model, previousService) {
     const q = text.replace(/(十一|十二|[一二两三四五六七八九十])(?=点)/g, x=>
       x==='十一' ? '11' : x==='十二' ? '12' : String('零一二三四五六七八九十'.indexOf(x.replace('两','二'))))
-    const match = q.match(/(\d{1,2})(?:[:：](\d\d)|点(半|\d{1,2})?|\s*(?=[ap]m\b))/i)
+    // “七点6人” gives a party size, not six minutes past seven.
+    const match = q.replace(/点(?=\d+\s*(?:位|个?人|桌|pax|guests?))/gi,'点 ')
+      .match(/(\d{1,2})(?:[:：](\d\d)|点(半|\d{1,2})?|\s*(?=[ap]m\b))/i)
     if (!match) return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(model) ? model : ''
     let hour = +match[1]
     const minutes = match[3] === '半' ? 30 : +(match[2] || match[3] || 0)
-    if (hour < 12 && /晚|下午|pm\b/i.test(q)) hour += 12
+    // Explicit dayparts override the previous meal. Only early afternoon
+    // hours need conversion at lunch (11:30 and 12:30 stay unchanged).
+    const morning=/[今明]早|早上|早晨|上午|凌晨|清晨|早[餐饭]|morning|\bam\b|\dam\b/i.test(q)
+    const lunch=/中午|正午|午[餐饭市]|lunch/i.test(q)
+    const evening=/晚|下午|傍晚|dinner|evening|tonight|night|pm\b/i.test(q)
+    const service=morning?'morning':lunch?'lunch':evening?'dinner':previousService
+    if (hour > 0 && (service==='dinner' && hour < 12 || service==='lunch' && hour < 4)) hour += 12
     if (hour === 12 && /凌晨|am\b/i.test(q)) hour = 0
     return hour < 24 && minutes < 60 ? pad(hour)+':'+pad(minutes) : ''
   }
@@ -58,7 +80,7 @@ const journalInput = (() => {
       if (!value || String(draft[key]) === String(value)) return
       changes[key] = value
       const before = plan && draft[key] && ['date','count'].includes(key) ? String(draft[key]).replace('T',' ') : ''
-      rows.push([label, before ? before+' → '+display : display])
+      rows.push({key,label,before,display})
     }
     const venues = stores().filter(v=>!s.offline || locallyAvailable(v.id))
     const hits = venues.filter(present)
@@ -80,7 +102,9 @@ const journalInput = (() => {
       put('place',facts.venue,t('店名','Place'))
     }
     const today = plan ? localPlanDay() : new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
-    const day = dayOf(text,today,plan), time = clockOf(text,facts.time)
+    const {day,uncertain}=calendar(text,today,plan)
+    const time = clockOf(text,facts.time)
+    if(uncertain)return {warnings:[t('请先确认具体日期。','Choose an exact date first.')],rows:[],changes:{}}
     if (!day && /周[一二三四五六日天末]|星期|下周|上周|下月|上月|\d+月\d+|weekend|next week|last week/i.test(text))
       warnings.push(t('没有确定日期，请手动核对。','Check the date manually.'))
     if (plan) {
@@ -93,11 +117,17 @@ const journalInput = (() => {
       else if (day || time) warnings.push(t('请补全用餐日期和时间。','Complete the date and time.'))
       const request = parseRequest(text)
       const count = request.explicitCount ? request.count : quoted(facts.count) ? +facts.count : 0
-      if (Number.isInteger(count) && count > 0 && count <= 100) put('count',count,t('人数','Guests'))
+      if (Number.isInteger(count) && count > 0 && count <= 100) {
+        put('count',count,t('人数','Guests'))
+        if(request.children!=null)put('children',request.children,t('其中儿童','Children'))
+      }
     } else {
       if (day && day > today) return {warnings:[t('这顿还没吃，可以先建用餐计划。','This is a future meal. Create a plan instead.')],rows:[],changes:{}}
       put('date',day,t('日期','Date'))
       put('time',time,t('时间','Time'))
+      const request=parseRequest(text)
+      if(request.explicitCount && Number.isInteger(request.count) && request.count>0 && request.count<=100)
+        put('count',request.count,t('用餐人数','Party size'))
       const payment = text.match(/(?:实付|付了|花了|共花|\bpaid\b|\bspent\b)\s*[:：]?\s*(.*)/i)
       if (!/预算|人均|每人|budget|each|per person/i.test(text) && (draft.paid == null || draft.paid === '')) {
         const unit = draft.paidCurrency || draft.currency || store(draft.store || changes.store)?.currency || s.currency || 'SGD'
@@ -125,7 +155,7 @@ const journalInput = (() => {
       put(key,[...names].join('、'),t('同行人','With'))
     }
     const venue = draft.store || changes.store
-    const menu = venue ? dishes().filter(d=>d.store === venue) : []
+    const menu = venue ? menuFor(venue) : []
     const matches = menu.filter(present).filter(d=>!menu.some(other=>other!==d && present(other) &&
       [d.name,d.en].some(n=>quoted(n) && [other.name,other.en].some(o=>quoted(o) && norm(o).includes(norm(n))))))
     if (!/没吃|不吃|不要|忌口|过敏|avoid|allerg|didn.t|without/i.test(text)) {
@@ -146,10 +176,15 @@ const journalInput = (() => {
   }
   function view(p,plan=false) {
     const editing = plan && !!p.plan
+    const example=editing ? t('推迟半小时，改成三人','30 minutes later, 3 guests') :
+      p.draft?.store || p.draft?.place ?
+        (plan ? t('明晚7点，三个人','Tomorrow 7pm, 3 guests') : t('昨晚7点，实付 S$35','Last night at 7pm, paid S$35')) :
+        (plan ? t('明晚7点，三人去珍宝海鲜河畔坊','Tomorrow 7pm, 3 people at JUMBO Seafood Riverside Point') :
+          t('昨晚在鼎泰丰百利宫吃了小笼包','Last night at Din Tai Fung Paragon, paid S$24'))
     return `<form class="journal-input" onsubmit="event.preventDefault();journalInput.read(this)">
       <label for="journal-sentence">${icon('spark')}${editing?t('一句话改计划','Adjust this plan'):plan?t('一句话安排','Describe your plans'):t('一句话记一顿','Describe your meal')}</label>
       <div><input id="journal-sentence" maxlength="500" autocomplete="off" enterkeyhint="go"
-        placeholder="${editing?t('推迟半小时，改成三人','30 minutes later, 3 guests'):plan?t('明晚7点，三人去南岸小馆','Tomorrow 7pm, 3 people at South Bank Kitchen'):t('昨晚在南岸小馆吃了椰浆鸡饭','Last night at South Bank Kitchen, paid $24')}"
+        placeholder="${esc(example)}"
         value="${esc(p.sentence || '')}" oninput="current().p.sentence=this.value">
         <button type="submit">${t('整理','Review')}</button></div>
       ${window.enjoyCloud ? '<button type="button" class="cloud-action" onclick="journalInput.read(this.form,true)">'+t('用千问整理','Review with Qwen')+'</button>' : ''}</form>`
@@ -192,9 +227,7 @@ const journalInput = (() => {
     if (!fresh() || picker.open || assistant.open) return
     const resolved=agentTools.resolve(text,false)
     if (resolved.ambiguous && !resolved.brands.some(v=>v.id===p.draft.store)) {
-      return choose(t('选择分店','Choose a branch'),resolved.brands.map(v=>[
-        [name(v),v.address].filter(Boolean).join(' · '),()=>{ if (fresh()) review(v) }
-      ]))
+      return venuePicker.open({venues:resolved.brands,accept:id=>{if(fresh()) review(store(id))}})
     }
     review()
     function review(chosen) {
@@ -204,23 +237,60 @@ const journalInput = (() => {
         if (conflict) warnings.push(conflict)
       }
       if (!rows.length) return toast(warnings[0] || t('没找到可填的新内容，请补充店名或时间。','No new details found. Add a venue or time.'))
-      picker.innerHTML = '<div class="between"><h2>'+t('核对这次填写','Review changes')+'</h2>'+
-        ib('close',t('关闭','Close'),'picker.close()')+'</div><dl class="journal-preview">'+
-        rows.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>'+
-        warnings.map(w=>'<p>'+esc(w)+'</p>').join('')+'<button class="primary">'+t('填入草稿','Apply to draft')+'</button>'
-      picker.querySelector('.primary').onclick = () => {
-        picker.close()
-        if (!fresh()) return
-        Object.assign(p.draft,changes)
-        if (changes.companions || changes.time) p.extraOpen=true
-        if (changes.people || changes.count) p.partyEdited=true
-        // The DOM patcher reuses the input when both rendered defaults are
-        // empty. Clear the live value too, but only after the user applies it.
-        input.value = p.sentence = ''
-        render(0)
-      }
-      picker.showModal()
+      const venue=store(changes.store || p.draft.store)
+      const art=venuePhoto(venue,dish(changes.wish || p.draft.wish))
+      const place=venue && !changes.store ? '<div class="change-origin">'+
+        (art?.src?pic(art.src):icon('food'))+'<b>'+esc(name(venue))+'</b></div>':''
+      const body='<div class="task-body">'+place+'<div class="journal-preview">'+
+        rows.map(({key,label,before,display})=>{
+          if(key==='date' && before && before.slice(0,10)===display.slice(0,10)){
+            label+=' · '+before.slice(0,10)
+            before=before.slice(11)
+            display=display.slice(11)
+          }
+          return '<label data-bind="'+esc(key)+'">'+
+          '<span class="grow"><small>'+esc(label)+'</small><span class="change-to">'+
+          (before?'<span>'+esc(before)+'</span>'+icon('next'):'')+'<b>'+esc(display)+'</b></span></span>'+
+          (rows.length>1?'<input type="checkbox" aria-label="'+esc(label)+'" checked>':'')+'</label>'
+        }).join('')+'</div>'+
+        warnings.map(w=>'<p class="caution">'+esc(w)+'</p>').join('')+'</div>'+
+        '<footer><button type="button" class="primary">'+t('填入草稿','Apply to draft')+'</button></footer>'
+      journey.sheet(t('核对这次填写','Review changes'),body,'change-sheet',panel=>{
+        const submit=panel.querySelector('footer button')
+        const choices=new Map(Array.from(panel.querySelectorAll('[data-bind]'),node=>[node.dataset.bind,node.querySelector('input')]))
+        const includes=k=>!choices.get(k) || choices.get(k).checked && !choices.get(k).disabled
+        panel.onchange=()=>{
+          // A menu row and its branch must travel together. Currency and
+          // geography below follow the parent field, never their own switch.
+          for(const k of ['wish','items']){
+            const control=choices.get(k)
+            if(control)control.disabled=!!changes.store && !includes('store')
+          }
+          submit.disabled=!rows.some(({key})=>includes(key))
+        }
+        submit.onclick=()=>{
+          if(!picker.open||!panel.isConnected||submit.disabled)return
+          picker.close()
+          if(!fresh())return
+          const parent={city:'store',country:'store',paidCurrency:'paid'}
+          const patch=Object.fromEntries(Object.entries(changes).filter(([key])=>includes(parent[key]||key)))
+          const before={...p.draft}, flags={partyEdited:p.partyEdited,extraOpen:p.extraOpen}
+          const value=p.sentence || input.value
+          Object.assign(p.draft,patch)
+          if (patch.companions || patch.time) p.extraOpen=true
+          if (patch.people || patch.count) p.partyEdited=true
+          input.value=p.sentence=''
+          const applied=JSON.stringify(p.draft)
+          render(0)
+          toast(t('已填入草稿','Draft updated'),()=>{
+            if(current()!==page||JSON.stringify(p.draft)!==applied||p.sentence)return
+            p.draft=before
+            Object.assign(p,flags,{sentence:value})
+            render(0)
+          })
+        }
+      },t('关闭','Close'))
     }
   }
-  return {view,read,moveTime}
+  return {view,read,moveTime,calendar,dayOf,clockOf,relativeMinutes}
 })()

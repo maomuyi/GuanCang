@@ -8,6 +8,15 @@ const info = key => execFileSync('plutil',['-extract',key,'raw',path.join(bundle
 const meta = {version:info('CFBundleShortVersionString'),build:info('CFBundleVersion')}
 ;(async()=>{
   assert.equal(info('UILaunchScreen.UIColorName'),'LaunchBackground')
+  // SwiftPM embeds Maps 3D as a dynamic framework. Catch a missing search
+  // path before install, including on builds without any Google credentials.
+  const executable=path.join(bundle,info('CFBundleExecutable'))
+  const linked=execFileSync('otool',['-L',executable],{encoding:'utf8'})
+  if(linked.includes('@rpath/GoogleMaps3D.framework/GoogleMaps3D')){
+    const commands=execFileSync('otool',['-l',executable],{encoding:'utf8'})
+    assert.match(commands,/path @executable_path\/Frameworks \(offset /)
+    assert(require('node:fs').existsSync(path.join(bundle,'Frameworks/GoogleMaps3D.framework/GoogleMaps3D')))
+  }
   const browser = await webkit.launch({executablePath:process.env.WEBKIT_BIN})
   try {
     for (const zh of [true,false]) {
@@ -19,6 +28,7 @@ const meta = {version:info('CFBundleShortVersionString'),build:info('CFBundleVer
       await p.addInitScript(meta=>{
         window.enjoyApp=meta
         window.eventsQA=[]
+        Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}})
         window.webkit={messageHandlers:{enjoyMedia:{postMessage:async msg=>{
           eventsQA.push(msg)
           if(msg.action==='discoveryLocation') throw Error('undetermined')
@@ -34,10 +44,12 @@ const meta = {version:info('CFBundleShortVersionString'),build:info('CFBundleVer
       const back=()=>p.getByRole('button',{name:zh?'返回':'Back',exact:true}).tap()
       await p.goto(pathToFileURL(path.join(bundle,'V2/index.html')).href)
       await p.waitForFunction(()=>eventsQA.some(m=>m.action==='firstFrame'))
-      assert.deepEqual(await p.evaluate(()=>eventsQA.filter(m=>m.action==='discoveryLocation').map(m=>m.prompt)),[false])
-      await tap('筛选','Filters')
+      assert.deepEqual(await p.evaluate(()=>eventsQA.filter(m=>m.action==='discoveryLocation').map(m=>m.prompt)),[])
+      await p.locator('.tonight-top button').first().tap()
+      await p.getByRole('button',{name:zh?'筛选 · 新加坡':'Filters · Singapore',exact:true}).tap()
       await tap('使用当前位置','Use my location')
       assert.equal(await p.evaluate(()=>eventsQA.at(-1).prompt),true)
+      await back()
       await back()
       await tap('我的','Me')
       await tap('设置与隐私','Settings & privacy')
@@ -51,30 +63,29 @@ const meta = {version:info('CFBundleShortVersionString'),build:info('CFBundleVer
       assert.match(await p.innerText('.about-brand'), /悟空造物/)
       await tap('版本与更新','App updates')
       await shot('updates')
-      const latest = await p.innerText('.release-notes p')
-      await tap('版本历史记录','Version history')
-      await shot('history')
-      assert.equal(await p.locator('.release-notes p').first().innerText(), latest)
-      assert(await p.locator('.release-notes li').count() > 0)
+      const latest = p.locator('.release-notes').first()
+      assert((await latest.locator('p').innerText()).length > 0)
+      assert(await latest.locator('li').count() > 0)
+      const versions = await p.locator('.release-notes header b').allTextContents()
+      assert.equal(new Set(versions).size, versions.length)
+      assert.equal(await p.locator('.release-history').count(), versions.length > 1 ? 1 : 0)
       await back()
-      assert.equal(await p.evaluate(()=>current().id),'M11')
-      await back()
+      assert.equal(await p.evaluate(()=>current().id),'M08')
       await tap('数据与权限','Data & permissions')
       await shot('permissions')
       await tap('打开系统设置','Open iPhone Settings')
       assert.equal(await p.evaluate(()=>eventsQA.at(-1).action),'appSettings')
       await back()
       await tap('意见反馈','Feedback')
-      assert(await p.isDisabled('#feedback-share'))
+      assert(await p.isDisabled('#feedback-copy'))
       await p.fill('#feedback-text','  QA feedback  ')
-      await p.tap('#feedback-share')
-      const message=await p.evaluate(()=>eventsQA.at(-1))
-      assert.deepEqual(Object.keys(message).sort(),['action','text'])
-      assert.equal(message.action,'share')
-      assert(message.text.endsWith('\n\nQA feedback'))
-      assert(message.text.includes(meta.version+' ('+meta.build+')'))
+      await p.tap('#feedback-copy')
+      const copied = await p.evaluate(()=>window.copied)
+      assert(copied.endsWith('\n\nQA feedback'))
+      assert(copied.includes(meta.version+' ('+meta.build+')'))
+      assert.equal(await p.evaluate(()=>eventsQA.some(x=>x.action==='share')),false)
       assert.equal(await p.inputValue('#feedback-text'),'  QA feedback  ')
-      assert(await p.isEnabled('#feedback-share'))
+      assert(await p.isEnabled('#feedback-copy'))
       assert(!await p.evaluate(()=>localStorage.getItem(key).includes('QA feedback')))
       assert.deepEqual(errors,[])
       await p.close()

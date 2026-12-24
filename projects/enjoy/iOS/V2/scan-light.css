@@ -1,0 +1,314 @@
+/* Use the paper as the progress view. The controls and live region stay
+   in the DOM whether or not a GPU surface can be allocated. */
+body[data-screen=X03] #app:has(.scan-progress) { padding:0; max-width:none; height:100dvh; overflow:hidden }
+body[data-screen=X03] #app:has(.scan-progress) .topbar { display:none }
+body[data-screen=X03] #app .m-view:has(.scan-progress) { padding:0; margin:0; max-width:none; height:100dvh; width:100%; overflow:hidden }
+body #app .m-view .scan-progress {
+  display:flex; flex-direction:column; position:relative; align-items:center; justify-content:center; text-align:center;
+  background:#040404; color:white; border:none; padding:calc(var(--safe) + 21px) 8% max(18px,var(--bottom));
+  width:100%; height:100%; max-height:100dvh; margin:0; border-radius:0; overflow:hidden; gap:12px; isolation:isolate
+}
+#app .scan-progress .scan-scene {
+  width:100%; flex:1; min-height:0; display:grid; position:relative; place-items:center;
+  margin:0; max-width:min(86vw,720px); padding:0; background:none; aspect-ratio:auto
+}
+#app .scan-scene img.still-paper { position:absolute; inset:0; object-fit:contain; width:100%; height:100%; max-height:none; display:block; border-radius:0 }
+#app .scan-scene .ic { width:62px; height:62px; color:#c3d4ff }
+#app .scan-caption { position:relative; z-index:2; flex:none; min-height:56px; display:grid; align-content:center; gap:6px; padding-top:7px; max-width:100% }
+#app .m-view .scan-progress .scan-caption h2 { color:white; font-size:1.08rem; margin:0; font-weight:590; letter-spacing:-.01em; line-height:1.3 }
+#app .m-view .scan-progress .scan-caption small { color:#c6c6cf; margin:0; font-size:.86rem; line-height:1.3; font-variant-numeric:tabular-nums }
+#app .m-view .scan-progress .scan-caption small[hidden] { display:none }
+#app .m-view .scan-progress .scan-cancel { background:#ffffff16; color:white; min-width:124px; margin:0; border:none; min-height:46px; border-radius:26px; padding:9px 19px; flex:none; position:relative; z-index:2; font-weight:560 }
+#app .scan-progress.ready .scan-caption { opacity:.68; transition:opacity .15s ease-out }
+.scan-optics { pointer-events:none; position:absolute; inset:0; overflow:hidden; isolation:isolate; width:100%; height:100%; z-index:1 }
+.scan-optics.transition { position:fixed; inset:0; height:100dvh; width:100vw; z-index:140; user-select:none }
+.scan-optics>canvas { position:absolute; inset:0; width:100%; height:100%; display:block }
+.scan-optics.use-fallback { background:#040405 }
+.scan-optics .flat-document { position:absolute }
+.scan-optics .flat-document :is(img,canvas) { position:absolute; inset:0; width:100%; height:100%; display:block; max-width:none; border-radius:1px }
+.scan-optics .flat-document img { filter:brightness(.91) }
+.prism-line {
+  position:absolute; height:3%; transform:translateY(-50%); left:-5%; width:110%; pointer-events:none;
+  background:linear-gradient(90deg,#d6ab6377,#f8ebcc66 12%,#fff1cd27 50%,#f8ebcc66 88%,#d6ab6377);
+  filter:blur(2px);mix-blend-mode:screen;border-radius:40%;box-shadow:0 0 12px #edcf9259
+}
+.prism-line::after { content:''; position:absolute; inset:42% 8%; background:white; border-radius:50% }
+.scan-optics.use-fallback.revealing {
+  -webkit-mask-image:radial-gradient(circle,transparent calc(var(--expansion) - 32px),black var(--expansion));
+  mask-image:radial-gradient(circle,transparent calc(var(--expansion) - 32px),black var(--expansion))
+}
+.prism-echo {
+  display:block; position:absolute; top:50%; left:50%; width:256px; height:256px;
+  border-radius:50%;background:conic-gradient(#fff2d8,#cfa36b,#f5efe6,#86694d,#fff2d8);
+  opacity:0; -webkit-mask-image:radial-gradient(circle,transparent 54%,black 68%,transparent 77%);
+  mask-image:radial-gradient(circle,transparent 54%,black 68%,transparent 77%); filter:blur(7px)
+}
+#app .scan-actions .scan-original-link { display:flex; align-items:center; justify-content:center; gap:8px }
+#app .scan-actions img.scan-token { height:32px; width:26px; flex:none; object-fit:cover; border-radius:5px; transform:rotate(-5deg); box-shadow:0 0 0 1px #fff4,0 2px 6px #0005 }
+#app .scan-art.ink-arrived { position:relative }
+@media(prefers-reduced-motion:no-preference) {
+  .scan-art.ink-arrived img { animation:scan-dish-in .38s cubic-bezier(.17,.78,.25,1) both }
+  .scan-art.ink-arrived::before {
+    content:''; position:absolute; inset:-20%; border-radius:50%;
+    background:conic-gradient(#f1d2a3,#fff6ea,#765a32,#ebcc9c,#f1d2a3);z-index:2;
+    -webkit-mask:radial-gradient(circle,transparent 46%,#000 57%,transparent 68%);
+    mask:radial-gradient(circle,transparent 46%,#000 57%,transparent 68%);
+    animation:plated-wave .44s ease-out both; pointer-events:none
+  }
+  @keyframes plated-wave { from { opacity:.83; transform:scale(.22) } to { opacity:0; transform:scale(1.36) } }
+  @keyframes scan-dish-in { from { opacity:.2; transform:scale(.94) } to { opacity:1; transform:scale(1) } }
+}
+@media(max-height:560px) {
+  body #app .m-view .scan-progress { padding-block:calc(var(--safe) + 6px) max(9px,var(--bottom)); gap:5px }
+  #app .scan-caption { min-height:42px; padding-top:0 }
+}
+@media(prefers-reduced-motion:reduce) {
+  .scan-optics { display:none }
+}
+
+#app .capture-actions .capture-mode {
+  min-height:60px; min-width:63px; border-radius:21px; display:flex; align-items:center; justify-content:center;
+  color:var(--ink); font-size:.82rem; line-height:1.2; padding:6px 10px; background:var(--paper)
+}
+#app .capture-actions .capture-mode[aria-pressed=true] { background:var(--action); color:var(--on-action) }
+#app .capture-actions .capture-mode svg { width:23px; height:23px }
+#app .capture-frame .denied-note { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:16px; color:white; background:#151517 }
+#app .capture-frame .denied-note .plain { color:#aad8ff; background:#ffffff12; border-radius:26px; min-height:48px }
+#app .capture-frame .rehearsal-lens { container-type:size; background:linear-gradient(128deg,#16100dab,#151312cc),url(../sg-satay.jpg) center/cover }
+#app .rehearsal-lens .framed-menu { width:min(76cqw,62cqh); max-width:86%; position:relative; aspect-ratio:640/840; transform:rotate(-3.5deg); pointer-events:none }
+#app .rehearsal-lens .framed-menu img { display:block; width:100%; height:100%; transform:none; object-fit:contain; animation:none; filter:drop-shadow(5px 9px 12px #0008) }
+#app .framed-menu i { position:absolute; width:23px; height:23px; border:solid white; border-width:3px 0 0 3px; border-radius:8px 0 0 0 }
+#app .framed-menu i:nth-of-type(1) { top:-10px; left:-10px }
+#app .framed-menu i:nth-of-type(2) { top:-10px; right:-10px; transform:rotate(90deg) }
+#app .framed-menu i:nth-of-type(3) { right:-10px; bottom:-10px; transform:rotate(180deg) }
+#app .framed-menu i:nth-of-type(4) { left:-10px; bottom:-10px; transform:rotate(-90deg) }
+#app .rehearsal-lens~.capture-corners { display:none }
+@media(prefers-reduced-motion:no-preference){
+  #app .framed-menu { animation:aim-sheet .62s cubic-bezier(.26,.68,.24,1) }
+  @keyframes aim-sheet { from { transform:rotate(-5.5deg) scale(1.035) } }
+  #app .framed-menu i { animation:lock-on .6s cubic-bezier(.2,.68,.25,1) both }
+  @keyframes lock-on { from { opacity:0; scale:1.7 } to { opacity:1; scale:1 } }
+  #app .capture-camera span { transition:scale .16s,opacity .16s }
+  #app .capture-camera:active span { scale:.86; opacity:.72 }
+}
+
+#app .m-view .original-dock:has(.translate-photo) { display:flex; flex-wrap:wrap; align-items:center; gap:10px; justify-content:space-around }
+#app .m-view .original-dock:has(.translate-photo) button { flex:1 1 110px; min-width:0; line-height:1.22; padding:11px 12px; border-radius:26px; min-height:49px }
+#app .m-view .original-dock .translate-photo { background:var(--soft); color:var(--ink); font-weight:590; border:none }
+#app .m-view .original-dock .translate-photo[aria-pressed=true] { background:#26364e; color:#c6ddff }
+#app .m-view .original-dock .translate-photo:disabled { opacity:.64 }
+#app .m-view .caption-note { color:var(--muted); font-size:.89rem; text-align:center; margin:12px 0; line-height:1.42 }
+#app .original-page:has(.live-labels),#picker .menu-zoom:has(.live-labels) { position:relative; isolation:isolate }
+#app .live-labels,#picker .live-labels { position:absolute; pointer-events:none; z-index:1 }
+#app .original-page:has(.live-labels) .paper-band,#picker .menu-zoom:has(.live-labels) .paper-band { visibility:hidden }
+#app .dish-lead .local-art { min-height:49px; display:inline-flex; align-items:center; gap:7px; margin:8px 0 13px; padding:12px 18px; background:#24242a; color:#d1e5ff; border-radius:26px }
+#app .image-working {
+  position:relative; isolation:isolate; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px;
+  margin-top:12px; padding:24px; height:clamp(210px,33svh,350px); border-radius:24px; background:#121118; color:white;
+  font-weight:620; line-height:1.28; text-align:center; overflow:hidden
+}
+#app .image-working svg { width:39px; height:39px; stroke-width:1.45 }
+#app .image-working i {
+  width:min(82%,240px); aspect-ratio:1; border-radius:50%; position:absolute; z-index:-1;
+  background:conic-gradient(#f3d39e,#77512c,#f7efdd,#917d67,#f3d39e);
+  -webkit-mask-image:radial-gradient(circle,transparent 40%,#0008 52%,#000 54%,transparent 68%);
+  mask-image:radial-gradient(circle,transparent 40%,#0008 52%,#000 54%,transparent 68%); filter:blur(4px); opacity:.7
+}
+@media(prefers-reduced-motion:no-preference){
+  #app .image-working i { animation:ink-orbit 3.8s linear infinite }
+  @keyframes ink-orbit { 0% { transform:rotate(0) scale(.91) } 50% { transform:rotate(180deg) scale(1.13) } 100% { transform:rotate(360deg) scale(.91) } }
+  #app .original-page .live-labels { animation:read-lines .71s cubic-bezier(.22,.56,.26,1) }
+  @keyframes read-lines { from { clip-path:inset(0 0 100% 0) } to { clip-path:inset(0 0 0 0) } }
+  #app .original-page:has(.live-labels)::after {
+    content:''; position:absolute; height:8%; top:0; left:1%; right:1%; border-radius:50%; z-index:2; pointer-events:none;
+    background:linear-gradient(103deg,#7bcafa,#ffa6fc,#ffc387,#91f8fd,#c193ff,#fac2be);
+    box-shadow:0 0 14px #f88fff88; mix-blend-mode:screen; filter:blur(6px); opacity:0;
+    animation:gloss-pass .71s cubic-bezier(.22,.56,.26,1)
+  }
+  @keyframes gloss-pass { from{ transform:translateY(-80%);opacity:0 } 20%,80% { opacity:.8 } to { transform:translateY(1230%);opacity:0 } }
+  #app .m-hero.ink-arrived { animation:new-dish .56s ease-out }
+  @keyframes new-dish { from { opacity:.35; clip-path:circle(7% at 50% 50%) } to { opacity:1; clip-path:circle(78% at 50% 50%) } }
+}
+
+#app .m-view .scan-headings { background:none; border:0; margin:3px 0 8px; padding:0 }
+#app .m-view .scan-headings summary { min-height:44px; font-size:.91rem; font-weight:530; color:var(--muted); padding:11px 1px }
+#app .m-view .scan-headings .m-link { display:flex; width:100%; align-items:center; gap:12px; padding:9px 3px; justify-content:space-between; min-height:49px; text-align:start; line-height:1.26; overflow-wrap:anywhere; border-top:1px solid var(--line) }
+#app .m-view .scan-headings .m-link small { color:var(--focus); font-size:.84rem; font-weight:540; max-width:45%; text-align:end; flex:none }
+:root[data-device=duoOpen] #app .m-view:has(#m-review-issues):has(>.scan-picture) .scan-headings { grid-column:2 }
+
+#app .original-page[data-captioned],#picker .menu-zoom[data-captioned] { -webkit-touch-callout:none; user-select:none; -webkit-user-select:none }
+#app .original-page.show-paper .live-labels,#picker .menu-zoom.show-paper .live-labels { opacity:0 }
+#app .original-page.show-paper::after { display:none }
+:root[data-appearance=day] #app .m-view .original-dock .translate-photo[aria-pressed=true] { color:var(--carbon); background:var(--lime) }
+@media(prefers-reduced-motion:no-preference){
+  #app .live-labels,#picker .live-labels { transition:opacity .115s ease }
+  #picker .menu-zoom .live-labels { animation:read-lines .38s cubic-bezier(.22,.56,.26,1) }
+}
+
+/* The original remains an independent zoom button. The photo targets
+   sit beside it, never inside an interactive element. */
+#app .paper-photo { position:relative; margin:6px 0; min-width:0; isolation:isolate }
+#app .paper-photo .original-page { margin:0 }
+#app .paper-photo .caption-links { position:absolute; z-index:2; pointer-events:none }
+#app .caption-links button {
+  position:absolute; width:44px; height:44px; padding:5px; display:grid; place-items:center;
+  margin:-22px 0 0 -22px; background:none; border:none; pointer-events:auto; color:#121214;
+  border-radius:50%; -webkit-touch-callout:none; touch-action:pan-y pinch-zoom
+}
+#app .caption-links button :is(img,svg) {
+  width:34px; height:34px; object-fit:cover; border:1.5px solid #fffe; border-radius:50%;
+  box-shadow:0 1px 6px #3e250c32; pointer-events:none
+}
+#app .caption-links button svg { padding:7px; background:var(--lime) }
+#app .paper-photo .show-paper+.caption-links { opacity:0 }
+@media(prefers-reduced-motion:no-preference){
+ #app .paper-photo .caption-links { transition:opacity .115s ease }
+ #app .caption-links button>img,#app .caption-links button>svg { animation:thumb-enter .3s .46s cubic-bezier(.19,.74,.31,1.16) backwards }
+ @keyframes thumb-enter { from { scale:.35; opacity:0 } to { scale:1; opacity:1 } }
+}
+
+
+:root[data-device=duoFold] #app .m-view .paper-photo .scan-original img { max-height:69svh }
+#app .m-view .dish-lead .scan-story .typical-ingredients {
+  font-size:.91rem; padding-top:12px; line-height:1.47; margin:12px 0 0; color:var(--muted); border-top:1px solid var(--line)
+}
+:root[data-skin=day] #app .m-view .dish-lead .scan-story { background:#fff; color:var(--ink); border:none; box-shadow:0 2px 14px #17171d05 }
+:root[data-skin=day] #app .m-view .dish-lead .scan-story :is(b,p:not(.typical-ingredients)) { color:var(--ink) }
+:root[data-skin=day] #app .m-view .dish-lead .scan-story .typical-ingredients { color:#4e4e53 }
+:root[data-skin=day] #app .m-view .dish-lead .scan-pronounce { min-height:44px; color:#505059; margin:8px 0 4px }
+:root[data-skin=day] #app .m-view .dish-lead .scan-pronounce button { background:white; border-radius:23px; padding-inline:15px; font-size:.91rem }
+:root[data-skin=day] #app .dish-lead .local-art { background:var(--lime); color:var(--carbon) }
+
+
+/* On the inner display the offer remains next to the dishes. The order
+   tray is shared across both columns. Compact layouts retain one list. */
+#app .scan-pair { display:none }
+#app .scan-lead,#app .scan-catalogue { display:contents }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view:has(>.scan-lead) {
+  display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:0 var(--gutter);
+  grid-auto-rows:auto; align-items:start; align-content:start
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view>.scan-lead {
+  display:block; grid-area:1/1; min-width:0; position:sticky; top:calc(var(--safe) + 62px);
+  max-height:calc(100svh - var(--safe) - var(--bottom) - 147px); overflow:auto; padding:0 5px 5px 0;
+  scrollbar-width:thin; scroll-padding-block:12px
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view>.scan-catalogue { display:block; min-width:0; grid-area:1 / 2 }
+:root[data-device=duoOpen] #app .m-view:has(.scan-summary) .m-sheet-section { display:block }
+:root[data-device=duoOpen] #app .m-view:has(.scan-summary) .m-sheet-section h3 { margin-top:9px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view:has(.scan-summary) .m-dock { grid-area:2 / 1 / auto / -1; align-self:end }
+:root[data-device=duoOpen] #app .scan-summary .scan-pair { display:flex; align-items:center; gap:9px; margin:7px 0 9px }
+:root[data-device=duoOpen] #app .scan-pair img {
+  width:clamp(70px,45%,130px); min-width:0; flex:1; object-fit:cover; height:min(12.8svh,90px); border-radius:16px
+}
+:root[data-device=duoOpen] #app .scan-brief:has(.scan-plan) { padding:6px 14px 9px }
+:root[data-device=duoOpen] #app .scan-summary .scan-brief>div { flex-wrap:wrap; gap:3px 9px }
+:root[data-device=duoOpen] #app .m-view:has(.scan-summary) .scan-actions { gap:2px 12px }
+:root[data-device=duoOpen] #app .m-view .scan-catalogue .scan-cats { margin-top:0; padding:2px 0 9px }
+:root[data-device=duoOpen] #app .scan-lead .scan-summary .scan-meta { flex-wrap:wrap; gap:5px }
+:root[data-device=duoOpen] #app .scan-catalogue .m-sheet-row { padding-block:14px; gap:16px }
+:root[data-device=duoOpen] #app .m-view .scan-catalogue .m-sheet-image { min-height:130px }
+:root[data-device=duoOpen] #app .m-view .scan-catalogue .scan-art { min-height:132px }
+@media(max-height:713px) {
+ :root:not([data-device=duoOpen]) #app .m-view .scan-summary h1 { font-size:1.58rem; margin:0 }
+ :root:not([data-device=duoOpen]) #app .m-view .scan-summary .scan-meta { margin:0 }
+ :root:not([data-device=duoOpen]) #app .m-view .scan-summary .scan-currency { padding-block:3px }
+ :root:not([data-device=duoOpen]) #app .m-view .scan-cats { padding-block:5px }
+}
+@media(prefers-reduced-motion:no-preference){
+ #app .scan-progress.optical .scan-caption { animation:scan-wait-text .38s ease-out }
+ @keyframes scan-wait-text { 0%,48% {opacity:0} to {opacity:1} }
+}
+
+#app .m-view .scan-catalogue .m-sheet-name { min-height:44px; padding-block:0 }
+#app .m-view .scan-catalogue .m-sheet-row .serving-note { font-size:.84rem; margin-top:1px; line-height:1.24 }
+#app .m-view .scan-catalogue .m-sheet-row .m-row { margin-top:0 }
+#app .m-view .scan-catalogue .m-sheet-row { align-items:center }
+@media(max-height:713px){
+ #app .m-view .scan-catalogue .m-sheet-row { padding-block:10px }
+ #app .m-view .scan-catalogue .m-sheet-section h3 { margin:6px 0 0 }
+ #app .m-view .scan-lead .scan-actions { margin-block:0 }
+ #app .m-view .scan-lead .scan-allergens { font-size:.84rem }
+ #app .m-view .scan-catalogue .scan-cats { padding-block:4px }
+}
+
+
+:root[data-device=duoTurn] #app .m-view>.scan-lead { max-height:none; overflow:visible; position:static }
+:root[data-device=duoTurn] #app .scan-lead .scan-summary .scan-meta { flex-wrap:wrap; gap:3px }
+:root[data-device=duoTurn] #app .scan-lead .scan-summary .scan-meta small { font-size:.80rem }
+:root[data-device=duoTurn] #app .scan-lead .scan-summary .scan-brief { padding:3px 10px 6px; border-radius:17px }
+:root[data-device=duoTurn] #app .scan-lead .scan-summary .scan-brief>div { flex-wrap:wrap; gap:3px 6px; font-size:.86rem }
+:root[data-device=duoTurn] #app .scan-brief :is(.scan-plan,.scan-ingredient,strong) { font-size:.89rem }
+:root[data-device=duoTurn] #app .scan-summary .scan-actions { gap:0 10px }
+:root[data-device=duoTurn] #app .m-view .scan-lead .scan-actions button { font-size:.83rem }
+:root[data-device=duoTurn] #app .m-view .scan-catalogue .m-sheet-section .m-sheet-row { grid-template-columns:77px minmax(0,1fr); gap:10px }
+:root[data-device=duoTurn] #app .m-view .scan-catalogue .m-sheet-name b { font-size:1.04rem }
+:root[data-device=duoTurn] #app .m-view .scan-catalogue .m-sheet-name small { font-size:.83rem }
+:root[data-device=duoTurn] #app .m-view .scan-catalogue .m-sheet-image { width:100% }
+:root[data-device=duoTurn] #app .m-view .scan-qty { max-width:100% }
+
+:root[data-device=duoTurn] #app .m-view:has(>.scan-lead) { column-gap:19px; grid-template-columns:minmax(0,.91fr) minmax(0,1.09fr) }
+:root[data-device=duoTurn] #app .m-view .scan-catalogue .scan-cats { padding-inline-end:23px; -webkit-mask-image:linear-gradient(270deg,transparent,#000 20px) }
+:root[data-device=duoTurn] #app .m-view .scan-brief strong { margin-inline-start:0; text-align:start }
+:root[data-device=duoTurn] #app .scan-lead .scan-summary .scan-brief>div { justify-content:space-between }
+
+
+#app .scan-progress .scan-optics {
+  inset:var(--frame-y,0) auto auto var(--frame-x,0); width:100vw; height:100dvh
+}
+:root[data-device=duoTurn] {
+  --toolbar:calc(var(--safe) + 63px); --room:calc(100svh - var(--toolbar));
+  --gutter:19px; --pane:min(42%,238px)
+}
+:root[data-device=duoTurn] #app .m-view:has(.paper-photo) {
+  display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr); gap:7px 17px; align-content:start; align-items:start
+}
+:root[data-device=duoTurn] #app .m-view:has(.paper-photo)>* { grid-column:1; min-width:0 }
+:root[data-device=duoTurn] #app .m-view .paper-photo { grid-column:2; grid-row:1/span 9; margin:0 }
+:root[data-device=duoTurn] #app .m-view .paper-photo .scan-original img { max-height:calc(var(--room) - 20px); object-fit:contain }
+:root[data-device=duoTurn] #app .m-view:has(.paper-photo) .original-dock {
+  position:static; flex-wrap:wrap; padding:0; margin:2px 0; gap:7px; border:0; background:none; box-shadow:none
+}
+:root[data-device=duoTurn] #app .m-view:has(.paper-photo) .original-dock button { font-size:.91rem; min-height:48px }
+:root[data-device=duoTurn] #app .m-view:has(.paper-photo) .original-heading { display:flex; flex-wrap:wrap; gap:4px 12px; margin:0; align-items:baseline }
+:root[data-device=duoTurn] #app .m-view:has(.paper-photo) .original-heading h2 { font-size:1.28rem }
+:root[data-device=duoTurn] #app .m-view:has(.paper-photo) .caption-note { text-align:start; margin:4px 0 8px }
+:root[data-device=duoTurn] #app .m-view:has(#m-review-issues):has(>.scan-picture) .scan-picture {
+  padding:0; height:calc(var(--room) - 94px); top:var(--toolbar); border-radius:16px
+}
+:root[data-device=duoTurn] #app .m-view:has(#m-review-issues):has(>.scan-picture) .m-dock { grid-column:1 / -1 }
+:root[data-device=duoTurn] #app .m-view:has(#m-review-issues) .scan-headings { grid-column:2 }
+:root[data-device=duoTurn] #app .m-view .review-jump { position:static; padding-block:4px }
+:root[data-device=duoTurn] #app .m-view .review-item { margin-top:5px }
+
+
+:root[data-device=duoTurn] #app .m-view .scan-rate-card[data-home-currency=true] {
+  margin:0; padding:0; border:none; background:none
+}
+:root[data-device=duoTurn] #app .scan-rate-card[data-home-currency=true] #scan-rate {
+  position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%)
+}
+:root[data-device=duoTurn] #app .m-view #m-review-issues:has(>b:only-child) {
+  margin:0 0 3px; font-size:.92rem; color:var(--muted)
+}
+
+#app .m-view .caption-rail { display:none }
+:root[data-device=duoTurn] #app .m-view:has(.paper-photo) .caption-rail:not([hidden]) {
+  display:flex; grid-column:1; gap:11px; overflow:auto hidden; scroll-snap-type:x proximity; scrollbar-width:none;
+  padding:8px 0 0; width:100%; align-items:flex-start
+}
+#app .m-view .caption-rail button {
+  display:grid; gap:6px; flex:0 0 32%; max-width:103px; padding:0; background:none; scroll-snap-align:start;
+  text-align:start; align-items:start; justify-items:stretch; font-size:.83rem; line-height:1.3; font-weight:530
+}
+#app .caption-rail button img { width:100%; height:clamp(50px,14svh,81px); object-fit:cover; border-radius:13px }
+#app .caption-rail button span { text-wrap:pretty; overflow-wrap:anywhere }
+
+
+#app .m-gallery:has(.m-hero.iris-opening) { background:#111113 }
+
+
+#app .review-item.price-check:not(.reviewed) .scan-price-field input {box-shadow:0 0 0 1.5px #dcad68}
+.price-guide {position:fixed;height:2px;z-index:67;border-radius:3px;pointer-events:none;background:#fad490;
+  transform-origin:0 center;box-shadow:0 0 9px #ffcb74}
+@media (prefers-reduced-motion:reduce){.price-guide{display:none}}

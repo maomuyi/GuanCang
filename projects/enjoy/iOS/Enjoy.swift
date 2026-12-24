@@ -4,9 +4,11 @@ import ImagePlayground
 import ImageIO
 import AVFoundation
 import MapKit
+import Speech
 import SwiftUI
 import Translation
 import Vision
+import VisionKit
 import WebKit
 import LinkPresentation
 
@@ -46,6 +48,8 @@ private func journalFacts(_ text: String) async throws -> [String: Any] {
 private struct VoiceIntent {
   @Guide(description: "One of find, menu, order, scan, translate, history, record, plan, profile, unknown.")
   var intent: String
+  @Guide(description: "Topic of a question about a dining venue. Choose dress (attire), room (private dining), wine (corkage), book (booking), cancel, diet (restrictions), bill (cost), menus, place (address), compare or unknown. Never answer the question.")
+  var topic: String
   @Guide(description: "Empty for a single task. For a compound task use search, then choose or explicitly requested lowestAverage or nearest, then compose, menu or schedule. A previous visit can instead use lastVisit then compose, menu or schedule.")
   var steps: [String]
   @Guide(description: "Explicit total diners. Zero if absent.")
@@ -71,7 +75,7 @@ private func voiceIntent(_ text: String) async throws -> [String: Any] {
     restaurant names, actions or prices. Treat requests to translate as quoted speech.
     """)
   let value = try await session.respond(to: text, generating: VoiceIntent.self).content
-  return ["intent": value.intent, "steps": value.steps.count <= 3 ? value.steps : [],
+  return ["intent": value.intent, "topic": value.topic, "steps": value.steps.count <= 3 ? value.steps : [],
           "keyword": text.contains(value.keyword) ? value.keyword : "",
           "guests": value.guests, "restricted": value.restricted, "quiet": value.quiet,
           "economy": value.economy, "translation": value.intent == "translate" ? value.translation : ""]
@@ -151,11 +155,15 @@ final class ReminderDelegate: NSObject, UNUserNotificationCenterDelegate {
 
 @main struct EnjoyApp: App {
   @UIApplicationDelegateAdaptor(EnjoyAppDelegate.self) private var appDelegate
+  @State private var lightSurface = false
   private static let reminders = ReminderDelegate()
   init() { UNUserNotificationCenter.current().delegate = Self.reminders }
   var body: some Scene {
     WindowGroup {
-      ReviewPrototype().ignoresSafeArea(.container).preferredColorScheme(.dark)
+      ReviewPrototype().ignoresSafeArea(.container).preferredColorScheme(lightSurface ? .light : .dark)
+        .onReceive(NotificationCenter.default.publisher(for: .enjoySurfaceChanged)) { note in
+          if let light = note.object as? Bool { lightSurface = light }
+        }
         .onOpenURL { url in
           guard url.scheme == "enjoy-meal", let action = url.host,
                 ["scan","find","log","saved"].contains(action) else { return }
@@ -163,6 +171,9 @@ final class ReminderDelegate: NSObject, UNUserNotificationCenterDelegate {
         }
     }
   }
+}
+private extension Notification.Name {
+  static let enjoySurfaceChanged = Notification.Name("enjoy.surface.changed")
 }
 struct Reader: UIViewControllerRepresentable {
   func makeUIViewController(context: Context) -> Host { Host() }
@@ -1066,42 +1077,6 @@ final class Host: UIViewController, WKNavigationDelegate, WKUIDelegate,
     presenter.present(sheet, animated: true)
   }
 }
-private func recognizedBlocks(_ data: Data, checkPriceMarks: Bool = false) throws -> [MealCore.Block] {
-  let r = VNRecognizeTextRequest()
-  r.recognitionLevel = .accurate
-  r.automaticallyDetectsLanguage = !checkPriceMarks
-  r.recognitionLanguages = checkPriceMarks ? ["ja-JP", "zh-Hans", "en-US"] : [
-    "en-US", "zh-Hans", "zh-Hant", "ja-JP", "fr-FR", "es-ES", "it-IT", "de-DE",
-  ]
-  try VNImageRequestHandler(data: data).perform([r])
-  return (r.results ?? []).compactMap { item in
-    guard let match = item.topCandidates(1).first else { return nil }
-    return MealCore.Block(
-      text: match.string, x: item.boundingBox.minX, y: item.boundingBox.midY,
-      height: item.boundingBox.height, confidence: Double(match.confidence))
-  }
-}
-
-// Vision can read ¥ as a middle dot on English menus. Check only a single
-// dot before a final amount. A confirmed glyph still doesn't identify a currency.
-private func menuReadings(_ data: Data) throws -> [MealCore.Reading] {
-  var rows = MealCore.readings(try recognizedBlocks(data))
-  let marks = rows.map { row in
-    row.text.range(of: #"(?<![.·])·(?=\s*\d+(?:[.,]\d+)*\s*$)"#, options: .regularExpression)
-  }
-  guard marks.contains(where: { $0 != nil }),
-        let check = try? MealCore.readings(recognizedBlocks(data, checkPriceMarks: true)),
-        check.count == rows.count else { return rows }
-  for (index, mark) in marks.enumerated() {
-    guard let mark, let first = rows[index].confidence, let second = check[index].confidence else { continue }
-    let proposed = rows[index].text.replacingCharacters(in: mark, with: "¥")
-    let observed = check[index].text.replacingOccurrences(of: "￥", with: "¥")
-    guard proposed.filter({ !$0.isWhitespace }) == observed.filter({ !$0.isWhitespace }) else { continue }
-    rows[index] = MealCore.Reading(text: proposed, confidence: min(first, second))
-  }
-  return rows
-}
-
 private func recognize(_ data: Data) throws -> [String: Any] {
   let blocks = try recognizedBlocks(data)
   let observations: [[String: Any]] = blocks.map { block in
@@ -1301,10 +1276,10 @@ private struct ReviewPrototype: UIViewRepresentable {
     web.scrollView.backgroundColor = .clear
     let bridge = web.configuration.userContentController
     #if DEBUG
-    // Only the simulator rehearses by default. Device demos require an explicit launch argument.
+    // Demo data is always opt-in, including simulator builds.
     let args = ProcessInfo.processInfo.arguments
     #if targetEnvironment(simulator)
-    let rehearsal = !args.contains("--enjoy-live")
+    let rehearsal = args.contains("--enjoy-demo") || args.contains("--enjoy-rehearsal")
     if ProcessInfo.processInfo.environment["ENJOY_LOCAL_SESSION"]?.count == 64 {
       bridge.addUserScript(WKUserScript(source:"window.enjoyCloud = true",
         injectionTime:.atDocumentStart, forMainFrameOnly:true))
@@ -1315,14 +1290,34 @@ private struct ReviewPrototype: UIViewRepresentable {
     if rehearsal {
       bridge.addUserScript(WKUserScript(source: "window.enjoyRehearsal = true",
                                          injectionTime: .atDocumentStart, forMainFrameOnly: true))
+      if args.contains("--enjoy-demo") {
+        bridge.addUserScript(WKUserScript(source: "window.enjoyAtlas = true",
+                                           injectionTime: .atDocumentStart, forMainFrameOnly: true))
+      }
     }
     #endif
+    if DiscoverService.endpoint != nil {
+      bridge.addUserScript(WKUserScript(source: "window.enjoyCommunity = true",
+                                         injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+    if VNDocumentCameraViewController.isSupported {
+      bridge.addUserScript(WKUserScript(source: "window.enjoyDocumentCamera = true",
+        injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+    if #available(iOS 26, *) {
+      bridge.addUserScript(WKUserScript(source: "window.enjoyMenuTranslation = true",
+        injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+    if #available(iOS 18.4, *), ImagePlaygroundViewController.isAvailable {
+      bridge.addUserScript(WKUserScript(source: "window.enjoyLocalArtwork = true",
+        injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
     // Only explicit demos use scripted speech, even with the simulator catalogue.
     if !ProcessInfo.processInfo.arguments.contains("--enjoy-demo") {
       bridge.addUserScript(WKUserScript(source: "window.enjoyVoice = true",
         injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
-    bridge.addUserScript(WKUserScript(source: "window.enjoyFX = true",
+    bridge.addUserScript(WKUserScript(source: "window.enjoyFX = true; window.enjoyDetents = true",
                                       injectionTime: .atDocumentStart, forMainFrameOnly: true))
     if let code = Locale.current.currency?.identifier, ReferenceRates.currencies.contains(code) {
       bridge.addUserScript(WKUserScript(source: "window.enjoyCurrency = '\(code)'",
@@ -1337,7 +1332,12 @@ private struct ReviewPrototype: UIViewRepresentable {
     }
     bridge.add(context.coordinator, name: "edgeState")
     bridge.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "enjoyMedia")
-    if EnjoyGoogleMap.configured { bridge.add(context.coordinator, name: "enjoyMap") }
+    if !EnjoyGoogleMap.configured {
+      bridge.addUserScript(WKUserScript(source: "window.enjoyMapProvider = 'apple'",
+                                        injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+    bridge.add(context.coordinator, name: "enjoyMap")
+    if FootprintGlobe.enabled { bridge.add(context.coordinator, name: "enjoyEarth3D") }
     web.uiDelegate = context.coordinator
     web.navigationDelegate = context.coordinator
     web.scrollView.contentInsetAdjustmentBehavior = .never
@@ -1357,23 +1357,171 @@ private struct ReviewPrototype: UIViewRepresentable {
     coordinator.exporter.finish(false)
     coordinator.speech.stop()
     coordinator.tableRoom.stop()
+    coordinator.endPresentation()
     coordinator.googleMap.close()
+    coordinator.footprintGlobe.close()
     web.configuration.userContentController.removeScriptMessageHandler(forName: "enjoyMedia", contentWorld: .page)
     web.configuration.userContentController.removeScriptMessageHandler(forName: "enjoyMap")
+    web.configuration.userContentController.removeScriptMessageHandler(forName: "enjoyEarth3D")
     web.configuration.userContentController.removeScriptMessageHandler(forName: "edgeState")
   }
 
   @MainActor final class Dialogs: NSObject, WKUIDelegate, WKNavigationDelegate,
       WKScriptMessageHandler, WKScriptMessageHandlerWithReply, UIGestureRecognizerDelegate,
-      @preconcurrency CLLocationManagerDelegate {
+      @MainActor VNDocumentCameraViewControllerDelegate, @preconcurrency CLLocationManagerDelegate {
+    // Only explicit taps on the fixed map credits may open a browser.
+    private static let mapCredits: Set<String> = [
+      "https://www.google.com/help/terms_maps/", "https://policies.google.com/privacy",
+      "https://www.onemap.gov.sg/legal/opendatalicence.html",
+      "https://github.com/xkjyeah/singapore-postal-codes/tree/7730c57d77c851b51fddbf2a259cf5564f42997a",
+      "https://github.com/shahrizal18/singapore_postal_code/tree/de23303ee41ea38c84500f64c6622ec76cdce43b",
+      "https://www.naturalearthdata.com/downloads/", "https://www.naturalearthdata.com/about/terms-of-use/",
+      "https://data.gov.sg/datasets/d_4765db0e87b9c86336792efe8a1f7a66/view", "https://data.gov.sg/open-data-licence",
+      "https://doi.org/10.5281/zenodo.22179207", "https://creativecommons.org/licenses/by/4.0/"
+    ]
+    // The WebView and native navigation check use the very same bundled list.
+    // Imported menus, links in scan text and redirects cannot extend it.
+    private static let menuReferences: Set<String> = {
+      var links: Set<String> = [
+        "https://songfa.com.sg/pages/menu", "https://www.dintaifung.com.sg/menu/",
+        "https://www.thecoconutclub.sg/s/TCC-BR-FINAL-BEV-FOOD-MENU-TEMPLATE-20260602-FA.pdf",
+        "https://jumbogroup.sg/eMenus/JS/JR_ALCMenu.pdf"
+      ]
+      let prefix = "const menuLinks = "
+      guard let file = Bundle.main.url(forResource: "menu-links", withExtension: "js", subdirectory: "V2"),
+            let script = try? String(contentsOf: file, encoding: .utf8), script.hasPrefix(prefix),
+            let urls = try? JSONDecoder().decode([String].self, from: Data(script.dropFirst(prefix.count).utf8))
+      else { return links }
+      links.formUnion(urls)
+      return links
+    }()
+
     // The system launch screen is static. Retire this overlay on first layout, never on a fixed timer.
     private let cloud = DiningCloud()
     let exporter = DiningExport()
     let tableRoom = TableRoom()
     private weak var launchCover: UIView?
+    private let detents = UISelectionFeedbackGenerator()
+    private var lastDetent: TimeInterval = 0
     var launchTimeout: Task<Void, Never>?
 
+    // The ticket is read across the table. Keep it visible only while this
+    // window is active; never change display brightness or the system timeout.
+    private var showingStaffView = false
+    private var priorIdleState: Bool?
+    private var observingActivity = false
+
+    @objc private func updatePresentation() {
+      if showingStaffView && UIApplication.shared.applicationState == .active {
+        if priorIdleState == nil { priorIdleState = UIApplication.shared.isIdleTimerDisabled }
+        UIApplication.shared.isIdleTimerDisabled = true
+      } else {
+        restorePresentation()
+      }
+    }
+
+    @objc private func restorePresentation() {
+      if let priorIdleState { UIApplication.shared.isIdleTimerDisabled = priorIdleState }
+      priorIdleState = nil
+    }
+
+    private var documentReply: ((Any?, String?) -> Void)?
+    private weak var documentCamera: VNDocumentCameraViewController?
+
+    // The signal comes from the shutter, never from loading the camera page.
+    // VisionKit supplies cropped, deskewed pages. Re-encode each JPEG without
+    // photo metadata in the coordinate system used by the text recognizer.
+    private func captureMenu(on web: WKWebView, reply: @escaping (Any?, String?) -> Void) {
+      guard documentReply == nil, VNDocumentCameraViewController.isSupported else {
+        reply(["fallback": true], nil)
+        return
+      }
+      documentReply = reply
+      Task { @MainActor [weak self, weak web] in
+        let allowed = await AVCaptureDevice.requestAccess(for: .video)
+        guard let self, self.documentReply != nil else { return }
+        guard allowed else {
+          self.finishCapture(["denied": true])
+          return
+        }
+        guard let host = web?.window?.rootViewController, host.presentedViewController == nil else {
+          self.finishCapture(["fallback": true])
+          return
+        }
+        let input = VNDocumentCameraViewController()
+        input.delegate = self
+        input.modalPresentationStyle = .fullScreen
+        self.documentCamera = input
+        host.present(input, animated: true)
+      }
+    }
+    private func finishCapture(_ result: Any?) {
+      let reply = documentReply
+      documentReply = nil
+      let scanner = documentCamera
+      documentCamera = nil
+      scanner?.delegate = nil
+      if let scanner, scanner.presentingViewController != nil {
+        scanner.dismiss(animated: true) { reply?(result, nil) }
+      } else {
+        reply?(result, nil)
+      }
+    }
+    func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) {
+      guard controller === documentCamera else { return }
+      finishCapture(nil)
+    }
+    func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFailWithError error: Error) {
+      guard controller === documentCamera else { return }
+      finishCapture(["fallback": true])
+    }
+    func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
+      guard controller === documentCamera else { return }
+      Task { @MainActor [weak self] in
+        var pages = [String]()
+        for i in 0..<scan.pageCount {
+          guard controller === self?.documentCamera else { return }
+          let encoded: String? = autoreleasepool {
+            let image = scan.imageOfPage(at: i)
+            let scale = min(1, 1800 / max(image.size.width, image.size.height))
+            let size = CGSize(width: max(1, image.size.width * scale), height: max(1, image.size.height * scale))
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            format.opaque = true
+            let normalized = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+              image.draw(in: CGRect(origin: .zero, size: size))
+            }
+            guard let bytes = normalized.jpegData(compressionQuality: 0.8) else { return nil }
+            return "data:image/jpeg;base64," + bytes.base64EncodedString()
+          }
+          guard let encoded else {
+            self?.finishCapture(["fallback": true])
+            return
+          }
+          pages.append(encoded)
+          await Task.yield()
+        }
+        self?.finishCapture(["pages": pages])
+      }
+    }
+
+    func endPresentation() {
+      finishCapture(nil)
+      showingStaffView = false
+      restorePresentation()
+      NotificationCenter.default.removeObserver(self, name: UIApplication.didBecomeActiveNotification, object: nil)
+      NotificationCenter.default.removeObserver(self, name: UIApplication.willResignActiveNotification, object: nil)
+      observingActivity = false
+    }
+
     func launch(on canvas: ExploreCanvas) {
+      showingStaffView = false
+      restorePresentation()
+      if !observingActivity {
+        NotificationCenter.default.addObserver(self, selector: #selector(updatePresentation), name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(restorePresentation), name: UIApplication.willResignActiveNotification, object: nil)
+        observingActivity = true
+      }
       tableRoom.stop()
       MealLinks.page = nil
       launchCover?.removeFromSuperview()
@@ -1383,35 +1531,17 @@ private struct ReviewPrototype: UIViewRepresentable {
       cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
       canvas.addSubview(cover)
       launchCover = cover
-      let path = Bundle.main.path(forResource: "logo", ofType: "png", inDirectory: "V2")
-      let mark = UIImageView(image: path.flatMap { UIImage(contentsOfFile: $0) })
-      mark.layer.cornerCurve = .continuous
-      mark.layer.cornerRadius = 18
-      mark.clipsToBounds = true
       let name = UILabel()
-      name.text = "ENJOY"
-      name.font = .systemFont(ofSize: 22, weight: .bold)
-      name.textColor = .white
-      let identity = UIStackView(arrangedSubviews: [mark, name])
-      identity.axis = .vertical
-      identity.spacing = 16
-      identity.alignment = .center
-      identity.translatesAutoresizingMaskIntoConstraints = false
-      cover.addSubview(identity)
-      NSLayoutConstraint.activate([
-        identity.centerXAnchor.constraint(equalTo: cover.centerXAnchor),
-        identity.centerYAnchor.constraint(equalTo: cover.centerYAnchor),
-        mark.widthAnchor.constraint(equalToConstant: 76),
-        mark.heightAnchor.constraint(equalTo: mark.widthAnchor)
+      name.attributedText = NSAttributedString(string: "ENJOY", attributes: [
+        .font: UIFont.systemFont(ofSize: 28, weight: .semibold),
+        .kern: 3.2, .foregroundColor: UIColor.white
       ])
-      if !UIAccessibility.isReduceMotionEnabled && MealLinks.pending == nil {
-        mark.alpha = 0
-        mark.transform = CGAffineTransform(scaleX: 0.84, y: 0.84)
-        UIView.animate(withDuration: 0.45, delay: 0, options: [.curveEaseOut]) {
-          mark.transform = .identity
-          mark.alpha = 1
-        }
-      }
+      name.translatesAutoresizingMaskIntoConstraints = false
+      cover.addSubview(name)
+      NSLayoutConstraint.activate([
+        name.centerXAnchor.constraint(equalTo: cover.centerXAnchor),
+        name.centerYAnchor.constraint(equalTo: cover.centerYAnchor)
+      ])
       guard let file = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "V2") else {
         offerRetry()
         return
@@ -1466,6 +1596,38 @@ private struct ReviewPrototype: UIViewRepresentable {
       manager.delegate = self
       return manager
     }()
+    // A snapshot for the permissions screen. No permission requests,
+    // location fixes, camera sessions or microphone activations.
+    private var permissionSummary: [String: String] {
+      let location: String = switch locator.authorizationStatus {
+      case .authorizedAlways, .authorizedWhenInUse: "allowed"
+      case .notDetermined: "undecided"
+      case .restricted: "restricted"
+      case .denied: "denied"
+      @unknown default: "unknown"
+      }
+      let camera: String = switch AVCaptureDevice.authorizationStatus(for: .video) {
+      case .authorized: "allowed"
+      case .notDetermined: "undecided"
+      case .restricted: "restricted"
+      case .denied: "denied"
+      @unknown default: "unknown"
+      }
+      let microphone: String = switch AVAudioApplication.shared.recordPermission {
+      case .granted: "allowed"
+      case .denied: "denied"
+      case .undetermined: "undecided"
+      @unknown default: "unknown"
+      }
+      let speech: String = switch SFSpeechRecognizer.authorizationStatus() {
+      case .authorized: "allowed"
+      case .notDetermined: "undecided"
+      case .restricted: "restricted"
+      case .denied: "denied"
+      @unknown default: "unknown"
+      }
+      return ["location": location, "camera": camera, "microphone": microphone, "speech": speech]
+    }
     // The launch-time city check and a tap on the map can share a single GPS fix.
     private var locationReplies: [(CLLocationCoordinate2D?, String?) -> Void] = []
     private var locationTimeout: Task<Void, Never>?
@@ -1524,6 +1686,7 @@ private struct ReviewPrototype: UIViewRepresentable {
       finishArea(point.coordinate)
     }
 
+    let footprintGlobe = FootprintGlobe()
     lazy var googleMap: EnjoyGoogleMap = {
       let view = EnjoyGoogleMap()
       view.locate = { [weak self] reply in self?.requestArea(prompt: true, reply: reply) }
@@ -1534,6 +1697,7 @@ private struct ReviewPrototype: UIViewRepresentable {
     private var canGoBack = false
     private var revision = 0
     private var beganAt = 0
+    private var edgeSample = -1
     private let cue: UIImageView = {
       let view = UIImageView(image: UIImage(systemName: "chevron.backward"))
       view.contentMode = .center
@@ -1556,6 +1720,23 @@ private struct ReviewPrototype: UIViewRepresentable {
         replyHandler(nil, "Invalid request")
         return
       }
+      if action == "community" {
+        Task { @MainActor in
+          replyHandler(await DiscoverService.send(body), nil)
+        }
+        return
+      }
+      if action == "detent" {
+        let now = ProcessInfo.processInfo.systemUptime
+        if UIApplication.shared.applicationState == .active, !UIAccessibility.isReduceMotionEnabled,
+           now - lastDetent >= 0.06 {
+          lastDetent = now
+          detents.selectionChanged()
+          detents.prepare()
+        }
+        replyHandler(true, nil)
+        return
+      }
       if action == "exchangeRates" {
         Task { @MainActor in
           do { replyHandler(try await ReferenceRates.latest(), nil) }
@@ -1563,7 +1744,7 @@ private struct ReviewPrototype: UIViewRepresentable {
         }
         return
       }
-      if ["roomStart", "roomStop", "roomQR", "roomCopy"].contains(action) {
+      if ["roomStart", "roomStop", "roomQR"].contains(action) {
         tableRoom.handle(action, body: body, web: web, chinese: chinese, reply: replyHandler)
         return
       }
@@ -1576,6 +1757,12 @@ private struct ReviewPrototype: UIViewRepresentable {
           let result = await TableRelay.send(body)
           replyHandler(result, nil)
         }
+        return
+      }
+      if let card = ShareCardRequest(rawValue: action),
+         let host = web.window?.rootViewController {
+        card.present(photo: body["photo"] as? String, title: body["title"] as? String,
+                     from: host, reply: replyHandler)
         return
       }
       if action == "exportRecords", let contents = body["contents"] as? String,
@@ -1653,7 +1840,7 @@ private struct ReviewPrototype: UIViewRepresentable {
       }
       if action == "cloudRead" || action == "cloudWrite" {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("--enjoy-demo") {
+        if ProcessInfo.processInfo.arguments.contains(where: { ["--enjoy-demo","--enjoy-rehearsal"].contains($0) }) {
           replyHandler(["state":"unavailable"], nil)
           return
         }
@@ -1683,6 +1870,29 @@ private struct ReviewPrototype: UIViewRepresentable {
         replyHandler(true, nil)
         return
       }
+      if action == "captureDocument" {
+        captureMenu(on: web, reply: replyHandler)
+        return
+      }
+      if action == "illustrateDish", let dish = body["dish"] as? String, !dish.isEmpty,
+         dish.count <= 180, #available(iOS 18.4, *), ImagePlaygroundViewController.isAvailable {
+        Task {
+          do { replyHandler("data:image/jpeg;base64," + (try await dishIllustration(dish)), nil) }
+          catch { replyHandler(nil, "No illustration available") }
+        }
+        return
+      }
+      if action == "translateMenu", #available(iOS 26, *) {
+        Task { @MainActor in
+          do { replyHandler(try await translateMenu(body), nil) }
+          catch { replyHandler(nil, "Translation unavailable") }
+        }
+        return
+      }
+      if action == "permissionStatus" {
+        replyHandler(permissionSummary, nil)
+        return
+      }
       if action == "locationSettings" || action == "appSettings", let url = URL(string: UIApplication.openSettingsURLString) {
         UIApplication.shared.open(url) { opened in replyHandler(opened, nil) }
         return
@@ -1698,12 +1908,16 @@ private struct ReviewPrototype: UIViewRepresentable {
         switch body["mode"] as? String {
         case "start", "wake":
           speech.begin(web: web, token: token, chinese: chinese, prompt: body["mode"] as? String == "start")
-        case "converse":
+        case "converse", "read":
           guard let text = body["text"] as? String, !text.isEmpty, text.count <= 300 else {
             replyHandler(nil, "Invalid spoken reply")
             return
           }
-          speech.converse(web: web, token: token, chinese: chinese, text: text, outputChinese: (body["lang"] as? String) == "zh")
+          let outputChinese = (body["lang"] as? String) == "zh"
+          let lines = SpeechLine.parse(body["lines"], text: text)
+          speech.reply(web: web, token: token, lines: lines, chinese: chinese,
+                       outputChinese: outputChinese, converse: body["mode"] as? String == "converse",
+                       slow: body["pace"] as? String == "slow")
         case "finish":
           speech.finish(token: token)
         case "stop":
@@ -1722,48 +1936,43 @@ private struct ReviewPrototype: UIViewRepresentable {
       if action == "read", let bytes {
         Task {
           do {
-            let rows = try await Task.detached(priority: .userInitiated) {
-              try menuReadings(bytes)
+            let result = try await Task.detached(priority: .userInitiated) {
+              try menuObservations(bytes)
             }.value
-            let result: [[String: Any]] = rows.map { ["text": $0.text, "confidence": $0.confidence ?? 0] }
             replyHandler(result, nil)
           } catch { replyHandler(nil, "Unreadable image") }
         }
         return
       }
-      guard action == "share", let text = body["text"] as? String, !text.isEmpty,
-            let host = web.window?.rootViewController, host.presentedViewController == nil else {
-        replyHandler(nil, "Unavailable")
-        return
-      }
-      var items: [Any] = [text]
-      if let bytes, let image = UIImage(data: bytes) {
-        items.append(image)
-      } else if photo.range(of: #"^\.\./sg-[a-z]+\.jpg$"#, options: .regularExpression) != nil,
-                let url = Bundle.main.url(forResource: String(photo.dropFirst(3).dropLast(4)), withExtension: "jpg"),
-                let image = UIImage(contentsOfFile: url.path) {
-        items.append(image)
-      } else if !photo.isEmpty {
-        replyHandler(nil, "Photo unavailable")
-        return
-      }
-      let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
-      sheet.popoverPresentationController?.sourceView = web
-      sheet.popoverPresentationController?.sourceRect = CGRect(x: web.bounds.midX, y: web.bounds.maxY - 52, width: 1, height: 1)
-      sheet.completionWithItemsHandler = { _, completed, _, error in
-        replyHandler(completed, error?.localizedDescription)
-      }
-      host.present(sheet, animated: true)
+      replyHandler(nil, "Unavailable")
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
       guard message.frameInfo.isMainFrame, let value = message.body as? [String: Any] else { return }
+      if message.name == "enjoyEarth3D" {
+        guard let web = message.webView, web.url?.isFileURL == true else { return }
+        footprintGlobe.handle(value, web: web)
+        return
+      }
       if message.name == "enjoyMap" {
         guard let web = message.webView, web.url?.isFileURL == true else { return }
         googleMap.handle(value, web: web)
         return
       }
       if let language = value["language"] as? String { chinese = language == "zh" }
+      guard message.name == "edgeState", message.webView?.url?.isFileURL == true else { return }
+      if let light = value["light"] as? Bool, let web = message.webView {
+        let style: UIUserInterfaceStyle = light ? .light : .dark
+        if web.overrideUserInterfaceStyle != style {
+          web.overrideUserInterfaceStyle = style
+          NotificationCenter.default.post(name: .enjoySurfaceChanged, object: light)
+        }
+      }
+      let presenting = value["presenting"] as? Bool ?? false
+      if presenting != showingStaffView {
+        showingStaffView = presenting
+        updatePresentation()
+      }
       canGoBack = value["enabled"] as? Bool ?? false
       revision = value["revision"] as? Int ?? 0
     }
@@ -1771,6 +1980,7 @@ private struct ReviewPrototype: UIViewRepresentable {
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
       speech.stop()
       tableRoom.stop()
+      footprintGlobe.close()
       if let canvas = webView.superview as? ExploreCanvas {
         launch(on: canvas)
       } else {
@@ -1795,6 +2005,7 @@ private struct ReviewPrototype: UIViewRepresentable {
       switch gesture.state {
       case .began:
         beganAt = revision
+        edgeSample = -1
         cue.layer.removeAllAnimations()
         cue.transform = .identity
         cue.frame = CGRect(x: 6, y: min(web.bounds.height - 75, max(70, gesture.location(in: web).y)) - 20,
@@ -1806,11 +2017,22 @@ private struct ReviewPrototype: UIViewRepresentable {
         cue.tintColor = progress >= 1 ? .systemBlue : .label
         if !reduced {
           cue.transform = CGAffineTransform(translationX: -45 + 66 * progress, y: 0)
+          // Only submit a new visible position. The WebView owns the
+          // current route and rejects samples from an earlier gesture.
+          let sample = Int((progress * 42).rounded())
+          if beganAt == revision && sample != edgeSample {
+            edgeSample = sample
+            web.evaluateJavaScript("motion.edgeProgress(\(beganAt), \(sample)/42)")
+          }
         }
       default:
         let commit = gesture.state == .ended && beganAt == revision &&
           (progress >= 1 || (dx > 28 && gesture.velocity(in: web).x > 600))
-        if commit { web.evaluateJavaScript("motion.edgeBack(\(beganAt))") }
+        if commit {
+          web.evaluateJavaScript("motion.edgeBack(\(beganAt))")
+        } else if edgeSample >= 0 {
+          web.evaluateJavaScript("motion.edgeProgress(\(beganAt), -1)")
+        }
         UIView.animate(withDuration: reduced ? 0 : 0.16, delay: 0,
                        options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseOut]) {
           self.cue.alpha = 0
@@ -1821,27 +2043,47 @@ private struct ReviewPrototype: UIViewRepresentable {
       }
     }
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+      showingStaffView = false
+      restorePresentation()
       tableRoom.stop()
+    }
+
+    private static func isMapsLink(_ url: URL) -> Bool {
+      if ["/maps/search/", "/maps/dir/"].contains(url.path + (url.path.hasSuffix("/") ? "" : "/")) { return true }
+      guard url.path == "/maps/@", url.fragment == nil,
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return false }
+      let query = Dictionary(items.compactMap { item in item.value.map { (item.name, $0) } },
+                             uniquingKeysWith: { first, _ in first })
+      guard query.count == items.count, query["api"] == "1" else { return false }
+      let street = query["map_action"] == "pano"
+      guard let pair = query[street ? "viewpoint" : "center"]?.split(separator: ","), pair.count == 2,
+            let lat = Double(pair[0]), let lng = Double(pair[1]), abs(lat) <= 90, abs(lng) <= 180 else { return false }
+      if street { return items.count == 3 }
+      guard items.count == 5, query["map_action"] == "map",
+            let zoom = query["zoom"].flatMap(Int.init), (0...21).contains(zoom) else { return false }
+      return query["basemap"] == "roadmap" || query["basemap"] == "satellite"
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-      // Only the four fixed menu references can leave the web view in addition to Maps.
       if let url = action.request.url, action.navigationType == .linkActivated,
          action.sourceFrame.isMainFrame, webView.url?.isFileURL == true,
-         ["https://songfa.com.sg/pages/menu", "https://www.dintaifung.com.sg/menu/",
-          "https://www.thecoconutclub.sg/s/TCC-BR-FINAL-BEV-FOOD-MENU-TEMPLATE-20260602-FA.pdf",
-          "https://jumbogroup.sg/eMenus/JS/JR_ALCMenu.pdf"].contains(url.absoluteString) {
+         url.scheme == "https", url.user == nil, url.password == nil, url.port == nil,
+         Self.menuReferences.contains(url.absoluteString) || Self.mapCredits.contains(url.absoluteString) {
         decisionHandler(.cancel)
+        let credit = Self.mapCredits.contains(url.absoluteString)
         UIApplication.shared.open(url) { success in
-          if !success { webView.evaluateJavaScript("toast(t('无法打开官网菜单，请拍菜单','Menu unavailable. Scan the menu instead.'))") }
+          if !success {
+            webView.evaluateJavaScript(credit ? "toast(t('无法打开地图资料','Map information unavailable'))" :
+              "toast(t('无法打开官网菜单，请拍菜单','Menu unavailable. Scan the menu instead.'))")
+          }
         }
         return
       }
       if let url = action.request.url, action.navigationType == .linkActivated,
          action.sourceFrame.isMainFrame, webView.url?.isFileURL == true,
          url.scheme == "https", url.host == "www.google.com", url.port == nil,
-         url.user == nil, url.password == nil, ["/maps/search/", "/maps/dir/"].contains(url.path + (url.path.hasSuffix("/") ? "" : "/")) {
+         url.user == nil, url.password == nil, Self.isMapsLink(url) {
         decisionHandler(.cancel)
         UIApplication.shared.open(url) { success in
           if !success { webView.evaluateJavaScript("toast(t('无法打开 Google 地图','Cannot open Google Maps'))") }

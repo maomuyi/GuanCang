@@ -1,0 +1,321 @@
+/* Photos, source pages and the route back to a specific dish. */
+#app .m-view .m-menu-links { align-items:center; border:0; padding-block:3px; margin:0; gap:4px 16px }
+#app .m-view .m-menu-links .m-link { display:inline-flex; align-items:center; gap:6px; padding-inline:0; font-size:.9rem; color:#d0d0d6; font-weight:530; min-height:44px }
+#app .m-view .m-menu-links .m-link .ic { width:17px; height:17px; color:#c1c1c9; stroke-width:1.9 }
+#app .m-view .menu-nav { gap:4px }
+#app .m-view .menu-nav .section-index {
+  display:grid; place-items:center; flex:none; background:none; padding:0; color:#d6d6dd;
+  width:44px; height:44px; margin-right:9px
+}
+#app .m-view .menu-nav .section-index svg { width:33px; height:33px; background:#2c2c2f; border-radius:50%; padding:7px }
+#app .m-group h3:focus { outline:none }
+#app .m-view .m-side { min-width:0; gap:5px }
+#app .m-view .menu-nav:has(.section-index:not([hidden])) .m-side {
+  padding-right:16px; -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 14px),transparent)
+}
+#app .m-view .m-side [aria-current=true]{ background:#f1f1f4; color:#111115 }
+:root body #picker:has(>.menu-sections) { max-width:540px }
+#picker .menu-sections .task-body { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr)); gap:9px; padding-bottom:max(18px,var(--bottom)) }
+#picker .menu-sections button[data-section] {
+  min-width:0; display:flex; flex-wrap:wrap; gap:2px 8px; min-height:61px; padding:12px 15px;
+  border-radius:18px; align-items:center; background:#2b2b2e; color:white; text-align:start;
+  line-height:1.25; font-weight:620; overflow-wrap:anywhere
+}
+#picker .menu-sections button[data-section] small { color:inherit; opacity:.72; font-size:.86rem; font-weight:505 }
+#picker .menu-sections button[data-section] svg { width:17px; height:17px; margin-left:auto }
+#picker .menu-sections button[aria-current=true] { background:var(--ink); color:#0b0b0d }
+#app .m-view .dish-byline { display:flex; align-items:center; gap:8px; margin:1px 0 10px; line-height:1.29 }
+#app .dish-byline>div { flex:0 1 auto; min-width:0 }
+#app .dish-byline span { display:block; color:#ededf0; font-size:.97rem; font-weight:510; text-wrap:pretty; overflow-wrap:anywhere }
+#app .dish-byline small { display:block; color:#bfbfc5; margin-top:4px; font-size:.87rem; line-height:1.33 }
+#app .m-view .dish-byline .say-dish {
+  width:44px; height:44px; flex:none; display:grid; place-items:center; border:0;
+  background:none; padding:0; margin:0; color:#b8d7ff
+}
+#app .dish-byline .say-dish .ic { height:34px; width:34px; border-radius:50%; background:#23262b; padding:7px }
+#app .m-view .dish-byline+.dish-serving { margin:-2px 0 11px; color:#dedee5; font-weight:500 }
+#app .dish-lead:not(.pictured):not(:has(.scan-story)) .dish-heading {
+  border-bottom:0; padding:12px 0 2px; margin-top:14px
+}
+#app .m-view .dish-lead:not(.pictured) .dish-heading h2 { font-weight:750; font-size:clamp(1.86rem,8.9vw,2.58rem) }
+#app .m-view .dish-heading.over-art { line-height:1.2 }
+#app .m-view .dish-heading.over-art h2 { letter-spacing:-.034em }
+#app .m-view .dish-heading strong { font-variant-numeric:tabular-nums; font-weight:655 }
+#app .m-view .dish-actions .m-link { display:flex; align-items:center; gap:8px; font-size:.9rem; padding-inline:15px; font-weight:590; color:#f2f2f7; min-height:46px; line-height:1.15 }
+#app .m-view .dish-actions .m-link svg { width:18px; height:18px; flex:none }
+#app .m-view .dish-actions { margin-block:2px }
+#app .dish-lead .portion-switch {
+  display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; margin:11px 0 14px; padding:2px 0;
+  scroll-snap-type:x proximity; scroll-padding-inline:5px; overscroll-behavior-x:contain
+}
+#app .dish-lead .portion-switch button {
+  flex:1 0 max-content; max-width:min(83%,225px); min-width:76px; background:#232326;
+  padding:11px 17px; border-radius:17px; color:var(--ink); text-align:center; scroll-snap-align:start;
+  display:flex; flex-direction:column; justify-content:center; align-items:center; gap:3px; font-variant-numeric:tabular-nums
+}
+#app .dish-lead .portion-switch button b { font-size:.96rem; font-weight:610; line-height:1.21; text-wrap:balance }
+#app .dish-lead .portion-switch button small { font-size:.87rem; color:inherit; opacity:.82; line-height:1.25 }
+#app .dish-lead .portion-switch [aria-pressed=true] { background:var(--ink); color:#101015 }
+#app .m-view .episode-controls .plain { background:#212123; box-shadow:var(--rim) }
+#app .m-view .related-plate { gap:3px; padding-bottom:9px; background:none; color:#eeeef3 }
+#app .m-view .related-plate .m-pic { border-radius:16px }
+#app .m-view .related-plate .m-pic img { object-position:50% 44% }
+#app .m-view .related-plate .m-pic img[src*="xiao-long-bao"] { object-position:50% 22% }
+#app .m-view .dish-dock .dish-menu, #app .m-view .dish-dock .m-main { font-weight:640; font-size:.98rem }
+#app .m-view .dish-dock .m-main { min-height:50px }
+#app .m-view .dish-dock .cart-copy { overflow-wrap:anywhere }
+#app .dish-lead .m-hero .picture-open:active { opacity:.88 }
+#app .m-view .original-heading { margin-bottom:8px; gap:8px }
+#app .original-heading .original-scan { font-size:.87rem; color:#9ecbff }
+#app .m-paper-wrap { overflow:hidden; border-radius:22px; background:#131315 }
+#app .m-view .original-page .m-paper { color:#fff8e9; border:1px solid #ffffff26; background:linear-gradient(126deg,#28231e,#171512); padding:20px 16px; border-radius:20px }
+#app .m-paper .paper-title { font-size:1.22rem; letter-spacing:-.014em; line-height:1.36; font-weight:590; text-align:start; padding:4px 0 14px }
+#app .m-paper .paper-line { font-size:1rem; line-height:1.31; padding-block:12px; border-color:#ffffff28 }
+#app .m-paper .paper-line b { font-weight:640; letter-spacing:-.014em }
+#app .m-paper .paper-line.m-original-focus { border-radius:8px; padding-inline:9px; background:#f9e0ae24; color:#ffdc95 }
+#app .m-view .original-page .bilingual-paper,#picker .cinema-viewer .menu-zoom .bilingual-paper {
+  padding:4px clamp(14px,4.8vw,24px); min-height:0; font-family:-apple-system,system-ui,sans-serif;
+  text-align:start; white-space:normal; overflow-wrap:anywhere
+}
+#app .bilingual-paper .paper-line,#picker .bilingual-paper .paper-line {
+  align-items:baseline; gap:10px; padding-block:16px; font-size:1.08em; line-height:1.32;
+  font-weight:570; border-bottom:1px solid #ffffff1c
+}
+#app .bilingual-paper .paper-line:last-child,#picker .bilingual-paper .paper-line:last-child { border-bottom:none }
+.bilingual-paper .paper-line>span { min-width:0; text-wrap:pretty }
+.bilingual-paper .paper-line small {
+  display:block; margin-top:4px; color:inherit; opacity:.74; font-size:.83em; font-weight:410; line-height:1.35
+}
+.bilingual-paper .paper-line b { font-size:.95em; font-variant-numeric:tabular-nums; max-width:42%; word-break:normal }
+#picker .cinema-viewer .menu-zoom .bilingual-paper {
+  color:#fff8e9; border:1px solid #ffffff26; background:linear-gradient(126deg,#28231e,#171512); border-radius:20px
+}
+#picker .bilingual-paper .m-original-focus { background:#f9e0ae24; color:#ffdc95 }
+@media(max-height:720px){
+  #app .bilingual-paper .paper-line { padding-block:11px }
+}
+:root[data-device=duoTurn] #app .m-view:has(.bilingual-paper) {
+  display:grid; grid-template-columns:36% minmax(0,1fr); gap:8px 16px; align-items:start; align-content:start
+}
+:root[data-device=duoTurn] #app .m-view:has(.bilingual-paper)>* { grid-column:1; min-width:0 }
+:root[data-device=duoTurn] #app .m-view:has(.bilingual-paper)>.original-page { grid-column:2; grid-row:1/span 7; margin:0 }
+:root[data-device=duoTurn] #app .m-view:has(.bilingual-paper) .original-dock {
+  position:static; padding:0; margin:0; border:none; box-shadow:none; background:none
+}
+:root[data-device=duoTurn] #app .m-view .bilingual-paper { padding-inline:14px }
+:root[data-device=duoTurn] #app .bilingual-paper .paper-line { padding-block:9px; font-size:1rem }
+#app .m-view .menu-source .official-menu { min-height:50px; border:none; background:#1c1c1e; border-radius:0; padding-inline:14px; gap:11px; font-size:.94rem }
+#app .m-view .menu-source .official-menu:first-of-type { border-radius:16px 16px 0 0 }
+#app .m-view .menu-source .official-menu:last-of-type { border-radius:0 0 16px 16px }
+#app .m-view .menu-source .official-menu:only-of-type { border-radius:16px }
+#app .m-view .menu-source .official-menu+.official-menu { border-top:1px solid var(--cut) }
+#app .m-view .menu-source .official-menu>.ic:first-child { color:#b9d6ff }
+#app .m-view .menu-source .official-menu>.ic:last-child { width:16px; color:#b5b5be }
+@media(min-width:620px) and (max-height:520px) and (orientation:landscape){
+  #app .m-view:has(>.original-page)>.menu-source .official-menu {
+    min-height:44px; padding:7px 9px; gap:6px; font-size:.84rem; line-height:1.32;
+    overflow-wrap:anywhere
+  }
+  #app .m-view:has(>.original-page)>.menu-source .official-menu>.ic:first-child { display:none }
+}
+@media(max-width:374px) {
+  #app .m-view .m-menu-links { gap:3px 12px }
+  #app .m-view .m-menu-links .m-link .ic { display:none }
+  #app .m-view .dish-actions .m-link { padding-inline:13px; gap:5px }
+  #app .m-view .dish-actions .m-link svg { display:none }
+}
+:root body #picker:has(>.menu-viewer.cinema-viewer) { padding:0; border:0; border-radius:0; height:100dvh; max-height:100dvh; background:#080809 }
+#picker .cinema-viewer {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto minmax(0,1fr) auto;
+  padding:calc(var(--safe) + 6px) 0 var(--bottom); gap:10px 8px; isolation:isolate
+}
+#picker .cinema-viewer > .plain { grid-column:2; grid-row:1; margin:4px 16px 4px 0; background:#27272a; display:grid; place-items:center }
+#picker .viewer-title { grid-area:1/1; margin-inline-start:20px; align-self:center; line-height:1.25 }
+#picker .viewer-title b { display:block; font-size:1.05rem; font-weight:640; text-wrap:balance; overflow-wrap:anywhere; max-height:20svh; overflow:auto }
+#picker .viewer-title small { display:block; margin:4px 0 0; color:#c2c2c8; line-height:1.25; font-size:.83rem }
+#picker .cinema-viewer .menu-viewport { grid-column:1/-1; grid-row:2; min-height:0; container-type:size }
+#picker .cinema-viewer .menu-zoom img { width:100%; max-height:100cqh; object-fit:contain }
+#picker .cinema-viewer .menu-zoom:not(.magnified),#picker .cinema-viewer .menu-viewport:not(:has(.magnified)) { touch-action:pan-y }
+#picker .cinema-viewer .menu-zoom .m-paper { display:block; margin-inline:auto; width:calc(100% - 34px); max-width:735px; overflow-wrap:anywhere; font-size:1.1rem }
+#picker .cinema-viewer footer { grid-area:3/1/4/-1; width:100%; display:flex; align-items:center; gap:8px; padding:8px 18px max(10px,var(--bottom) * .1) }
+#picker .cinema-viewer .reel-thumbs { overflow-x:auto; position:relative; gap:6px; scrollbar-width:none; scroll-padding:18px; overscroll-behavior-x:contain }
+#picker .cinema-viewer .reel-thumbs button { flex:none; padding:3px; border-radius:14px; width:57px; height:66px; background:none; border:2px solid transparent }
+#picker .cinema-viewer .reel-thumbs button:first-child { margin-left:auto }
+#picker .cinema-viewer .reel-thumbs button:last-child { margin-right:auto }
+#picker .cinema-viewer .reel-thumbs button[aria-pressed=true] { border-color:white }
+#picker .cinema-viewer .reel-thumbs img { display:block; width:100%; height:100%; object-fit:cover; border-radius:9px }
+#picker .page-controls { justify-content:center }
+#picker .page-controls button { flex:none; display:grid; place-items:center; min-height:46px; min-width:46px; border-radius:25px; background:#2b2b2e; color:white }
+#picker .page-controls button.viewer-toggle { min-width:9em; font-size:.98rem; font-weight:635; padding:9px 18px; color:#111; background:white; flex:0 1 auto }
+#picker .page-controls button:disabled { opacity:.35 }
+:root[data-device=duoOpen] #picker .cinema-viewer:has(.reel-thumbs) {
+  grid-template-columns:minmax(0,1fr) minmax(0,29%) 54px; grid-template-rows:auto minmax(0,1fr);
+  padding-bottom:max(var(--bottom),24px); gap:20px
+}
+:root[data-device=duoOpen] #picker .cinema-viewer:has(.reel-thumbs) .menu-viewport { grid-column:1; grid-row:1/3 }
+:root[data-device=duoOpen] #picker .cinema-viewer:has(.reel-thumbs) .viewer-title { grid-area:1/2; margin:4px 0 0 }
+:root[data-device=duoOpen] #picker .cinema-viewer:has(.reel-thumbs) > .plain { grid-column:3 }
+:root[data-device=duoOpen] #picker .cinema-viewer .reel-thumbs { grid-area:2/2/3/4; align-self:start; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; padding:0 20px 5px 0; max-height:100%; overflow:auto }
+:root[data-device=duoOpen] #picker .cinema-viewer .reel-thumbs button { margin:0; width:100%; height:auto; aspect-ratio:1.19; min-height:52px; display:block; border-radius:19px }
+:root[data-device=duoOpen] #picker .cinema-viewer .reel-thumbs img { border-radius:14px }
+@media(max-height:570px) {
+  #picker .cinema-viewer { gap:3px; padding-block:var(--safe) max(8px,var(--bottom) - 16px) }
+  #picker .cinema-viewer .reel-thumbs button { width:50px; height:50px }
+  #picker .cinema-viewer footer { padding-block:5px }
+}
+
+
+/* Use the actual visible geometry of the JPEG for both paper and zoom. */
+:root[data-device=duoOpen] #picker .cinema-viewer:has(.reel-thumbs) { padding-inline:12px 7px }
+:root[data-device=duoOpen] #picker .cinema-viewer .reel-thumbs { align-content:start }
+:root[data-device=duoOpen] #picker .cinema-viewer .menu-zoom img { border-radius:18px }
+#app .scan-picture.with-observation,#app .original-page.scan-original,#picker .menu-zoom.with-observation { position:relative; isolation:isolate; overflow:hidden }
+#picker .menu-zoom.with-observation { transform-origin:0 0 }
+.paper-band {
+  position:absolute; z-index:3; pointer-events:none; box-sizing:border-box;
+  background:#ffc41530; border-block:1.5px solid #cc6c04; box-shadow:0 0 0 100vmax #0c0b0729
+}
+#app .m-view:has(.review-item) {
+  --review-band:clamp(82px,12svh,124px); --review-bar:calc(var(--safe) + 62px)
+}
+#app .m-view:has(.review-item)>.scan-picture.is-strip {
+  position:sticky; top:var(--review-bar); z-index:5; margin-top:5px; display:block; padding:0;
+  height:var(--review-band); min-height:var(--review-band); overflow:hidden; border-radius:16px;
+  box-shadow:0 0 0 7px var(--bg); max-width:100%
+}
+#app .m-view:has(.review-item)>.scan-picture.is-strip img {
+  width:100%; height:auto; max-height:none; position:absolute; top:50%; left:0;
+  transform:translateY(calc(-1 * var(--observed-at))); border-radius:0; object-fit:contain
+}
+#app .scan-picture.is-strip .paper-band { box-shadow:0 0 0 100vmax #0d0b0a45; border-block:1px solid #9e611a; background:#ffcc2424 }
+#app .scan-picture.is-strip:active { scale:1 }
+#app .m-view>.scan-picture.is-strip+.review-jump { margin-top:4px; top:calc(var(--review-bar) + var(--review-band) + 4px) }
+#app .m-view .review-item {
+  border-radius:21px; background:#18181b; border:1px solid transparent; padding:9px 15px 12px; margin:0 0 12px;
+  display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); column-gap:12px; row-gap:5px; align-items:start
+}
+#app .m-view .review-item>* { grid-column:1/-1; min-width:0 }
+#app .m-view .review-item>.m-row { min-height:44px }
+#app .m-view .review-item>label:has(input[id$="-en"]) { grid-column:1 }
+#app .m-view .review-item>.scan-price-field { grid-column:2; display:block; margin:0 }
+#app .m-view .review-item label { margin:0; min-width:0; font-size:.88rem; color:#c3c3ca; font-weight:530; line-height:1.4 }
+#app .m-view .review-item>.m-row b { color:white; font-weight:670; letter-spacing:-.025em; overflow-wrap:anywhere }
+#app .m-view .review-item .scan-price-field label { display:block; width:100% }
+#app .m-view .review-item .scan-price-field .scan-price-fx { margin:6px 0 0; display:block; font-variant-numeric:tabular-nums }
+#app .m-view .review-item .scan-price-field .scan-price-fx:empty { display:none }
+#app .m-view .review-item input:not([type=checkbox]) { margin:6px 0 0; font-size:max(16px,1rem); font-weight:490; min-width:0; padding-inline:11px; background:#2c2c30; color:white; border:1px solid transparent; border-radius:14px }
+#app .m-view .review-item input[id$="-price"] { font-variant-numeric:tabular-nums; font-weight:645 }
+#app .m-view .review-item input:focus { border-color:#91c7ff; outline:0 }
+#app .m-view .review-item.observed,#app .m-view .review-item:focus-within { border-color:#96c8ff85 }
+#app .m-view .review-item .review-extra { margin:4px 0 0; padding:0; border:0; background:transparent }
+#app .m-view .review-item .review-extra summary { color:#c3c3cc; font-size:.9rem; font-weight:530; padding:9px 0 4px }
+#app .m-view .review-item .review-extra>label { margin-top:11px }
+#app .m-view .review-item .read-check { margin:0 0 5px }
+#app .m-view .review-item .verified-row { margin-top:3px; color:#f1d39b; min-height:44px }
+#app .m-view .review-item.reviewed { border-color:#8dcfb849 }
+#app .m-view .review-item.reviewed .verified-row { color:#9be9bd }
+#app .m-view .review-item:has(.verified-row:not(:has(:checked))) { border-color:#da9d4d88 }
+#app .m-view:has(.review-item) .scan-rate-card { padding:9px 15px 11px; background:#19191b; border-radius:19px }
+#app .m-view #m-review-issues { margin-block:4px 12px }
+#app .m-view .review-currency select { border-radius:18px; font-weight:610 }
+#app .m-view .review-extra fieldset { margin-bottom:1px }
+@media(max-width:360px) {
+  #app .m-view .review-item { column-gap:8px; padding-inline:12px }
+  #app .m-view .review-item>label:has(input[id$="-en"]),#app .m-view .review-item>.scan-price-field { grid-column:1/-1 }
+}
+@media(max-height:538px) {
+  #app .m-view:has(.review-item) { --review-band:67px }
+  #app .m-view>.scan-picture.is-strip+.review-jump { position:static }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #app .m-view .review-item { transition:border-color .15s ease }
+}
+:root[data-device=duoOpen] #app .m-view:has(#m-review-issues)>.scan-picture.with-observation { position:sticky }
+
+
+body[data-screen=X04] #app .topbar, body[data-screen=X04] #app .review-jump { background:#070708; -webkit-backdrop-filter:none; backdrop-filter:none }
+body[data-screen=X04] #app .review-jump { box-shadow:0 -4px 0 #070708 }
+#app .m-view .review-item .scan-price-field label { display:block; margin:0 }
+#app .m-view .review-item .scan-price-field input { margin-top:6px }
+#app .m-view .review-item .review-extra { grid-row:auto; align-self:start }
+#app .m-view .review-item label:has(input[id$="-en"]) { margin:0 }
+#app .m-view .review-item:focus-within>label, #app .m-view .review-item:focus-within .scan-price-field label { color:#e5e5ed }
+:root[data-device=duoOpen] body[data-screen=X04] #app .review-jump { top:calc(var(--safe) + 62px) }
+
+
+/* Branch details, menu history and per-serving comparisons. */
+#picker .route-sheet .task-body { padding:4px 18px max(var(--bottom),22px) }
+#picker .directions-intro { display:flex; align-items:center; gap:16px; padding:8px 0 0 }
+#picker .directions-intro .thumb { width:88px; height:92px; object-fit:cover; flex:none; border-radius:16px }
+#picker .directions-intro h3 { font-size:1.22rem; font-weight:660; letter-spacing:-.024em; margin:0 0 5px; overflow-wrap:anywhere }
+#picker .directions-intro span { font-size:.95rem; color:#ebebee; user-select:text; -webkit-user-select:text; -webkit-touch-callout:default; line-height:1.43 }
+#picker .route-sheet p { margin:16px 0; font-size:.87rem; color:#c3c3cc }
+#picker .route-sheet :is(.maps-link,.copy-address) {
+  display:flex; width:100%; align-items:center; justify-content:flex-start; min-height:53px; padding:12px 16px;
+  text-decoration:none; gap:12px; color:#f7f7fb; font-size:.99rem; font-weight:550; border:0; background:#2b2b2e;
+  border-radius:17px; margin-top:9px; text-align:start; line-height:1.25
+}
+#picker .route-sheet .maps-link:first-of-type { color:#080809; background:white; font-weight:640 }
+#picker .route-sheet :is(.maps-link,.copy-address) svg { flex:none; color:inherit; width:21px; height:21px; stroke-width:1.9 }
+#picker .route-sheet :is(.maps-link,.copy-address) svg:last-child { margin-left:auto; width:17px; opacity:.79 }
+#app .m-view .new-visit { display:flex; flex-direction:column; align-items:center; padding:36px 15px; text-align:center; gap:14px }
+#app .m-view .new-visit h3 { font-size:1.02rem; line-height:1.36; color:#dcdce3; font-weight:550; margin:0 0 8px }
+#app .m-view .new-visit>.ic { width:42px; height:42px; color:#899ab8; stroke-width:1.5 }
+#app .m-view .new-visit .primary { display:flex; gap:6px; padding-inline:21px; min-height:48px; align-items:center; justify-content:center; border-radius:26px }
+#app .visit-entry .visit-link small:first-child { color:#c8c8ce; font-weight:530; font-size:.86rem; margin-bottom:1px; font-variant-numeric:tabular-nums }
+#app .visit-entry .visit-link strong { line-height:1.2; font-size:1.12rem; font-weight:630; text-wrap:pretty }
+#app .visit-entry .visit-link small:not(:first-child) { color:#b9b9c2; line-height:1.42; margin-top:2px; font-size:.89rem }
+#app .visit-entry .visit-link .ic { flex:none }
+#app .m-view .place-actions .branch-switch .ic { color:var(--cool) }
+#app .m-view .place-info { padding:16px; line-height:1.37; border:0 }
+#app .m-view .place-info>div:first-child { font-size:1.09rem; font-weight:580; line-height:1.28; text-wrap:pretty }
+#app .m-view .place-info>div:first-child span { user-select:text; -webkit-user-select:text; -webkit-touch-callout:default }
+#app .m-view .place-links { border:none; border-radius:21px }
+#app .m-view .place-links .place-action { line-height:1.36; padding-block:13px; min-height:55px }
+#app .m-view .place-info .place-route { width:100%; border-radius:25px; padding:11px 12px }
+#app .compareScroll { container:compared / inline-size; max-width:100%; scrollbar-width:thin }
+#app .compareScroll .compareTable { width:100%; table-layout:fixed }
+#app .compareScroll .compareTable :is(th,td) { vertical-align:top; min-width:0; width:auto; overflow-wrap:anywhere; border:0; padding:11px 13px; line-height:1.35 }
+#app .compareScroll .compareTable th { vertical-align:bottom; text-align:start; padding-block:12px; background:#212124 }
+#app .compareScroll .compareTable th button { color:#bedbff; font-weight:565; min-height:44px; padding:0; text-align:start; white-space:normal; overflow-wrap:anywhere }
+#app .compareScroll .compareTable .compare-label td { border-top:1px solid #ffffff14; padding:11px 13px 0 }
+#app .compareScroll .compareTable .compare-label small { margin:0; font-size:.81rem; font-weight:520; color:#b6b6bf }
+#app .compareScroll .compareTable .compare-label+tr td { padding-top:5px }
+#app .compareScroll .compare-price b { display:block; font-size:1.32rem; font-weight:660; font-variant-numeric:tabular-nums; letter-spacing:-.025em }
+#app .compareScroll .compareTable .compare-action .primary { width:100%; white-space:normal; min-height:46px; padding:9px 5px; font-size:.94rem; font-weight:595; line-height:1.13 }
+#app .compareScroll .compareTable .compare-action td { padding-block:9px 14px }
+#app .compareScroll[data-size="3"] .compareTable { min-width:20.5rem }
+#app .compareScroll[data-size="2"] .compareTable { min-width:13.5rem }
+@container compared (width<460px) {
+  #app .compareScroll[data-size="3"] .compareTable :is(th,td) { padding-inline:8px }
+  #app .compareScroll[data-size="3"] .compareTable th button { font-size:.86rem }
+  #app .compareScroll[data-size="3"] .compareTable .compare-price b { font-size:1.11rem }
+  #app .compareScroll[data-size="3"] .compareTable .compare-action .primary { font-size:.85rem }
+}
+#picker .comparison-picker .comparison-picks .chip { color:#f3f3f7; background:#303034; max-width:74%; gap:7px; min-height:44px; border-radius:15px; padding:7px 11px }
+#picker .comparison-picker .comparison-picks .chip .ic { flex:none }
+#picker .comparison-picker .compare-apply { margin-top:auto }
+#app .filter-rail button { display:flex; flex-direction:column; gap:4px; justify-content:center; align-items:center; min-height:51px; padding-block:10px; line-height:1.26 }
+#app .filter-rail button small { display:block; font-size:.74rem; font-weight:580; text-align:center; overflow-wrap:anywhere; color:#9dccff }
+#app .district-query { display:flex; align-items:center; gap:8px; min-height:44px; margin:6px 0 14px; background:#1f1f22; color:#b9b9c1; border-radius:14px; padding:0 10px; font-size:.9rem }
+#app .district-query:focus-within { outline:1.5px solid #8bc4ff }
+#app .district-query input { width:100%; min-width:0; min-height:44px; border:0; margin:0; padding:0; background:none; font-size:max(.94rem,16px); outline:none }
+#app .district-query svg { width:19px; height:19px; flex:none }
+#app .district-query+small { color:var(--quiet-copy); font-size:.88rem }
+#app .filter-options .chip[hidden],#app .district-query+small[hidden] { display:none }
+:root[data-device=duoOpen] body[data-screen=H04] #app:has(>.compare-feature) {
+  display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); grid-auto-rows:min-content;
+  gap:0 var(--gutter); align-items:start; position:relative; padding-top:0
+}
+:root[data-device=duoOpen] #app:has(>.compare-feature)>.topbar {
+  grid-column:1; grid-row:1; margin:0; padding:calc(var(--safe) + 7px) 18px 7px 0;
+  background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none
+}
+:root[data-device=duoOpen] #app:has(>.compare-feature)>.compare-feature {
+  grid-column:1; grid-row:1/span 6; width:calc(100% + 18px); position:sticky; top:0;
+  margin:0 0 0 -18px; height:100dvh; padding:50px 22px max(38px,var(--bottom)); align-self:start
+}
+:root[data-device=duoOpen] #app:has(>.compare-feature)>:is(.compare-controls,.compareScroll,.compare-hint) { grid-column:2; min-width:0 }
+:root[data-device=duoOpen] #app:has(>.compare-feature) .compare-controls { margin:calc(var(--safe) + 10px) 0 0 }
+:root[data-device=duoOpen] #app:has(>.compare-feature) .compareScroll { margin:8px 0 }
+

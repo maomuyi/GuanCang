@@ -1,0 +1,201 @@
+/* Profiles, settings and their private detail pages. */
+#app .jr .companions { margin-block:20px; width:100% }
+#app .jr .companions>.jbox { display:grid; gap:14px; margin-bottom:18px }
+#app .jr .companions .companion-link {
+  display:flex; gap:14px; align-items:center; min-height:108px; padding:19px 14px; min-width:0; color:white;
+  background:linear-gradient(115deg,#242429,#18181b); border-radius:22px; border:none; overflow:hidden
+}
+#app .jr .companions .companion-link>.initial { flex:0 0 55px; width:55px; height:55px; font-weight:630; font-size:1.19rem }
+#app .companions .companion-link b { font-size:1.21rem; font-weight:660; letter-spacing:-.018em }
+#app .companions .companion-link small { font-size:.9rem; line-height:1.35; margin-top:5px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical }
+#app .jr .companions .companion-link>.companion-moments { position:relative; margin-inline-end:-4px; width:72px; height:66px; flex:none }
+#app .companion-moments img {
+  position:absolute; left:6px; top:0; width:56px; height:66px; border-radius:12px; object-fit:cover;
+  transform:rotate(-6deg); box-shadow:0 2px 12px #0008,0 0 0 2px #2b2b2e
+}
+#app .companion-moments img:first-child:not(:only-child) { transform:translate(8px,-3px) rotate(11deg) }
+#app .companion-moments img:nth-child(2):not(:last-child) { transform:translateY(-2px) rotate(4deg) }
+#app .companion-moments img:only-child { transform:none; width:64px }
+#app .companions button.companion-add { display:flex; align-items:center; gap:8px; justify-content:center; width:100%; min-height:52px; padding:9px 16px; border-radius:27px; background:var(--paper); color:var(--ink); font-size:1rem; font-weight:630 }
+#app .companions .companion-add .ic { width:20px; height:20px; stroke-width:2.2 }
+#app .companions .profile-privacy { align-items:flex-start; justify-content:center; line-height:1.4; margin-top:16px; padding-inline:6px; color:#bebec6; font-size:.84rem }
+#app .companions .profile-privacy svg { margin-top:2px; flex:none }
+#app .companions .portrait-pair { margin:50px auto 18px; width:100px; height:100px; border-radius:50%; color:#b7d8ff; background:#1f2c3b; display:grid; place-items:center }
+#app .companions .portrait-pair svg { width:49px; height:49px }
+#app .jr .taste-cover.friend-cover { min-height:clamp(240px,35svh,327px); padding-top:calc(var(--safe) + 83px) }
+#app .jr .friend-cover:not(:has(img)) { background:linear-gradient(155deg,#273341,#17202b 52%,var(--bg) 96%) }
+#app .jr .friend-cover .poster-art::after { background:linear-gradient(#0007,#0001 35%,#000a 70%,var(--bg)) }
+#app .jr .friend-cover>div:last-child { width:100%; min-width:0 }
+#app .friend-cover h2 { text-wrap:balance; overflow-wrap:anywhere }
+#app .friend-cover .companion-portrait {
+  display:grid; place-items:center; width:58px; height:58px; margin-bottom:10px; border-radius:50%;
+  color:#fff; font-size:1.48rem; font-weight:670; background:#373335a8; box-shadow:var(--edge);
+  backdrop-filter:blur(24px) saturate(155%); -webkit-backdrop-filter:blur(24px) saturate(155%)
+}
+#app .friend-cover .companion-portrait .ic { width:29px; height:29px }
+#app .friend-meta { display:flex; gap:4px 11px; flex-wrap:wrap; justify-content:space-between; align-items:center; margin-top:6px }
+#app .friend-meta .profile-privacy { margin:0 }
+#app .friend-meta .with-visits { display:flex; gap:5px; align-items:center; min-height:44px; font-weight:580; color:var(--ink); font-size:.9rem; background:none; padding:0 }
+#app .friend-meta .with-visits svg { width:17px; height:17px; stroke-width:2.3; color:#d7d7da }
+#app .jr .trait { min-width:0 }
+#app .jr .trait .jfield { margin-bottom:0 }
+#app .jr .trait .trait-options { display:none; min-width:0 }
+#app .jr .trait:focus-within .trait-options {
+  display:flex; gap:6px; padding-block:6px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none
+}
+#app .jr .trait .trait-options button { min-width:48px; padding:6px 14px; min-height:44px; flex:none; font-size:.92rem; background:#2a2a2d; border-radius:25px; color:var(--ink) }
+#app .jr .trait .trait-options [aria-pressed=true] { background:var(--action); color:var(--on-action) }
+#app .jr .trait .trait-options button:focus-visible { outline-offset:-3px }
+#app .jr[data-page=M03] .profile-limits .trait:focus-within .jfield { border-color:var(--cool) }
+#app .jr[data-page=M03] .profile-limits .trait input { min-width:0; font-size:max(1rem,16px) }
+#app .jr[data-page=M03] .taste-check {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 12px;
+  margin-top:7px; padding:0; background:none
+}
+#app .jr[data-page=M03] .taste-check .jrow.taste-result { display:flex; flex-direction:column; gap:7px; padding:0; align-items:stretch; min-width:0; border:0; color:white }
+#app .jr[data-page=M03] .taste-check .jrow.taste-result .result-photo {
+  height:clamp(95px,13.8svh,156px); flex:none; position:relative; display:block; border-radius:16px; overflow:hidden; background:var(--paper)
+}
+#app .jr .taste-check .taste-result .result-photo img { width:100%; height:100%; border-radius:0; object-fit:cover }
+#app .jr[data-page=M03] .taste-check .result-photo small { position:absolute; left:7px; bottom:7px; margin:0; color:white; font-weight:500; opacity:1; font-size:.67rem; line-height:1.33; background:#1119; padding:2px 6px; border-radius:6px }
+#app .jr[data-page=M03] .taste-check .vote-text { display:block; min-width:0; padding:0 3px 3px; font-size:.95rem; color:inherit }
+#app .jr[data-page=M03] .taste-check .vote-text b { font-size:.97rem; line-height:1.22; font-weight:615 }
+#app .jr[data-page=M03] .taste-check .vote-text small { display:flex; align-items:center; gap:5px; justify-content:flex-start; margin-top:4px; opacity:1; font-size:.83rem; color:var(--quiet-copy) }
+#app .jr[data-page=M03] .taste-check .vote-text svg { width:14px; height:14px; stroke-width:2.5; flex:none }
+#app .jr[data-page=M03] .taste-check .vote-like small .ic:first-child { color:#ffa2a9; fill:currentColor }
+#app .jr[data-page=M03] .taste-check .vote-text small svg:last-child { margin-inline-start:auto; opacity:.75 }
+#app .jr .direct-quiz .direct-count { color:var(--muted); font-size:.94rem; margin:6px 0 12px }
+:root[data-device=duoOpen] #app .jr[data-page=M03] .taste-check { grid-template-columns:repeat(3,minmax(0,1fr)) }
+:root[data-device=duoOpen] #app .jr[data-page=M03] .taste-check .jrow.taste-result .result-photo { height:clamp(92px,18.5svh,162px) }
+:root[data-device=duoOpen] #app .jr[data-page=M03] .companions>.jbox { grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr)) }
+:root[data-device=duoOpen] #app .companions button.companion-add { max-width:330px; margin-inline:auto }
+@media(max-width:370px){
+  #app .jr .companions .companion-link { gap:9px; padding-inline:12px }
+  #app .jr .companions .companion-link>.companion-moments { width:50px; height:51px }
+  #app .companion-moments img,#app .companion-moments img:only-child { width:39px; height:49px }
+  #app .jr .companions .companion-link>.initial { flex-basis:46px; height:46px; width:46px }
+}
+
+#app .jr[data-page=M03] .trait .jfield textarea {
+  margin-top:7px; background:#262628; min-height:76px; padding:12px 14px;
+  border:1px solid transparent; line-height:1.36; border-radius:13px; font-size:1.02rem; color:white
+}
+#app .jr[data-page=M03] .trait .jfield textarea:focus { border-color:#ffffff66 }
+#app .jr .trait:focus-within { scroll-margin-block:110px calc(180px + var(--bottom)) }
+#app .jr[data-page=M03] .trait .jfield input { border-radius:0 }
+
+
+/* Native permissions are status indicators. None of these rows requests
+   access. The settings link stays the only action in the group. */
+#app .jr .permission-row { gap:12px; align-items:center; min-height:64px; padding:12px 0 }
+#app .jr .permission-row+.permission-row { border-top:1px solid var(--line-soft) }
+#app .jr .permission-row .ic { color:#a1ccff; width:23px; height:23px; margin:0 }
+#app .jr .permission-row b { font-weight:560; font-size:1rem }
+#app .jr .permission-row small { color:#b8b8c0; font-size:.86rem; display:block; margin-top:3px; line-height:1.35 }
+#app .jr .permission-row output { max-width:32%; font-size:.84rem; color:#c5c5cc; text-align:end }
+#app .jr .permission-row output[data-state=allowed] { color:#98dec3 }
+#app .jr .permission-row :is(output[data-state=denied],output[data-state=restricted]) { color:#ffd09e }
+#app .jr[data-page=M06] .jbox:has(.permission-row) { padding-block:4px 1px }
+#app .jr[data-page=M06] .jbox:has(>.export-records) { padding-block:5px; overflow:hidden }
+#app .jr .export-records summary { font-weight:625; gap:9px; min-height:50px }
+#app .jr .export-records[open] { padding-bottom:13px }
+#app .jr .export-records .jtick { margin:0; padding-block:9px; border-bottom:1px solid var(--line-soft); color:var(--ink) }
+#app .jr .export-records .jtick input,#picker .draft-choice input { flex:none; width:22px; height:22px; margin:0; padding:0; accent-color:#f7f7f9 }
+#app .jr .export-records .jtick span { flex:1; min-width:0; font-size:.96rem; line-height:1.35; font-weight:495 }
+#app .jr .export-records .jtick small { color:var(--quiet-copy); font-size:.9rem; font-variant-numeric:tabular-nums }
+#app .jr .export-records .jcaption { line-height:1.47; margin:0 0 10px; color:#c8c8ce; opacity:1 }
+#app .jr .export-ticket { display:flex; align-items:center; gap:9px; padding:12px; background:#29292c; margin:13px 0 4px; border-radius:17px; line-height:1.28 }
+#app .jr .export-ticket svg { width:24px; height:24px; flex:none; color:var(--cool) }
+#app .jr .export-ticket b { font-size:.93rem; font-weight:600; line-height:1.15; letter-spacing:-.01em }
+#app .jr .export-ticket small { display:block; font-size:.79rem; color:#ffcf9b; margin-top:3px }
+#app .jr .export-ticket output { font-variant-numeric:tabular-nums; font-size:.9rem; font-weight:540; text-align:right; overflow-wrap:normal }
+#app .export-limit { font-size:.87rem; line-height:1.4; color:#ffbab2 }
+#app .jr[data-page=M10] .storage-total strong { font-variant-numeric:tabular-nums; font-weight:690 }
+#app .jr[data-page=M10] .usage-meter { margin:18px 0 11px; height:14px; border-radius:7px }
+#app .jr[data-page=M10] .usage-meter i { border:none }
+#app .jr .storage-drafts { overflow:hidden; display:flex; gap:8px; align-items:center; justify-content:space-between; padding:5px 9px; margin-top:13px; background:var(--paper); border-radius:19px }
+#app .jr .storage-drafts button { margin:0; font-size:.94rem; color:#ff958d; min-height:44px; width:auto; display:flex; background:none; align-items:center; gap:6px; padding:9px; line-height:1.28 }
+#app .jr .storage-drafts .plain { color:var(--ink) }
+#app .jr .storage-drafts .ic { width:15px; height:15px; flex:none }
+#app .jr[data-page=M10] > .delete-data { min-height:50px; margin-top:23px; background:#26191b; color:#ff9690 }
+#picker .draft-choice { display:flex; align-items:center; gap:16px; border-bottom:1px solid var(--cut); min-height:63px; padding:13px 0 }
+#picker .draft-choice b { font-weight:615 }
+#picker .draft-choice small { display:block; font-size:.85rem; color:var(--quiet-copy); margin-top:3px; overflow-wrap:anywhere }
+#picker .draft-choice>span:last-child { font-size:.91rem; color:#ccc; font-variant-numeric:tabular-nums }
+#picker .draft-cleanup footer .primary { background:#fbaaa4; color:#361715 }
+#picker .draft-cleanup footer output { font-size:1.17rem; font-weight:600; letter-spacing:-.025em }
+#picker .draft-cleanup .task-body { max-height:48dvh }
+:root[data-device=duoOpen] #app .jr[data-page=M06] .jblock:has(.permission-row) { grid-row:2 / 4 }
+:root[data-device=duoOpen] #app .jr[data-page=M06] .jblock:last-child { grid-column:2; grid-row:4 }
+:root[data-device=duoOpen] #app .jr[data-page=M06] > .jbox:has(.export-records) { grid-row:3 / 6 }
+:root[data-device=duoOpen] #app .jr[data-page=M10] .storage-drafts { grid-column:1; margin-top:0 }
+:root[data-device=duoOpen] #app .jr[data-page=M10] > .delete-data { grid-column:1; margin-top:0 }
+
+/* Navigation in long documents, and quick answers within reach. */
+#app .chapter-list { display:none }
+#picker .chapter-picker .task-body { padding-bottom:max(24px,var(--bottom)) }
+#picker .chapter-picker .line,#app .chapter-list .line {
+  width:100%; display:flex; justify-content:space-between; align-items:center; gap:10px; line-height:1.29;
+  background:none; color:var(--ink); padding:15px 11px; border:0; text-align:start; font-size:1rem;
+  overflow-wrap:anywhere; border-radius:15px; min-height:51px
+}
+#picker .chapter-picker .line .ic,#app .chapter-list .line .ic { height:16px; width:16px; flex:none; color:#afafb5 }
+#picker .chapter-picker .line[aria-current],#app .chapter-list .line[aria-current] { background:#ffffff12; color:#b8deff; font-weight:620 }
+#app .jr .policy { text-wrap:pretty; max-width:38em; margin-inline:auto }
+#app .jr .policy h2:focus { color:#c1e0ff }
+#app .jr .policy p { line-height:1.71; color:#d1d1d8 }
+#app .jr .policy small:first-child { color:#bdbdc5 }
+#app .jr .help-lookup {
+  display:flex; align-items:center; width:100%; margin:12px 0; gap:7px; padding:1px 13px;
+  background:#1e1e20; border-radius:16px; color:#b8b8c0
+}
+#app .jr .help-lookup:focus-within { outline:1.5px solid var(--cool) }
+#app .jr .help-lookup svg { flex:none; width:21px }
+#app .jr .help-lookup input { width:100%; min-width:0; margin:0; padding:4px; background:none; border:none; outline:0; font-size:max(16px,1rem); min-height:45px }
+#app .jr .answers details[hidden] { display:none }
+#app .jr .answers details { padding:4px 1px; border-bottom-color:#ffffff19 }
+#app .jr .answers summary { font-size:1.02rem; font-weight:575; line-height:1.4; padding:14px 0 }
+#app .jr .answers summary::after { flex:none }
+#app .jr .answers details[open] summary { font-weight:650 }
+#app .jr .answers p { margin-top:0; font-size:.96rem; line-height:1.56; color:#d1d1d6 }
+#app .jr .answers .help-link { font-weight:555; font-size:.94rem }
+#app .jr .help-empty { color:var(--quiet-copy); text-align:center; margin:25px auto 40px }
+#app .jr[data-page=M07] .jbox:has(#feedback-text) { padding:5px 15px 15px; margin-bottom:20px }
+#app .jr[data-page=M07] .jbox:has(#feedback-text) .jcaption { font-size:.84rem; line-height:1.41; color:#d6d6df; margin-top:10px }
+#app .jr #feedback-text { line-height:1.46; padding:16px; border-radius:15px; min-height:clamp(176px,34svh,391px); resize:none }
+#app .jr #feedback-count { font-size:.84rem; color:var(--quiet-copy); font-variant-numeric:tabular-nums }
+#app .jr .sync-conflicts { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 11px }
+#app .jr .sync-conflicts span { padding:7px 12px; border-radius:18px; font-size:.94rem; display:inline-flex; align-items:center; gap:8px; background:#322d29; color:#ffd4ab }
+#app .jr .jbox:has(.sync-conflicts) .plain { display:flex; min-height:48px; width:100%; padding:8px 0; justify-content:space-between; border-top:1px solid var(--line-soft); background:none; color:#acd6ff; font-size:.99rem; text-align:left; border-radius:0 }
+#app .jr .jbox:has(.sync-conflicts) .plain:last-child { color:var(--quiet-copy) }
+#app .jr[data-page=M09] .sync-details h3 { display:flex; gap:8px; align-items:center }
+#app .jr[data-page=M09] .sync-details h3::before { content:''; width:8px; height:8px; background:var(--cool); border-radius:50%; flex:none }
+#app .jr[data-page=M09] .sync-details .jblock+.jblock h3::before { background:#d0d0d6 }
+#app .jr[data-page=M09] > p[role=status] { color:#e4e4eb; line-height:1.4; padding-block:0 10px }
+#app .jr[data-page=M09] > .primary,#app .jr[data-page=M07] > .primary { min-height:53px; border-radius:28px }
+#app .jr .release-notes li { margin:10px 0; line-height:1.46 }
+#app .jr .release-notes li::marker { color:#a9d4ff }
+#app .jr[data-page=M11] .update-brand img { border-radius:25% }
+#app .jr[data-page=H05] .jbox:has(.scheduled-message) { background:none; padding-inline:0 }
+#app .jr[data-page=H05] .scheduled-message {
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end; position:relative;
+  width:100%; min-height:clamp(201px,27svh,292px); isolation:isolate; overflow:hidden; color:white; background:#212121;
+  padding:17px; margin:5px 0 12px; text-align:start; border-radius:22px; text-shadow:0 1px 8px #000a; gap:6px
+}
+#app .jr .scheduled-message .poster-art::after { background:linear-gradient(165deg,#0008,transparent 39%,#0009 68%,#000c) }
+#app .jr .scheduled-message .poster-credit { position:absolute; top:15px; right:13px; font-size:.69rem; background:#0009; padding:3px 6px; border-radius:7px }
+#app .jr .scheduled-message .plan-alert { display:flex; gap:8px; align-items:center; margin:0 60px auto 0; line-height:1.25; font-size:.89rem; font-weight:550 }
+#app .jr .scheduled-message .plan-alert i { width:9px; height:9px; border-radius:50%; background:#76c1ff; box-shadow:0 1px 4px #0007; flex:none }
+#app .jr .scheduled-message time { font-size:.91rem; font-variant-numeric:tabular-nums; color:white; font-weight:540 }
+#app .jr .scheduled-message strong { width:100%; display:flex; align-items:center; gap:8px; font-size:1.5rem; letter-spacing:-.035em; line-height:1.21; overflow-wrap:anywhere }
+#app .jr .scheduled-message strong .ic { flex:none; margin-left:auto; width:19px; height:19px; stroke-width:2.4 }
+:root[data-device=duoOpen] #app .reading-area { display:grid; grid-template-columns:minmax(196px,31%) minmax(0,1fr); gap:33px; max-width:1060px; margin:auto }
+:root[data-device=duoOpen] #app .reading-area .policy { margin:19px 0 0 }
+:root[data-device=duoOpen] #app .chapter-list { display:block; align-self:start; position:sticky; top:calc(var(--safe) + 72px); max-height:calc(100svh - var(--safe) - var(--bottom) - 78px); overflow:auto; padding-top:6px }
+:root[data-device=duoOpen] #app .jr:has(.reading-area) .topbar button[onclick^="journal.run"] { display:none }
+:root[data-device=duoOpen] #app .chapter-list .line { padding-block:13px; font-size:.97rem; color:#d6d6de }
+:root[data-device=duoOpen] #app .jr[data-page=M14] > :not(.topbar) { width:min(100%,680px); margin-inline:auto }
+:root[data-device=duoOpen] #app .jr[data-page=M14] .help-lookup { display:flex }
+:root[data-device=duoOpen] #app .jr[data-page=H05] .jbox:has(.scheduled-message) { display:grid; grid-template-columns:1fr 1fr; gap:0 24px; align-items:start }
+:root[data-device=duoOpen] #app .jr[data-page=H05] .scheduled-message { min-height:258px; grid-row:span 3 }
+

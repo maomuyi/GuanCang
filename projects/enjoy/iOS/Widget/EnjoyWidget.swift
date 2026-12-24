@@ -11,48 +11,20 @@ private struct Provider: TimelineProvider {
 }
 
 private struct MealActions: View {
-  @Environment(\.widgetFamily) var family
-  private static let logo: UIImage? = {
-    guard let url = Bundle.main.url(forResource: "mark", withExtension: "png"),
-          let image = UIImage(contentsOfFile: url.path) else { return nil }
-    return image.preparingThumbnail(of: CGSize(width: 90, height: 90)) ?? image
-  }()
-  var zh: Bool { Locale.preferredLanguages.first?.hasPrefix("zh") == true }
+  @Environment(\.widgetFamily) private var family
+  @Environment(\.widgetRenderingMode) private var rendering
+  @Environment(\.showsWidgetContainerBackground) private var showsBackground
 
-  func item(_ key: String, _ icon: String, _ label: String) -> some View {
-    Link(destination: URL(string: "enjoy-meal://\(key)")!) {
-      VStack(spacing: 8) {
-        Image(systemName: icon).font(.title2.weight(.medium)).foregroundStyle(.orange)
-        Text(label).font(.caption.weight(.semibold)).minimumScaleFactor(0.75)
-      }.frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-  }
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      HStack(spacing: 6) {
-        if let logo = Self.logo {
-          Image(uiImage: logo).renderingMode(.original).resizable().frame(width: 28, height: 28)
-        }
-        Text("ENJOY").font(.system(.subheadline, design: .rounded, weight: .bold))
+    let showPhoto = rendering == .fullColor && showsBackground
+    MealWidgetFace(small: family == .systemSmall, usesArtwork: showPhoto)
+      .containerBackground(for: .widget) {
+        if showPhoto { MealWidgetCover() } else { Color.clear }
       }
-      if family == .systemSmall {
-        Spacer()
-        Image(systemName: "viewfinder").font(.largeTitle).foregroundStyle(.orange)
-        Text(zh ? "拍菜单" : "Scan menu").font(.headline)
-      } else {
-        HStack(spacing: 0) {
-          item("scan", "viewfinder", zh ? "拍菜单" : "Scan")
-          item("find", "magnifyingglass", zh ? "找餐厅" : "Find")
-          item("log", "square.and.pencil", zh ? "记一顿" : "Log")
-          item("saved", "heart", zh ? "想吃" : "Saved")
-        }
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .containerBackground(.background, for: .widget)
-    .widgetURL(URL(string: "enjoy-meal://scan"))
+      .widgetURL(URL(string: "enjoy-meal://scan"))
   }
 }
+
 @main struct EnjoyWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "EnjoyMealActions", provider: Provider()) { _ in MealActions() }

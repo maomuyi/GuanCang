@@ -47,6 +47,7 @@ const out = process.argv[3], record = !!process.env.ENJOY_RECORD
       return box.y+14
     }
     await p.goto(pathToFileURL(path.join(process.argv[2],'V2/index.html')).href)
+    await require('./sample-catalog.cjs')(p, 'H03')
     const middle = await checkHome()
     await drag(22,2)
     assert.equal(await p.locator('.nearby-feed .venue').count(),8)
@@ -70,6 +71,7 @@ const out = process.argv[3], record = !!process.env.ENJOY_RECORD
       for (const old of [false,true]) {
         await p.evaluate(value=>{s.map=value;save()},old)
         await p.reload()
+        await require('./sample-catalog.cjs')(p, 'H03')
         await checkHome()
         assert(await p.evaluate(()=>!('map' in s)))
       }

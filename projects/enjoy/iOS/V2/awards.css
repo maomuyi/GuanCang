@@ -1,0 +1,141 @@
+/* Mint finishes stay constant in both appearances. */
+#app .award-album,#app .award-entry,#app .award-locked,#app .award-print{
+  --foil:#efcd95;--soot:#130e09;font-variant-numeric:tabular-nums
+}
+:root[data-skin=day] #app :is(.award-album,.award-entry,.award-locked){--foil:#85541b}
+#app .seg.list-tabs>button{flex:1 1 0;min-width:0;padding-inline:3px;text-align:center;justify-content:center}
+.meal-party-size{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block:10px 6px}
+.meal-party-size label{font-size:.95rem;font-weight:550}
+.meal-party-size small{margin-left:7px;font-weight:400}
+#app .meal-party-size input{width:6.4em;max-width:44%;min-height:44px;text-align:center;background:var(--soft);color:var(--ink);border:0;border-radius:14px;padding:6px 8px;font-size:max(16px,1rem);appearance:textfield}
+.meal-party-size input::-webkit-inner-spin-button{appearance:none}
+#app .award-entry{
+  display:flex;align-items:center;text-align:start;gap:12px;width:100%;background:var(--paper);
+  padding:14px 16px 14px 18px;margin-bottom:12px;border-radius:21px
+}
+#app .award-entry>span:first-child{margin-right:auto}
+.award-entry b,.award-entry small{display:block}
+.award-entry small{margin-top:4px;font-weight:500}
+#app .award-entry>.ic{flex:none;color:var(--muted);width:17px}
+.award-pile{display:flex;align-items:center;justify-content:center;position:relative;flex:none}
+.award-pile .award-medal{width:45%;height:auto;filter:drop-shadow(0 6px 6px #0006);transform:rotate(12deg)}
+.award-pile .award-medal:first-child{z-index:1;width:61%;order:1;transform:translateY(3%)}
+.award-pile .award-medal:nth-child(2){order:0;margin-right:-22%;transform:rotate(-12deg)}
+.award-pile .award-medal:nth-child(3){order:2;margin-left:-22%}
+.award-pile[data-medals="2"] .award-medal:nth-child(2){margin-right:-14%}
+.award-pile[data-medals="1"] .award-medal:first-child{width:72%}
+.award-entry .award-pile{width:94px}
+#app .jr .visit-badges{
+  display:flex;align-items:center;gap:12px;margin:14px 0 6px;padding:8px 13px;
+  border-radius:17px;width:100%;text-align:start;background:var(--paper);color:var(--ink)
+}
+#app .visit-badges .award-pile{width:74px}
+#app .visit-badges .award-pile[data-medals="1"]{width:54px}
+#app .visit-badges .award-medal{filter:drop-shadow(1px 3px 4px #0004)}
+#app .visit-badges>b{font-weight:570;font-size:.93rem;flex:1}
+#app .visit-badges>.ic{width:15px;height:15px;color:var(--muted)}
+.award-entry .award-pile .award-medal{filter:drop-shadow(0 2px 3px #0005)}
+.award-entry.is-empty .award-pile{filter:grayscale(1);opacity:.58}
+.award-controls{display:flex;gap:12px;align-items:center;margin:19px 0 0}
+#app .award-controls .seg{display:flex;flex:1;margin:0;min-width:0;background:var(--paper);border:0;padding:4px;border-radius:28px}
+#app .award-controls .seg button{flex:1;padding:6px 3px;font-size:.89rem;line-height:1.25;min-height:36px;color:var(--muted);background:none;border:0;white-space:normal;border-radius:24px}
+#app .award-controls .seg .on{background:var(--soft);color:var(--ink);box-shadow:var(--rim,0 0 transparent)}
+:root[data-skin=day] #app .award-controls .seg .on{background:#181818;color:white}
+#app .award-controls>.plain{width:44px;height:44px;border-radius:50%;padding:8px;background:var(--paper);flex:none}
+.award-series{padding:23px 0 20px;border-bottom:1px solid var(--line);scroll-margin-top:calc(var(--safe) + 62px)}
+.award-series:last-child{border:0}
+.award-series header{display:flex;align-items:baseline;justify-content:space-between;margin:0 3px 15px;gap:8px}
+#app .award-series h2{font-size:1.16rem;letter-spacing:0;margin:0}
+.award-series header span{color:var(--muted);font-size:.91rem}
+.award-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 8px}
+#app .award-tile{display:flex;flex-direction:column;align-items:center;background:none;gap:4px;padding:0;line-height:1.3;color:var(--ink)}
+.award-tile b{font-size:.9rem;font-weight:610;overflow-wrap:anywhere;max-width:100%}
+.award-pin{display:block;position:relative;width:81%;max-width:108px;margin-bottom:5px}
+.award-medal{display:block;width:100%;height:auto}
+.award-pin>i{position:absolute;bottom:1%;right:0;border-radius:28px;padding:3px 6px;background:var(--foil);color:var(--bg);font-size:.7rem;font-weight:620;font-style:normal;display:grid;place-items:center}
+.award-tally{display:inline-flex;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:.78rem;font-weight:480;max-width:100%;overflow-wrap:anywhere}
+.award-tally .ic{width:14px;height:14px}
+.award-tile[data-earned=true] .award-tally{color:var(--foil)}
+.award-tile[data-earned=true] .award-medal{filter:drop-shadow(1px 4px 5px #0004)}
+.award-tile[data-earned=false] .award-medal{filter:grayscale(1);opacity:.46}
+.award-locked .award-medal{filter:grayscale(1) brightness(.78) drop-shadow(0 12px 12px #0005)}
+.award-locked .award-pin i,.award-tile[data-earned=false] .award-pin i{color:var(--muted);background:var(--soft);padding:5px;box-shadow:0 0 0 2px var(--bg)}
+.award-pin .ic{width:14px;height:14px}
+.award-tile[data-earned=false] b{color:var(--muted)}
+.award-empty{padding:44px 14px;text-align:center;color:var(--muted)}
+.award-info p{line-height:1.65;font-size:.96rem}
+#app .award-customize{display:flex;align-items:center;justify-content:center;gap:7px;font-size:.92rem;color:var(--ink);background:none;padding:5px 12px;margin:-7px 0}
+#app .award-customize .ic{width:17px;height:17px}
+#app .award-revisit{font-size:.87rem;color:var(--muted);font-weight:520;gap:3px}
+#picker .award-picker .award-grid{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 0}
+#picker .award-picker [data-pick]{display:flex;align-items:center;flex-direction:column;gap:6px;font-size:.88rem;background:none;padding:3px}
+#picker .award-picker [aria-pressed=false] .award-medal{opacity:.65}
+#picker .award-picker .award-pin i{width:24px;height:24px;color:#231705;background:#ffda91;border:1px solid #68431f;font-weight:700}
+#picker .award-picker .award-pin i:empty{background:var(--paper);border:1px solid var(--muted)}
+#picker .award-picker footer span{font-size:.88rem}
+.award-locked{text-align:center;max-width:350px;padding:5vh 0 0;margin:auto}
+.award-locked .award-pin{width:55%;max-width:210px;margin:0 auto 25px}
+.award-locked .award-pin i{right:6%;padding:12px}
+.award-locked .ic{width:23px;height:23px}
+.award-locked>span{color:var(--foil);font-size:.93rem}
+.award-locked h1{margin:14px auto}
+.award-locked p{color:var(--muted);font-size:1.04rem}
+.award-locked progress{display:block;width:76%;height:7px;border:0;border-radius:100px;margin:30px auto 10px;overflow:hidden;accent-color:var(--foil)}
+.award-locked progress::-webkit-progress-bar{background:var(--soft)}
+.award-locked progress::-webkit-progress-value{background:var(--foil);border-radius:90px}
+.award-locked b{font-size:1rem;font-weight:540}
+#app .award-locked .primary{display:flex;align-items:center;justify-content:center;gap:7px;width:80%;border-radius:40px;margin:34px auto 0;min-height:50px}
+.award-print{display:flex;flex-direction:column;align-items:center;margin:auto;max-width:530px;gap:16px}
+.award-print-view{width:min(100%,max(240px,calc((100svh - var(--safe) - var(--bottom) - 268px)*.75)));max-width:100%;border-radius:18px;overflow:hidden;box-shadow:0 10px 32px #0002,0 0 0 1px var(--line)}
+.award-print canvas{display:block;width:100%;height:auto}
+.award-actions{display:flex;flex-direction:column;align-items:center;gap:11px;width:100%}
+.award-actions small{font-variant-numeric:tabular-nums}
+.award-themes,.award-buttons{display:flex;align-items:center;justify-content:center;gap:8px}
+.award-themes button{background:transparent;display:grid;place-items:center;width:44px;height:44px;padding:4px;border-radius:50%}
+.award-themes i{width:31px;height:31px;display:block;border-radius:50%;background:var(--swatch);border:1px solid var(--line)}
+.award-themes button[aria-pressed=true] i{outline:2px solid var(--ink);outline-offset:3px}
+.award-buttons{width:100%;gap:12px;margin-top:5px}
+#app .award-buttons button{flex:1;display:flex;justify-content:center;align-items:center;gap:8px;min-height:52px;padding:10px;border-radius:50px;font-size:1rem;font-weight:680}
+#app .award-buttons .ic{width:21px;height:21px;flex:none}
+#app .award-buttons .primary,#app .award-locked .primary{background:var(--action);color:var(--on-action)}
+@media (min-width:640px){
+  .award-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .award-grid .award-pin{width:92%}
+}
+@media (min-width:590px) and (max-height:740px){
+  .award-print{flex-direction:row;max-width:680px;gap:5%}
+  .award-print-view{width:48%;flex:none;max-width:calc((100svh - var(--safe) - var(--bottom) - 108px)*.75)}
+  .award-buttons{flex-direction:column}
+  #app .award-buttons button{width:100%}
+  .award-locked{padding-top:0}
+  .award-locked .award-pin{width:105px;margin-bottom:8px}
+  .award-locked .award-pin i{padding:5px}
+  .award-locked :is(progress,p,h1),#app .award-locked .primary{margin:9px auto}
+}
+@media (max-width:365px){
+  .award-controls{gap:6px}
+  .award-grid{column-gap:4px}
+  .award-tile b{font-size:.84rem}
+  #app .award-buttons button{gap:4px;font-size:min(.92rem,15px)}
+}
+@media(max-width:390px){
+  :root:lang(en) #app .seg.list-tabs>button{font-size:min(.92rem,4.45vw);padding-inline:2px;white-space:nowrap}
+}
+@media(max-height:700px) and (max-width:589px){
+  .award-print{gap:10px}
+  .award-print-view{width:min(100%,max(149px,calc((100svh - var(--safe) - var(--bottom) - 217px)*.75)))}
+  .award-actions{display:grid;grid-template-columns:1fr auto;column-gap:5px;row-gap:7px}
+  .award-themes{gap:0;justify-self:start}
+  .award-themes:only-child,.award-themes:first-child:nth-last-child(2){grid-column:1/-1;justify-self:center}
+  .award-themes i{width:28px;height:28px}
+  #app .award-actions .award-customize{font-size:min(.86rem,14px);gap:4px;padding:3px 2px;margin:0;min-height:44px}
+  #app .award-actions .award-revisit>span{display:none}
+  .award-buttons{grid-column:1/-1;margin:0;gap:8px}
+  #app .award-buttons button{min-height:47px;padding:8px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .award-print-view{animation:award-show .38s ease-out both}
+  .award-tile .award-pin{transition:transform .18s ease}
+  .award-tile:active .award-pin{transform:scale(.92)}
+  @keyframes award-show{from{opacity:.2;transform:translateY(7px) scale(.93)}to{opacity:1;transform:none}}
+}

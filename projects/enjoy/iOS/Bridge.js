@@ -517,6 +517,9 @@
   }
   const render = window.renderFeed;
   window.renderFeed = function (...args) {
+    // The legacy UIKit feed consumes a snapshot and scrolls independently
+    // of the web view. Include the complete small legacy catalogue in it.
+    if (city === "新加坡" && feedKind === "restaurant") feedLimit = sgRestaurants.length;
     render(...args);
     arrangeCards();
   };

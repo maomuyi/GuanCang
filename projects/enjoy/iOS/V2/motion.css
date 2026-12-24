@@ -79,46 +79,31 @@ button:disabled {
   opacity: 1;
   translate: 0 0;
 }
-:is(#picker, #options) {
-  transition:
-    opacity var(--motion-change) var(--motion-ease),
-    translate var(--motion-travel) var(--motion-ease),
-    display var(--motion-travel) allow-discrete,
-    overlay var(--motion-travel) allow-discrete;
-  opacity: 0;
-  translate: 0 32px;
+dialog:not([open]),dialog:not([open])::backdrop { pointer-events:none }
+:is(#picker, #options) { overscroll-behavior:contain }
+@media(prefers-reduced-motion:no-preference) {
+  dialog[open]::backdrop { animation:shade-in 210ms ease-out }
+  @keyframes shade-in { from { opacity:0 } to { opacity:1 } }
 }
-:is(#picker, #options):not([open]) {
-  pointer-events: none;
+[data-value],[data-figure-mode],.reaction-count,.time-part,.party-count input,.plan-guests input,
+.rate-settings b,.visit-overview b,.fx-ref,.meal-count,.filter-apply button,
+.portion-row input,.d-price strong,.bill-share strong,.line-price,.estimate-row>b,
+.storage-line>span,.disk-usage strong,.cart-amount small,.split-sheet output strong {
+  font-variant-numeric:tabular-nums
 }
-:is(#picker, #options)[open] {
-  opacity: 1;
-  translate: 0 0;
+.reaction-count:empty { display:none }
+#app .m-view .scan-qty>b,#picker .cart-quantity>b,#app .dining .d-controls .d-qty>b {
+  min-width:2ch; text-align:center
 }
-:is(#picker, #options)::backdrop {
-  opacity: 0;
-  transition:
-    opacity var(--motion-change),
-    display var(--motion-travel) allow-discrete,
-    overlay var(--motion-travel) allow-discrete;
-}
-:is(#picker, #options)[open]::backdrop {
-  opacity: 1;
-}
-:is(#picker, #options):not([open])::backdrop {
-  pointer-events: none;
-}
-@starting-style {
-  :is(#picker, #options)[open] {
-    opacity: 0;
-    translate: 0 32px;
+@media (prefers-reduced-motion:no-preference) {
+  :is(#app,#options,#picker) :is(.cart-quantity,.d-qty,.guest-stepper,.party-count,.meal-step,.split-counter,.scan-qty) button,
+  #options button[data-qty] {
+    transition:scale 165ms var(--motion-ease),opacity var(--motion-tap),background-color 145ms
   }
-  :is(#picker, #options)[open]::backdrop {
-    opacity: 0;
+  :is(#app,#options,#picker) :is(.cart-quantity,.d-qty,.guest-stepper,.party-count,.meal-step,.split-counter,.scan-qty) button:active:enabled,
+  #options button[data-qty]:active:enabled {
+    scale:.91; opacity:.87; transition-duration:52ms
   }
-}
-:is(#picker, #options) {
-  overscroll-behavior: contain;
 }
 .m-dock b,
 .m-dock small,
@@ -210,19 +195,6 @@ button:disabled {
       opacity: 0;
     }
   }
-  details[open]::details-content {
-    animation: disclose var(--motion-change) var(--motion-ease);
-  }
-  @keyframes disclose {
-    from {
-      opacity: 0.4;
-      translate: 0 -3px;
-    }
-    to {
-      opacity: 1;
-      translate: 0 0;
-    }
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -248,27 +220,16 @@ button:disabled {
 .d-qty [data-value] {
   display: inline-block;
 }
-@supports selector(details::details-content) {
-  details::details-content {
-    opacity: 0;
-    transition:
-      opacity var(--motion-tap),
-      content-visibility var(--motion-tap) allow-discrete;
-  }
-  details[open]::details-content {
-    opacity: 1;
-  }
+/* Only a user disclosure animates. Restored form sections are measured
+   at full height during Back, not at an intermediate scroll position. */
+details[data-fold] { overflow:clip; min-height:0; overflow-anchor:none }
+details[data-fold]::details-content { content-visibility:visible }
+details[data-fold]:not([open])::details-content { pointer-events:none }
+.sheet-dimmer { position:fixed; inset:0; pointer-events:none; z-index:999 }
+dialog.leaving:not([open]) {
+  display:block; position:fixed; inset:0; z-index:1000; pointer-events:none
 }
-/* WebKit drops the modal top layer immediately. Keep only its inert surface. */
-:is(#picker, #options).leaving:not([open]) {
-  display: block;
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  box-shadow: 0 0 0 150vmax #0006;
-  transition-duration: var(--motion-change);
-}
-
+#assistant.leaving:not([open]) { display:flex }
 /* The request summary stays readable while the meal is being prepared. */
 .dining #party-summary {
   min-height: 1.5em;
@@ -335,4 +296,12 @@ button:disabled {
   .dining [data-motion-key^="preview-"] + [data-motion-key^="preview-"] + [data-motion-key^="preview-"],
   .ai-log article:last-child .ai-meal > div:nth-child(n+3) { animation-delay: 110ms }
   @keyframes serve-item { from { opacity: .45; translate: 0 7px } }
+}
+body>.route-photo {
+  position:fixed; left:0; top:0; z-index:36; max-width:none; max-height:none; margin:0; padding:0;
+  pointer-events:none; transform-origin:0 0; object-fit:fill; border-radius:0; user-select:none; -webkit-user-drag:none
+}
+.page-edge:not([hidden]) {
+  position:fixed; left:0; top:0; bottom:0; width:15px; z-index:60;
+  touch-action:pan-y pinch-zoom; -webkit-user-select:none; user-select:none
 }

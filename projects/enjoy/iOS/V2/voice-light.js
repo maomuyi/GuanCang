@@ -1,210 +1,253 @@
-// A single canvas travels between the voice control and the message composer.
-// Sound levels are ephemeral; this renderer never receives PCM or transcripts.
-function createVoiceLight(dialog, dock = null) {
-  const canvas=document.createElement('canvas')
-  canvas.className='voice-light'
-  canvas.setAttribute('aria-hidden','true')
-  const ctx=canvas.getContext('2d')
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
-  let spin=0, phase='idle', mini=false, frame=0, clock=0, last=0, energy=0, level=0, speed=.65
-  const {sin,cos,PI}=Math
-  const tau=PI*2
-  const spectrum=['#ffbd83','#fff6de','#ff9b52','#ff634a','#f56283','#be91ff','#ff7982','#ffbd83']
-  function disc(radius,fill) {
-    ctx.beginPath()
-    ctx.arc(0,0,radius,0,tau)
-    ctx.fillStyle=fill
-    ctx.fill()
-  }
-  function gradient(angle,colors) {
-    const ink=ctx.createConicGradient ? ctx.createConicGradient(angle,0,0) : ctx.createLinearGradient(-95,0,95,0)
-    colors.forEach((c,i)=>ink.addColorStop(i/(colors.length-1),c))
-    return ink
-  }
-  function glow(x,y,r,colors) {
-    const fill=ctx.createRadialGradient(x,y,0,x,y,r)
-    colors.forEach((c,i)=>fill.addColorStop(i/(colors.length-1),c))
-    return fill
-  }
-  // All edges, reflections and the travelling light sample one evolving surface.
-  // Slowly drifting harmonics keep the silhouette asymmetric even at rest.
-  function surface(time,energy,small) {
-    const n=small ? 56 : 156
-    const phi=.38*sin(time*.68)+spin*.52
-    const radius=(a)=>{
-      const v=a-phi
-      const shape=8*sin(2*v+time*.81+.4)+12*cos(3*v-time*.87+.65)
-        +5*sin(4*v+time*.57-1)+3.4*cos(5*v+time*.94)
-      const r=89+2*sin(time*1.53)+energy*5+shape*(small ? .75 : 1)+energy*4*sin(5*v-2*time)
-      return r>103 ? 103+9*Math.tanh((r-103)/9) : r
-    }
-    function point(a,outer) {
-      const r=radius(a)+(outer ? 10+3.2*sin(3*a+time*.96)+1.5*cos(2*a-time) : 0)
-      return [r*cos(a),r*sin(a)]
-    }
-    function path(outer) {
-      const curve=new Path2D()
-      for(let i=0;i<n;i++){
-        const [x,y]=point(tau*i/n,outer)
-        if (!i) curve.moveTo(x,y)
-        else curve.lineTo(x,y)
+// A single translucent light moves between the welcome, voice and reply views.
+// The renderer only sees phase, time and a smoothed level. It never sees audio or text.
+function createVoiceLight(dialog,dock=null) {
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)')
+  const clamp=n=>Math.max(0,Math.min(1,n))
+  let canvas,renderer,frame=0,disposed=false,visible=false,mini=!!dock
+  let phase='idle',time=0,last=0,started=0,reviewDuration=1800
+  let level=0,energy=0,thinking=0,review=0,progress=0
+
+  // Sample a flowing field on the front and back of a softly deformed sphere.
+  // The two depths catch different highlights as the interior turns.
+  function glass(gl){
+    const vertex=`#version 300 es
+      out vec2 xy;
+      void main(){
+        xy=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+        gl_Position=vec4(xy,0.,1.);
+      }`
+    const fragment=`#version 300 es
+      precision highp float;
+      in vec2 xy;
+      out vec4 frag;
+      uniform vec4 state;
+      mat2 turn(float a) {
+        float c=cos(a),s=sin(a);
+        return mat2(c,s,-s,c);
       }
-      curve.closePath()
-      return curve
-    }
-    return {body:path(false),rim:small?null:path(true),point}
-  }
-  function glass(time,response,small) {
-    const angle=-PI+.48*sin(.57*time)+spin
-    const {body,rim,point}=surface(time,response,small)
-    ctx.save()
-    ctx.lineJoin='round'
-    ctx.strokeStyle=gradient(angle,spectrum)
-    for(const [width,alpha] of [[32,.025],[20,.04],[11,.07],[5,.11]]){
-      ctx.globalAlpha=alpha
-      ctx.lineWidth=width
-      ctx.stroke(body)
-    }
-    ctx.globalAlpha=1
-    ctx.clip(body)
-    ctx.fillStyle=glow(-20,-44,162,['#7a3628','#321423','#180f24','#1a1529'])
-    ctx.fillRect(-134,-134,268,268)
-    ctx.globalCompositeOperation='lighter'
-    disc(134,glow(60*cos(time),59*sin(.74*time),102,['#ed602284','#f4513733','#ff511000']))
-    disc(134,glow(-56*sin(.8*time),76,103,['#ad67ff83','#bd47763b','#cd428800']))
-    // Moving folds in the same glass volume. Each strip carries its own
-    // highlight. Light is concentrated where the curves converge.
-    const lines=small ? 18 : 58, steps=small ? 32 : 72
-    ctx.save()
-    ctx.rotate(-.32+.26*sin(.53*time)+spin)
-    for (let layer=0;layer<3;layer++) {
-      const t=time*(layer===1 ? -.93 : .78)+layer*2.13
-      const ink=ctx.createLinearGradient(-104,-20,104,20)
-      const shades=[['#ff620d','#ffc069','#ff7330','#e62925'],['#f66264','#ad418b','#e583ff','#ff9346'],['#ff6a20','#ffad67','#ffe0a2','#ff6a29']][layer]
-      shades.forEach((c,i)=>ink.addColorStop(i/3,c))
-      ctx.strokeStyle=ink
-      const curves=[]
-      for(let j=0;j<=steps;j++) {
-        const v=j/steps*2-1
-        const y=26*sin(v*3.1+t)+22*cos(t*.67+v*1.4)+(layer-1)*20+response*10*sin(v*5+t)
-        const gap=44*sin(v*2.2-.76*t)+12*cos(v*3+t)
-        const bend=28*sin(v*3.4+t*1.32)
-        curves.push([v*135,y,gap,bend])
+      float bell(float x){return exp(-x*x);}
+      vec3 pearl(float hue) {
+        // Warm reflected light over cool smoked glass. As the microphone
+        // picks up speech, the moving edge catches a brighter blue caustic.
+        vec3 cool=mix(vec3(.26,.58,.72),vec3(.57,.68,.77),smoothstep(-1.,-.23,hue));
+        cool=mix(cool,vec3(.17,.56,.98),state.y*.63);
+        vec3 warm=mix(vec3(1.,.83,.62),vec3(1.,.54,.23),smoothstep(.34,.91,hue));
+        return mix(cool,warm,smoothstep(-.42,.62,hue));
       }
-      for(let i=0;i<=lines;i++) {
-        const f=i/lines, w=1-cos(f*PI), b=sin(f*PI)
-        ctx.beginPath()
-        for(const [x,y,gap,bend] of curves) ctx.lineTo(x,y+.56*gap*w+bend*b)
-        ctx.lineWidth=small ? 3 : 1.38
-        ctx.globalAlpha=(small ? .19 : .068)*(1+.6*cos(f*tau))
-        if(!i) {ctx.lineWidth=small ? 3 : 1.05;ctx.globalAlpha=.7}
-        ctx.stroke()
+      float flecks(vec2 v,float beat){
+        vec2 grid=floor(v);
+        vec3 h=fract(vec3(grid.xyx)*vec3(.1031,.1030,.0973));
+        h+=dot(h,h.yzx+33.33);
+        vec3 rand=fract((h.xxy+h.yzz)*h.zyx);
+        vec2 delta=fract(v)-.16-.68*rand.xy;
+        return exp(-dot(delta,delta)*85.)*smoothstep(.33,1.,rand.z)*(.68+.32*sin(beat+31.*rand.x));
+      }
+      vec3 mist(vec3 q,float t,vec3 air) {
+        q.xy=turn(t*.23)*q.xy;
+        q.xz=turn(.68+.46*sin(.73*t))*q.xz;
+        q.yz=turn(.65*sin(.51*t))*q.yz;
+        float f=.48*sin(3.1*q.x+.9*sin(q.z*3.+t*.6))+
+          .38*cos(3.25*q.z+.88*sin(q.y*3.4+t*.58)+.65*t)+
+          .33*sin(3.1*q.y+q.x*1.4-.5*t);
+        vec3 dye=pearl(sin(2.5*q.x+f*1.74+1.6*q.y+.67));
+        float l=f-.11;
+        float caustic=bell(l/.014)+.43*bell((l-.046)/.007);
+        float layers=bell(l/.23)*(.5+.5*cos(178.*l+sin(32.*l)));
+        vec3 c=dye*(.046+.24*bell(l/.40)+.56*bell(l/.135)+.069*layers);
+        c+=mix(dye,vec3(1.),.34)*(.64*bell(l/.042)+.74*caustic);
+        c+=mix(dye,air,.56)*(.22*bell((f+.48)/.18)+.22*bell((f+.49)/.034));
+        return c;
+      }
+      void main(){
+        float t=state.x,e=state.y,thought=state.z,review=state.w;
+        vec2 p=xy*1.48/(1.+.018*sin(t*1.67)+.036*e-.065*thought-.045*review);
+        float r=length(p);
+        float a=atan(p.y,p.x+0.00001);
+        float drift=.6*sin(t*.45);
+        float shape=sin(a*3.+t*.72)*.034+.023*sin(2.*a-t*.57)+.012*sin(5.*a-t);
+        float R=.975+shape*(1.+.48*thought);
+        float d=r-R;
+        vec3 air=pearl(sin(a-.67+drift));
+        float bright=.33+.67*pow(abs(sin(a*1.5+.6*t)),3.);
+        vec3 col=air*(.09+.06*e)*bell(d/.21)+.085*air*bell(d/.092);
+        col+=air*.68*bell(d/.038)*bright;
+        float z=sqrt(max(0.,1.-pow(r/R,2.)));
+        vec3 n=vec3(p/R,z);
+        vec3 inner=mist(n,t,air)+mist(vec3(-p.y,p.x,-z),t*.84+4.,air)*.31;
+        float flare=r-.77-.13*sin(a*2.+t*.72)-.09*cos(3.*a-.64*t)-.075*sin(a*4.+t*.68);
+        inner+=air*(.62*bell(flare/.118)+.5*bell(flare/.037))*(.64+.36*sin(a*3.+t*.65));
+        inner+=.65*air*pow(1.-z,2.);
+        col+=inner*(1.-smoothstep(-.024,.018,d));
+        col+=vec3(.9,.93,1.)*bell(d/.006)*(.12+.9*pow(abs(sin(a*1.5+.6*t)),8.));
+        vec2 heart=p-.065*vec2(cos(.6*t),sin(.71*t));
+        float star=length(heart);
+        float spread=smoothstep(0.,.26,r);
+        float plume=star+spread*(.04*sin(4.*a+star*9.-t)-.09*cos(a*2.+t*.67));
+        col+=mix(vec3(.13,.31,.48),vec3(.96,.56,.26),.45+.38*spread*sin(a+star*5.+t*.68))*
+             (.41+.29*e)*bell(plume/.37);
+        col+=vec3(1.,.88,.72)*(.58+.54*thought+.33*review)*bell(star/.14);
+        col+=vec3(1.,.92,.84)*(1.4+.5*sin(t*2.))*bell(star/.047);
+        vec2 dust=turn(t*.085)*p*(1.+.12*r);
+        float points=flecks(dust*26.,t*2.)+.32*flecks(dust*61.,t*1.5);
+        col+=points*mix(air,vec3(1.),.45)*(.09+.21*bell(d/.25));
+        col=1.-exp(-col*1.32);
+        float alpha=1.-smoothstep(-.014,.37,d);
+        frag=vec4(col*alpha,alpha);
+      }
+    `
+    const program=gl.createProgram()
+    function attach(kind,source){
+      const shader=gl.createShader(kind)
+      gl.shaderSource(shader,source)
+      gl.compileShader(shader)
+      gl.attachShader(program,shader)
+      gl.deleteShader(shader)
+    }
+    attach(gl.VERTEX_SHADER,vertex)
+    attach(gl.FRAGMENT_SHADER,fragment)
+    gl.linkProgram(program)
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+      gl.deleteProgram(program)
+      return
+    }
+    gl.useProgram(program)
+    const state=gl.getUniformLocation(program,'state')
+    return {
+      draw(t,e,focus,settle){
+        gl.viewport(0,0,canvas.width,canvas.height)
+        gl.uniform4f(state,t,e,focus,settle)
+        gl.drawArrays(gl.TRIANGLES,0,3)
+      },
+      destroy(){gl.deleteProgram(program)}
+    }
+  }
+
+  // The scan shortcut and devices without WebGL use a small layered 2D light.
+  function softLight(c){
+    if(!c)return
+    const {sin,cos}=Math
+    function glow(x,y,r,colors){
+      const ink=c.createRadialGradient(x,y,0,x,y,r)
+      colors.forEach((color,i)=>ink.addColorStop(i/(colors.length-1),color))
+      c.fillStyle=ink
+      c.fillRect(x-r,y-r,r*2,r*2)
+    }
+    return {draw(t,e,focus,settle){
+      const s=canvas.width/280
+      c.setTransform(s,0,0,s,canvas.width/2,canvas.height/2)
+      c.clearRect(-140,-140,280,280)
+      const r=92+1.6*sin(t*1.67)+3*e-6*focus-4*settle
+      glow(0,0,r*1.42,['#433225','#e1ad713b','#bba48200'])
+      c.save()
+      c.beginPath()
+      c.arc(0,0,r,0,2*Math.PI)
+      c.clip()
+      c.fillStyle='#0b1017'
+      c.fillRect(-r,-r,r*2,r*2)
+      c.globalCompositeOperation='lighter'
+      c.rotate(.5*sin(t*.58))
+      glow(0,-r*.82,r*1.04,['#ffd194','#b2704299','#be825300'])
+      glow(0,r*.84,r*1.22,['#a6e3f2','#45657690','#526da300'])
+      for(let i=0;i<3;i++){
+        const x=sin(i*2.1+t*.5)*r*.42,y=cos(t*.74-i)*r*.34
+        c.save()
+        c.translate(x,y)
+        c.rotate(t*.36+i*2.1)
+        c.scale(1.22,.68+.24*sin(t*.68+i))
+        const tint=['#79bedf','#ffbc79','#edd7be'][i]
+        glow(0,0,r,[tint+'00',tint+'19',tint+'24',tint+'cb',tint+'00'])
+        c.restore()
+      }
+      glow(3*cos(t),6*sin(t),r*.46,['#fff8de','#de954c61','#bf9f8100'])
+      c.restore()
+    }}
+  }
+
+  function surface(flat){
+    const el=document.createElement('canvas')
+    el.className='voice-light'
+    el.setAttribute('aria-hidden','true')
+    if(!flat){
+      const gl=el.getContext('webgl2',{alpha:true,antialias:false,depth:false,
+        stencil:false,preserveDrawingBuffer:true,powerPreference:'low-power'})
+      if(gl){
+        renderer=glass(gl)
+        if(!renderer)return surface(true)
+        el.addEventListener('webglcontextlost',()=>{
+          if(disposed||canvas!==el)return
+          renderer=null
+          surface(true)
+          restart()
+        },{once:true})
       }
     }
-    ctx.restore()
-    // Clip soft highlights to the actual contour, including the concave folds.
-    ctx.globalAlpha=1
-    disc(134,glow(-44+18*sin(time*.8),-95,80,['#ffe7c479','#fba77725','#ffae7700']))
-    disc(134,glow(32+8*cos(time),112,68,['#ffc8ee84','#9d70f52c','#c473ff00']))
-    ctx.strokeStyle=gradient(angle,spectrum)
-    for(const [width,alpha] of [[25,.018],[20,.02],[15,.023],[11,.04],[8,.05],[5,.07],[3,.12],[1.5,.22]]) {
-      ctx.lineWidth=width
-      ctx.globalAlpha=alpha
-      ctx.stroke(body)
-    }
-    ctx.restore()
-    ctx.save()
-    ctx.globalCompositeOperation='lighter'
-    ctx.strokeStyle=gradient(angle,spectrum)
-    ctx.lineWidth=small ? 2.7 : 1.1
-    ctx.globalAlpha=.8
-    ctx.stroke(body)
-    if (rim) {
-      const a=time*.62+spin
-      ctx.globalAlpha=.85
-      ctx.strokeStyle=gradient(a,['#fff9e4','#ffac7e48','#ff70413c','#ffa278a8','#ff6b9b58','#bd8eff48','#fda87855','#fff9e4'])
-      ctx.lineWidth=.86+response*.6
-      ctx.stroke(rim)
-      const [x,y]=point(a,true)
-      ctx.translate(x,y)
-      disc(11,glow(0,0,11,['#fff6dbed','#ffa96440','#ff985300']))
-      disc(1.9,'#fff8e4')
-    }
-    ctx.restore()
+    renderer??=softLight(el.getContext('2d'))
+    canvas?.replaceWith(el)
+    canvas=el
   }
-  let travelling=false
-  function draw(now) {
+  surface(!!dock)
+
+  function draw(now){
     frame=0
-    if (!ctx || (dock ? !dock.isConnected || assistant.open : !dialog.open) || document.hidden) return
-    if (!visible) return
-    const moving=!reduce.matches && phase!=='paused'
-    if (moving) frame=requestAnimationFrame(draw)
-    const step=mini ? 1000/24 : 1000/30
-    if (moving && last && now-last<step-1) return
-    const dt=Math.min(.08,(now-last)/1000)
+    if(disposed||!renderer||document.hidden||!visible||(dock?!dock.isConnected||assistant.open:!dialog.open))return
+    const moving=!reduce.matches&&!['paused','ready','held'].includes(phase)&&!dock&&!(phase==='idle'&&mini)
+    if(moving)frame=requestAnimationFrame(draw)
+    const interval=1000/(mini||phase==='idle'?30:60)
+    if(last&&now-last<interval-1&&moving)return
+    const dt=last?Math.max(0,Math.min(.08,(now-last)/1000)):.016
     last=now
-    const thinking=phase==='thinking', talking=phase==='speaking'
-    const target=thinking ? 1.52 : talking ? 1.12 : phase==='listening' ? .73 : phase==='breath' ? .31 : .46
-    speed+=(target-speed)*.12
-    energy=reduce.matches ? 0 : energy+(level-energy)*(level>energy ? .58 : .21)
-    level*=.77
-    if (moving) {
-      clock+=dt*(speed+energy*.72)
-      if (thinking) spin+=dt*speed*.58
-    }
-    const time=clock
-    const amount=Math.round(energy*12)/12
-    if (dialog.style.getPropertyValue('--voice-energy')!==String(amount))
-      dialog.style.setProperty('--voice-energy',amount)
-    const response=energy+(talking && moving ? .23*(1+sin(time*7)*cos(time*3)) : 0)
-    const size=mini && !travelling ? 120 : Math.round(268*Math.min(devicePixelRatio,2))
-    if (canvas.width!==size) canvas.width=canvas.height=size
-    ctx.setTransform(size/268,0,0,size/268,size/2,size/2)
-    ctx.clearRect(-134,-134,268,268)
-    ctx.globalCompositeOperation='source-over'
-    glass(time,response,mini && !travelling)
+    const smooth=(current,target,rate)=>moving?current+(target-current)*(1-Math.exp(-dt*rate)):target
+    thinking=smooth(thinking,Number(phase==='thinking'||phase==='transcribing'),6)
+    const checking=phase==='review'
+    const elapsed=moving?clamp((now-started)/reviewDuration):0
+    review=smooth(review,checking ? .65+.35*elapsed : 0,7)
+    energy=moving?smooth(energy,level,level>energy?10:4):0
+    level*=Math.exp(-dt*4.5)
+    if(moving)time+=dt*((phase==='idle'||phase==='breath' ? .38 : .76)+.57*thinking+.14*energy)
+    const amount=String(Math.round(energy*12)/12)
+    if(dialog.style.getPropertyValue('--voice-energy')!==amount)dialog.style.setProperty('--voice-energy',amount)
+    const size=mini?112:Math.round(340*Math.min(window.devicePixelRatio||1,2))
+    if(canvas.width!==size)canvas.width=canvas.height=size
+    renderer.draw(time,energy,thinking,review+(phase==='speaking'?progress*.32:0))
   }
-  let bounds,visible=false
-  function update(next,compact) {
-    const slot=dock || dialog.querySelector(compact ? '.ai-input .ai-mic' : '.voice-seat')
-    if (!slot) return
+  function restart(){
+    cancelAnimationFrame(frame)
+    last=0
+    draw(performance.now())
+  }
+  function update(next,compact,duration=1800){
+    if(disposed)return
+    const welcome=!compact&&['idle','paused'].includes(next)&&dialog.querySelector('.advisor-art')
+    const slot=dock||welcome||dialog.querySelector(compact?'.ai-input .ai-mic':'.voice-seat')
+    if(!slot)return
+    reviewDuration=duration
     const moved=canvas.parentNode!==slot
-    if (moved) {
-      const before=bounds || canvas.getBoundingClientRect()
-      slot.prepend(canvas)
-      mini=compact
-      const after=canvas.getBoundingClientRect()
-      canvas.getAnimations().forEach(a=>a.cancel())
-      travelling=false
-      if (before.width && after.width && !reduce.matches) {
-        travelling=compact
-        const x=before.x-after.x+(before.width-after.width)/2
-        const y=before.y-after.y+(before.height-after.height)/2
-        canvas.animate([{transform:'translate('+x+'px,'+y+'px) scale('+before.width/after.width+')'},{transform:'none'}],
-          {duration:470,easing:'cubic-bezier(.22,.8,.24,1)'}).onfinish=()=>{travelling=false;bounds=canvas.getBoundingClientRect()}
-      }
-    }
+    if(moved)slot.prepend(canvas)
+    mini=compact
+    const wasVisible=visible
     visible=canvas.clientWidth>0
-    if (!travelling && visible) bounds=canvas.getBoundingClientRect()
-    if (phase!==next || moved || !frame) {
+    if(phase!==next){
       phase=next
-      last=0
-      cancelAnimationFrame(frame)
-      draw(performance.now())
-    }
+      started=performance.now()
+      progress=0
+      if(next!=='listening')level=0
+      restart()
+    }else if(moved||wasVisible!==visible)restart()
   }
-  function restart() {cancelAnimationFrame(frame);last=0;draw(performance.now())}
   document.addEventListener('visibilitychange',restart)
   reduce.addEventListener('change',restart)
   return {
     update,
-    meter(value) {if (!reduce.matches) level=Math.max(level,Math.min(1,value))},
-    destroy() {
+    meter(value){if(!reduce.matches&&Number.isFinite(value))level=Math.max(level,clamp(value))},
+    progress(value){if(Number.isFinite(value))progress=clamp(value)},
+    destroy(){
+      disposed=true
       cancelAnimationFrame(frame)
       document.removeEventListener('visibilitychange',restart)
       reduce.removeEventListener('change',restart)
+      renderer?.destroy?.()
       canvas.remove()
       dialog.style.removeProperty('--voice-energy')
-    },
+    }
   }
 }

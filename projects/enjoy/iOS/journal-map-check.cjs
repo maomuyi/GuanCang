@@ -31,7 +31,23 @@ const assert = require('node:assert/strict')
       await stop(level)
     }
     await p.goto(pathToFileURL(path.join(process.argv[2],'V2/index.html')).href)
+    const markers=await p.evaluate(()=>{
+      const list=sgGuide.venues.filter(v=>Number.isFinite(v.lat) && Number.isFinite(v.lng))
+      const privateStore={id:'private',name:'Private',img:'data:image/jpeg;base64,personal',lat:1,lng:104}
+      nativePanel([...list,privateStore],'journal.selectVisit',()=> '★ 1')
+      const {pins}=mapSession
+      return [pins.filter(pin=>pin.photo?.startsWith('V2/images/dining-')).length,
+        pins.filter(pin=>pin.photo && !/^V2\/images\/[a-z0-9-]+\.jpg$|^sg-[a-z-]+\.jpg$/.test(pin.photo)).length,
+        'photo' in pins.at(-1)]
+    })
+    assert(markers[0]>100)
+    assert.deepEqual(markers.slice(1),[0,false])
     await tap('食旅星图')
+    assert.equal(await p.locator('.journal-map').count(),0)
+    assert(await p.locator('.library-feature').first().isVisible())
+    assert.equal(await p.locator('.meal-album .library-feature').count(),6)
+    assert.equal(await p.locator('.meal-album .album-tile').count(),5)
+    await tap('足迹地图')
     await stop(1)
     await shot('half')
     assert.equal(await p.locator('.journal-map [data-rehearsal-pin] img').count(),5)

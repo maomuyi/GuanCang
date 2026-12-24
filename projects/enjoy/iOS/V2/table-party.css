@@ -36,9 +36,6 @@
   width:min(84%,29svh,244px); padding:4px; aspect-ratio:1
 }
 .party-qr img { width:100%; height:100%; display:block; image-rendering:pixelated }
-.party-buttons { display:grid; gap:10px; margin-top:16px; grid-template-columns:repeat(2,minmax(0,1fr)) }
-.party-buttons button { font-size:.91rem }
-.party-buttons svg { height:19px; width:19px }
 .party-activity,.party-person,.party-faces { display:flex; align-items:center }
 .party-activity { margin-top:14px; gap:10px; padding:14px; text-align:start; font-size:.94rem }
 .party-activity b { margin-left:auto; color:var(--muted); font-weight:500 }
@@ -64,6 +61,5 @@
 .party-event time { flex:none; font-variant-numeric:tabular-nums; color:var(--muted) }
 @media(max-width:360px) {
   .party-card { padding:16px 12px }
-  .party-buttons button { padding:8px 4px }
   .party-faces .party-avatar:nth-child(n+3) { display:none }
 }

@@ -96,6 +96,48 @@ function sgDirectory(seed = "", kind = "restaurant") {
   feedLimit = 12;
   home();
 }
+// Home and the journal share one document scrollport. Watch the last real
+// card, leaving credits, alternate results and exports outside the list.
+let stopListPaging = () => {};
+function watchListTail(host, append) {
+  stopListPaging();
+  let frame = 0, stopped = false;
+  const stop = () => {
+    stopped = true;
+    observer?.disconnect();
+    cancelAnimationFrame(frame);
+    window.removeEventListener("scroll", schedule);
+    window.removeEventListener("resize", schedule);
+    stopListPaging = () => {};
+  };
+  function check() {
+    frame = 0;
+    if (stopped) return;
+    if (!host.isConnected) return stop();
+    if (!observer && host.lastElementChild.getBoundingClientRect().top > innerHeight + 420) return;
+    if (!append()) return stop();
+    // A quick flick can cover more than a batch before the next sample.
+    if (observer) observer.observe(host.lastElementChild);
+    else schedule();
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(check);
+  }
+  const observer = window.IntersectionObserver
+    ? new IntersectionObserver((entries) => {
+        if (stopped || !entries.some(e => e.isIntersecting)) return;
+        observer.disconnect();
+        check();
+      }, { root: document, rootMargin: "420px 0px" })
+    : null;
+  stopListPaging = stop;
+  if (observer) observer.observe(host.lastElementChild);
+  else {
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    schedule();
+  }
+}
 function feedMarkup() {
   return `<div id=list><div class=feedTabs><button id=sgRestaurant>餐厅</button><button id=sgCentre>熟食中心</button><button id=sgLive>地图搜索</button></div><div id=centreTools><label>用餐日期<input id=sgDay type=date value="${visitDate || singaporeDay()}"></label><div><button onclick="refreshCentres(this)">更新目录</button><output role=status></output></div></div><div id=mapResults></div><div id=personalList></div><div id=sgList></div><button class=addBranch onclick="addPlace()">＋ 手动添加门店</button></div>`;
 }
@@ -114,6 +156,7 @@ function bindFeed() {
     renderFeed(false);
   };
   sgDay.onchange = () => {
+    feedLimit = 12;
     visitDate = sgDay.value;
     renderFeed(false);
   };
@@ -121,6 +164,7 @@ function bindFeed() {
 }
 function renderFeed(fetchMap = true) {
   if (!m.querySelector("#sgList")) return;
+  stopListPaging();
   const sg = city === "新加坡",
     centre = sg && feedKind === "centre",
     term = query || area,
@@ -177,34 +221,32 @@ function renderFeed(fetchMap = true) {
   const other =
     term &&
     (centre ? sgRestaurants : sgCentres).some((x) => sgMatches(x, term));
-  sgList.innerHTML = `<div class="${centre ? "centres" : "restaurantGrid"}">${rows
-    .slice(0, feedLimit)
-    .map((x) => {
-      const j = all.indexOf(x);
-      if (centre) {
-        const closed = x.closures.find(([a, b]) => day >= a && day <= b);
-        return `<button class=place onclick="openCentre(${j},'${day}')"><b>${esc(x.name)}</b><small>${inSG(nearby) ? distance(x) : ""}${esc(x.address)}</small>${closed ? `<small>计划${closed[2]} · ${closed[0]} 至 ${closed[1]}</small>` : ""}</button>`;
-      }
-      const [brand, branch] = x.name.split(" · "),
-        match = menuMatchLabel(x, term);
-      return `<button class="card place" onclick="enterBranch(${j})">${sgCardPhoto(x, term)}<b>${esc(brand)}</b><small>${esc(branch)}</small>${match ? `<small>${match}</small>` : ""}</button>`;
-    })
-    .join(
-      "",
-    )}</div>${other ? `<button id=sgOther>查看匹配的${centre ? "餐厅" : "熟食中心"}</button>` : ""}${rows.length > feedLimit ? "<button id=sgMore>查看更多</button>" : ""}${!rows.length && !other && !personalList.innerHTML ? "<p>没有匹配结果，可换个关键词或搜索地图。</p>" : ""}`;
+  function card(x) {
+    const j = all.indexOf(x);
+    if (centre) {
+      const closed = x.closures.find(([a, b]) => day >= a && day <= b);
+      return `<button class=place onclick="openCentre(${j},'${day}')"><b>${esc(x.name)}</b><small>${inSG(nearby) ? distance(x) : ""}${esc(x.address)}</small>${closed ? `<small>计划${closed[2]} · ${closed[0]} 至 ${closed[1]}</small>` : ""}</button>`;
+    }
+    const [brand, branch] = x.name.split(" · "),
+      match = menuMatchLabel(x, term);
+    return `<button class="card place" onclick="enterBranch(${j})">${sgCardPhoto(x, term)}<b>${esc(brand)}</b><small>${esc(branch)}</small>${match ? `<small>${match}</small>` : ""}</button>`;
+  }
+  sgList.innerHTML = `<div class="${centre ? "centres" : "restaurantGrid"}"></div>${other ? `<button id=sgOther>查看匹配的${centre ? "餐厅" : "熟食中心"}</button>` : ""}${!rows.length && !other && !personalList.innerHTML ? "<p>没有匹配结果，可换个关键词或搜索地图。</p>" : ""}`;
+  const grid = sgList.firstElementChild;
+  grid.innerHTML = rows.slice(0, feedLimit).map(card).join("");
+  if (feedLimit < rows.length) watchListTail(grid, () => {
+    const start = feedLimit;
+    feedLimit = Math.min(rows.length, start + 12);
+    grid.insertAdjacentHTML("beforeend", rows.slice(start, feedLimit).map(card).join(""));
+    return feedLimit < rows.length;
+  });
   sgList.insertAdjacentHTML(
     "beforeend",
     centre
       ? `<small>${external(neaURL, "NEA 清洁安排")} · ${sgFetched || sgUpdated} · ${external("https://data.gov.sg/open-data-licence", "许可")}。未列日期不保证营业。</small>`
       : '<button onclick="photoCredits()">图片署名</button>',
   );
-  const more = m.querySelector("#sgMore"),
-    alt = m.querySelector("#sgOther");
-  if (more)
-    more.onclick = () => {
-      feedLimit += 12;
-      renderFeed(false);
-    };
+  const alt = m.querySelector("#sgOther");
   if (alt)
     alt.onclick = () => {
       feedKind = centre ? "restaurant" : "centre";

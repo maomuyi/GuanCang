@@ -1,0 +1,1148 @@
+/* The home carousel supplies the type, white action and graphite glass used
+   across the app. Keep photo treatments separate from task-heavy forms. */
+body:not(.cinema), dialog {
+  --bg:#050505; --ink:#fafafa; --paper:#19191b; --soft:#27272a;
+  --muted:#b2b2b8; --line:#ffffff20; --selection:#36363a;
+  --action:#f8f8fa; --on-action:#101012; --focus:#95c8ff;
+  --glass:#2c2c2f9e; --rim:inset 0 0 0 1px #ffffff20;
+  --blur:blur(25px) saturate(145%); --accent-blue:#78bdff;
+}
+body:not(.cinema,.exploring) { background:var(--bg) }
+body:not(.cinema) #app { letter-spacing:-.01em }
+body:not(.cinema) :is(h1,h2,h3) { text-wrap:balance }
+body:not(.cinema) :is(h1,h2) { letter-spacing:-.033em; line-height:1.2 }
+body:not(.cinema) h1 { font-weight:790; font-size:clamp(1.85rem,8vw,2.25rem) }
+body:not(.cinema) h2 { font-weight:700 }
+:lang(en) :is(h1,h2,h3) { word-break:normal }
+.cinema-title {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin:0 0 16px; min-height:48px; position:relative; z-index:2;
+}
+.cinema-title h1 { margin:0 }
+.cinema-title > button { flex:none }
+.tabbed:not(.cinema) #tabs:not([hidden]) { background:#232326eb }
+#app .topbar {
+  border:0; background:var(--bg); min-height:calc(var(--safe) + 62px);
+  gap:7px; margin-bottom:12px; padding:calc(var(--safe) + 8px) 14px 9px;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+#app .topbar strong { font-weight:690; margin-inline:4px 0; line-height:1.22; text-wrap:balance }
+#app :is(.topbar,.cam-screen header) [role=heading][tabindex="-1"]:focus { outline:none }
+#app .topbar button:not(.m-link), .glass-icon, .cinema-title > .plain, #assistant .ai-close {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:44px; min-width:44px;
+  padding:8px 13px; color:var(--ink); border:0; background:var(--glass); border-radius:28px;
+  box-shadow:var(--rim); -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur); line-height:1.18;
+}
+#app .topbar .plain:has(>.ic:only-child), .glass-icon:has(>.ic:only-child), #assistant .ai-close, .cinema-title .plain:has(>.ic:only-child) {
+  flex:none; width:44px; height:44px; padding:0; border-radius:50%;
+}
+#app .topbar .ic, .glass-icon .ic { width:20px; height:20px; stroke-width:2 }
+#app .topbar .tonight-save { height:44px; width:44px }
+#app .topbar .tonight-save .ic { width:23px; height:23px }
+#app .topbar button[aria-pressed=true] { background:var(--action); color:var(--on-action) }
+#app .topbar .saved .ic { fill:currentColor }
+#app .topbar > .party-invite { padding-inline:12px; font-size:.87rem }
+body[data-screen=T01] #app .topbar:has(.party-invite) strong { white-space:nowrap }
+body[data-screen=T01] #app .topbar:has(.party-invite) { container:table-head / inline-size }
+@container table-head (max-width:17.5rem) {
+  #app .topbar > .party-invite { width:44px; gap:0; flex:none; padding:0 }
+  #app .topbar > .party-invite span { display:none }
+  #app .topbar > .party-invite .ic { width:22px; height:22px }
+}
+#app .topbar > button:not(.plain):not(.m-link):not(.tonight-save) { font-size:.9rem }
+#app .topbar button:disabled { opacity:.46 }
+#app .topbar button:focus-visible { outline-offset:1px }
+@media(max-width:365px) {
+  #app .topbar { padding-inline:9px; gap:4px }
+  #app .topbar .grow { margin-left:1px }
+  #app .topbar > .party-invite { padding-inline:8px }
+}
+
+/* Titles on a cover are visible in the photo. The compact title returns
+   in the bar on scroll. The landmark stays available to assistive tech. */
+body.has-cover:not(.past-cover) #app .topbar {
+  background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+body.has-cover:not(.past-cover) #app .topbar button { background:#14141680 }
+body.has-cover:not(.past-cover) #app .topbar button[aria-pressed=true] { color:white; background:#222226b3 }
+body.has-cover #app .topbar strong { transition:opacity .16s ease }
+body.has-cover:not(.past-cover) #app .topbar strong { opacity:0 }
+body.past-cover #app .topbar {
+  background:#09090ad9; -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur);
+}
+body.has-cover #app .topbar { margin-bottom:0 }
+body.has-cover [data-cover] { margin-top:calc(-63px - var(--safe)) }
+.poster-art { position:absolute; inset:0; overflow:hidden; z-index:-1; pointer-events:none; background:var(--paper) }
+.poster-art img { display:block; width:100%; height:100%; object-fit:cover; object-position:50% 44% }
+.poster-art::after {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(180deg,#05050566,transparent 32%,#0505050a 42%,#050505aa 75%,var(--bg));
+}
+.poster-credit { color:#fffd; font-weight:500; font-size:.71rem; text-shadow:0 1px 6px #000 }
+.poster {
+  position:relative; isolation:isolate; margin-inline:-18px; padding:calc(var(--safe) + 118px) 18px 0;
+  display:flex; flex-direction:column; justify-content:end; align-items:flex-start;
+  min-height:clamp(256px,37svh,410px); color:white;
+}
+.poster > .poster-credit { position:absolute; right:18px; top:calc(var(--safe) + 79px); background:#09090a94; border-radius:7px; padding:3px 7px }
+#app .poster h2 { margin:0; font-size:clamp(1.85rem,9vw,2.68rem); font-weight:790; letter-spacing:-.045em; line-height:1.12; text-shadow:0 2px 14px #0008 }
+.poster :is(.poster-meta,.m-note) { color:#e1e1e4; font-size:.91rem; margin:8px 0 0; text-shadow:0 1px 6px #0007 }
+.poster [data-favorite] { color:white }
+#app .poster .m-note:empty { display:none }
+
+/* Common interaction hierarchy. Use white on the single primary action.
+   Icon actions keep a glass circle, including controls in an open sheet. */
+#app button.primary, #app .m-view .m-main, .m-opt .m-main, #app .dining button.d-main,
+#app .jr .primary, #app .jr .sticky .primary, #app .filter-split .primary,
+#options button.m-main, #picker button.primary, #picker .cart-review, #picker .m-main,
+#app .m-view .place-route {
+  background:var(--action); color:var(--on-action); font-weight:680;
+  border-radius:32px; min-height:48px; line-height:1.22;
+}
+#app .sticky, #app .m-view .m-dock, #app .review-dock {
+  background:#09090ad6; border-top:1px solid #ffffff0b;
+  -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur);
+}
+#app .sticky button:not(.plain,.d-total,.d-link,.m-link,.cart-summary,.scan-qty button),
+#app .dining .d-actions > .d-btn:not(.d-link), #app .chip, .jr .jchoices button,
+#picker .chip, #options .chip { border-radius:30px }
+#app .sticky .d-btn:not(.d-link), #app .m-view .m-dock .m-main { min-height:48px; padding-inline:17px }
+#app .sticky .d-link, #app .d-bar button.d-total { background:none }
+#app button:is(.primary,.d-main,.m-main):disabled, #picker button:disabled, #options button:disabled { opacity:.44 }
+#app .seg, #app .m-view .m-tabs, #app .dining .staff-language, #app .feed-switch {
+  border-radius:30px; background:#222225; box-shadow:var(--rim); border:0; gap:2px; padding:4px;
+}
+#app .seg button, #app .m-view .m-tabs button, #app .feed-switch button {
+  background:transparent; color:#c3c3c8; padding:6px 12px; font-size:.91rem; border-radius:26px;
+  line-height:1.25; border:0; font-weight:560; min-height:44px;
+}
+#app .seg :is(.on,[aria-pressed=true]), #app .feed-switch [aria-pressed=true],
+#app .m-view .m-tabs [aria-selected=true], #app .chip.on, #app .jr .jchoices [aria-pressed=true],
+#app .dining .d-btn[aria-pressed=true], #app .budget-basis :checked + span {
+  color:var(--on-action); background:var(--action); font-weight:660; box-shadow:none; border-color:transparent;
+}
+#app .jr .jchoices button { background:#202023; border-color:transparent; color:#e2e2e5 }
+#app .dining button.d-btn:not(.d-link,.d-main,.d-selected,.d-warn,.d-staff,.d-qty button,.step-buttons button) {
+  background:var(--paper); border-radius:24px;
+}
+#app .dining .d-qty, #app .m-view .scan-qty:has(.m-less) { background:#232326; border-radius:26px }
+#app .jr .jbox, #app .card { border-radius:21px; border:0 }
+#app :is(.jfield,.d-field) :is(textarea,select,input:not([type=checkbox],[type=radio],[type=range])),
+#app :is(.field,.m-input,.form-field) :is(textarea,select,input:not([type=checkbox],[type=radio],[type=range])) {
+  color:var(--ink); background-color:#1a1a1d; border-radius:15px; border:1px solid #ffffff0b;
+}
+#app .jr .jbox .jfield :is(input,select,textarea), #app .dining .d-block .d-field :is(input,select,textarea) {
+  background-color:#ffffff0c; border-color:transparent;
+}
+#app :is(input,textarea,select,button,a):focus-visible, dialog :is(input,textarea,select,button,a):focus-visible {
+  outline:2px solid var(--focus); outline-offset:2px;
+}
+#app :is(input,textarea)::placeholder,dialog :is(input,textarea)::placeholder { color:#aaaab1 }
+#app .jrow > .ic, #app .line > .ic:first-child { stroke-width:1.85 }
+#app .jrow > span[aria-hidden=true]:last-child { color:#94949c; font-size:1.25rem }
+#picker, #options { color:var(--ink); background:#19191bf5; border:1px solid #ffffff12; border-radius:30px 30px 0 0; -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur) }
+#picker::backdrop, #options::backdrop { background:#0009; -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px) }
+#picker .between h2 { font-size:1.28rem; letter-spacing:-.025em }
+#picker .line { padding-block:16px }
+#picker .line:last-child { border-bottom:none }
+#picker .cart-sheet, #options .option-sheet { background:transparent }
+#picker .cart-sheet header, #picker .cart-sheet footer { background:#19191b }
+#picker .cart-sheet footer { border-top-color:var(--line) }
+#notice { border-radius:24px; background:#28282cef; color:var(--ink); box-shadow:var(--rim),0 10px 30px #0006 }
+#notice button { color:#a0cfff }
+@media (prefers-reduced-motion:reduce) {
+  body.has-cover #app .topbar strong { transition:none }
+}
+@media (prefers-contrast:more) {
+  body:not(.cinema),dialog { --muted:#d9d9dd; --line:#ffffff50; --glass:#212125; --rim:inset 0 0 0 1px #ffffff66 }
+  .poster-art::after { background:linear-gradient(180deg,#0009,#0001 25%,#000c 70%,#050505) }
+}
+
+/* Restaurant, meal and dish covers. Only the artwork extends under the bar.
+   Item quantities, prices and dietary checks stay in normal flow. */
+#app .meal-cover { aspect-ratio:auto; border-radius:0; margin:0; max-height:none; position:absolute }
+#app .meal-poster { min-height:clamp(277px,40svh,450px); padding-bottom:0 }
+body[data-screen=H07].has-cover #app .topbar strong,
+body[data-screen=T01].has-cover #app .topbar strong { opacity:1; color:white; text-shadow:0 1px 8px #000b }
+.meal-poster .meal-address { color:#e6e6e9; font-weight:510; margin-top:6px; padding:4px 0; font-size:.86rem; width:100%; line-height:1.36 }
+#app .meal-dish { padding-block:12px; gap:11px }
+#app .meal-dish .meal-thumb { width:54px; height:54px; border-radius:13px }
+#app .meal-dish b { font-weight:625 }
+#app .meal-dish .price { font-size:.98rem }
+#app .meal-items { margin-top:7px; container:meal-list / inline-size }
+#app .meal-actions { border:0; padding-top:14px; gap:10px }
+#app .meal-actions .meal-menu { background:#2b2b2d; padding-inline:16px }
+.meal-qty { font-variant-numeric:tabular-nums }
+@container meal-list (max-width:19rem) {
+  /* Preserve the width of dish names at larger text sizes. */
+  #app .meal-dish {
+    display:grid; grid-template-columns:minmax(0,1fr) auto 17px;
+    grid-template-rows:auto auto; row-gap:3px; column-gap:10px;
+  }
+  #app .meal-dish:has(.meal-thumb) { grid-template-columns:48px minmax(0,1fr) auto 17px }
+  #app .meal-items .meal-dish .meal-thumb { grid-row:1 / 3; grid-column:1; width:48px; height:48px }
+  #app .meal-dish .grow { grid-column:-4 / -2; grid-row:1 }
+  #app .meal-dish .grow small { display:inline; margin-inline-start:6px }
+  #app .meal-dish .meal-qty { grid-column:-4; grid-row:2; font-size:.91rem }
+  #app .meal-dish .price { grid-column:-3; grid-row:2; min-width:0 }
+  #app .meal-dish > .ic { grid-column:-2; grid-row:1 / 3 }
+}
+#app .m-view { --menu-top:calc(var(--safe) + 60px) }
+#app .venue-heading.poster { min-height:clamp(230px,33svh,375px); gap:0; padding-bottom:12px; align-items:stretch }
+#app .venue-heading:not(.poster) h2 { font-weight:760; font-size:1.85rem }
+#app .m-view .venue-heading .m-note { margin-top:7px }
+#app .venue-heading + .m-tabs { margin-top:5px; margin-bottom:9px }
+#app .m-view .m-menu-links { gap:2px 14px; font-size:.87rem; justify-content:flex-start }
+#app .m-menu-links .m-link:last-child { margin-left:auto }
+#app .m-view .menu-nav {
+  background:#070709ec; -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur); border:0;
+}
+#app .m-view .m-side { gap:6px; margin:1px 0; padding:0 14px 0 0; background:none }
+#app .m-view .m-side button { border:0; padding:7px 13px; border-radius:25px; font-weight:560; font-size:.91rem; line-height:1.2 }
+#app .m-view .m-side button[aria-current=true] { color:white; background:#28282b; font-weight:670 }
+#app .m-view .m-group > h3 { margin-top:25px; font-size:1.24rem }
+#app .m-view .m-dish { padding-block:14px; border-color:#ffffff15 }
+#app .m-view .m-dish .m-title b { font-weight:640; font-size:1.04rem }
+#app .m-view .m-dish .m-title { min-height:34px; padding:3px 0 }
+#app .m-view .m-dish:has(.m-dish-photo) .m-pic { border-radius:16px }
+#app .m-view .option-add { color:var(--ink); background:var(--soft); border-radius:25px }
+#app .m-view .m-dock { padding-top:11px; gap:9px }
+#app .m-view .m-dock .menu-assist {
+  padding:0; width:44px; height:44px; min-width:44px; border-radius:50%; display:grid; place-items:center;
+  background:var(--soft); color:var(--ink);
+}
+#app .m-view .m-dock .menu-plan { display:inline-flex; gap:7px; justify-content:center; align-items:center; padding-inline:16px }
+#app .m-view .menu-plan .ic { width:18px; height:18px; stroke-width:2.2 }
+#app .m-view .m-dock .m-main { border-radius:30px; padding-inline:17px }
+#app .m-view .m-dock .menu-direct { min-width:min(27vw,126px); max-width:39% }
+#app .cart-icon, #picker .cart-icon { background:#303034; color:var(--ink) }
+#app .is-empty .cart-icon { color:var(--muted); background:var(--paper) }
+#app .cart-icon > span, #picker .cart-icon > span { background:#fafafa; color:#0b0b0d; font-weight:720 }
+#app .m-view .menu-picks .m-idea { background:#1b1b1f; border:0; border-radius:18px }
+#app .m-view .m-idea b { color:#e6e6eb }
+#app .m-view .m-idea .ic { color:var(--muted) }
+#app .m-view .m-gallery[data-cover] {
+  margin-inline:-18px; padding:0; gap:0; scroll-snap-type:x mandatory; scroll-padding:0;
+}
+#app .m-gallery[data-cover] .m-hero {
+  flex:0 0 100%; margin:0; height:clamp(284px,45svh,520px); overflow:hidden; border-radius:0;
+}
+#app .m-gallery[data-cover] :is(.picture-open, img) {
+  display:block; width:100%; height:100%; object-fit:cover; border-radius:0;
+}
+#app .m-gallery[data-cover] .m-hero::after {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(180deg,#0007,transparent 35%,transparent 62%,var(--bg));
+}
+#app .m-gallery[data-cover] .m-hero em { bottom:24px; left:18px; z-index:1; background:none; text-shadow:0 1px 4px #000; padding:0; font-weight:500; color:#e1e1e4 }
+#app .m-gallery[data-cover] .m-hero > span { top:auto; bottom:20px; right:18px; z-index:1 }
+#app .m-view .dish-heading { margin:0 0 5px; align-items:baseline }
+#app .m-view .dish-heading h2 { font-size:clamp(1.86rem,8.8vw,2.55rem); letter-spacing:-.04em; font-weight:760 }
+#app .m-view .dish-heading strong { font-size:1.22rem }
+#app .m-view .dish-check { background:var(--paper); border-radius:20px }
+#app .m-view .place-action, #app .m-view .place-info { border-radius:18px }
+#app .m-view .visit-link { border-radius:14px }
+#app .m-view .dish-actions button { font-size:.93rem; color:var(--ink) }
+#app .m-view .m-credit { margin-top:0; padding:0; max-width:100% }
+#app .m-view .m-credit summary { padding:8px 0; min-height:44px }
+#app .dining .table-heading.poster { min-height:clamp(178px,26svh,300px); padding-bottom:8px; flex-wrap:nowrap; align-items:flex-start; gap:5px; margin-bottom:2px }
+#app .dining .table-heading.poster h2 { font-size:clamp(1.58rem,7.2vw,2.15rem); letter-spacing:-.035em }
+#app .table-heading.poster .d-tag { color:#eee; margin-left:0 }
+#app .table-heading .poster-art::after { background:linear-gradient(#0007, #0002 34%,#06060685 62%,var(--bg)) }
+#app .dining .order-line .order-edit { font-weight:640 }
+#app .dining .order-line .order-edit strong { font-weight:650 }
+#app .dining .order-line .line-price { color:#e5e5e7; font-size:.95rem; font-weight:530 }
+#app .dining .order-line .d-photo-wrap { width:70px }
+#app .dining .d-actions { gap:9px; padding-block:4px }
+#app .dining .d-bar .d-total { padding-right:2px }
+#app .dining .d-tools .d-btn:not(.d-main,.d-staff) { background:none; padding-inline:0 }
+#app .dining .d-tools:not(.party-live) { gap:0 16px }
+#app .dining .d-bar .d-staff { background:#29292c }
+#app .dining .d-actions > .d-btn { flex:1 0 auto; max-width:100%; padding:9px 12px }
+#app .dining .d-actions > .d-link { flex-grow:0 }
+@container (max-width:20rem) {
+  #app .m-view .m-dock .m-main { padding-inline:10px }
+  #app .m-view .m-dock .menu-plan .ic { display:none }
+  #app .m-view .m-dock:has(.menu-direct) { flex-wrap:wrap }
+  #app .m-view .m-dock:has(.menu-direct) .cart-summary { min-width:9ch }
+  #app .m-view .venue-heading + .m-tabs button { padding-inline:4px; font-size:.82rem }
+  #app .dining .order-line .d-photo-wrap { width:56px }
+}
+@media (max-width:365px), (max-height:680px) {
+  #app .dining .table-heading.poster { min-height:147px; padding-top:calc(var(--safe) + 106px) }
+  #app .venue-heading.poster { min-height:195px }
+  #app .meal-dish .meal-thumb { width:42px; height:42px }
+  #app .meal-dish { gap:7px }
+  #app .sticky .d-btn:not(.d-link) { padding-inline:10px }
+}
+
+/* Discover: a shelf of real menu items above local reviews. */
+.film-strip {
+  display:flex; gap:12px; margin-inline:-18px; padding:4px 18px 8px; overflow-x:auto;
+  scroll-snap-type:x mandatory; scroll-padding-inline:18px; scrollbar-width:none; overscroll-behavior-inline:contain;
+}
+.film-strip::-webkit-scrollbar, .feed-slides::-webkit-scrollbar { display:none }
+/* The first frame shares the top safe area. Move the actions to an
+   opaque surface as soon as the poster begins to scroll away. */
+#app .feed-head {
+  padding:calc(var(--safe) + 9px) 17px 9px; gap:8px; flex-wrap:nowrap;
+  background:#080809ed; -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur); border:0;
+}
+#app .feed-head h1 { position:static; flex:1; width:auto; height:auto; overflow:visible; clip-path:none; margin:0; letter-spacing:-.04em }
+#app .compose-entry { margin:0; color:var(--ink); background:var(--glass) }
+body.has-cover:not(.past-cover) #app .feed-head { background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; text-shadow:0 2px 8px #0008 }
+body.has-cover:not(.past-cover) #app .feed-head button { background:#14141677 }
+#app .discovery-cover { position:relative; margin-bottom:3px }
+.feed-head + .discovery-cover { margin-top:calc(-62px - var(--safe)) }
+#app .film-strip[data-strip=discover] { gap:0; padding:0; scroll-padding-inline:0 }
+.film-tile { position:relative; isolation:isolate; flex:0 0 100%; min-width:0; scroll-snap-align:center; scroll-snap-stop:always }
+.film-tile .film-link {
+  display:flex; flex-direction:column; justify-content:flex-end; position:relative; isolation:isolate;
+  overflow:hidden; background:var(--paper); color:white; padding:calc(var(--safe) + 170px) 78px 15px 19px; border-radius:0;
+  text-align:left; min-height:clamp(320px,49svh,560px); height:100%; width:100%; gap:6px;
+}
+.film-link .poster-art::after { background:linear-gradient(180deg,#0008,transparent 28%,#0001 50%,#050505a1 75%,var(--bg) 100%) }
+.film-link strong { font-weight:790; font-size:clamp(1.86rem,9vw,2.6rem); line-height:1.13; letter-spacing:-.04em; text-wrap:balance }
+:lang(en) .film-link strong { font-size:clamp(1.54rem,7.1vw,2.12rem) }
+.film-link strong .ic { width:.63em; height:.63em; margin:0 0 .03em 4px; stroke-width:3; vertical-align:baseline; color:#fffc }
+.film-link > span { color:#fffe; font-weight:535; line-height:1.32; font-size:.95rem }
+.film-link strong,.film-link > span { text-shadow:0 1px 8px #0008 }
+.film-link .poster-credit { position:absolute; top:calc(var(--safe) + 72px); left:18px; padding:2px 7px; border-radius:6px; background:#13131480 }
+#app .film-save { position:absolute; z-index:2; right:18px; bottom:20px; background:#ffffff26; color:white; width:48px;height:48px }
+.film-save .ic { width:24px; height:24px; stroke-width:2.4 }
+#app .film-save[aria-pressed=true] { background:var(--action); color:var(--on-action) }
+.discovery-cover .tonight-dots { margin-top:-7px; padding-bottom:3px; position:relative }
+#app .dish-rail { margin:0 -18px 18px }
+#app .dish-rail .film-strip { margin-inline:0 }
+#app .dish-rail h2 { margin:8px 18px; font-size:1.32rem; font-weight:710 }
+.dish-rail .food-tile { flex-basis:min(57%,270px); align-self:flex-start }
+.dish-rail .food-tile .cover-art { aspect-ratio:1.47 }
+.dish-rail .food-tile small { text-wrap:pretty; line-height:1.32; margin-top:4px }
+.dish-rail:has([data-strip=tea]) .food-tile { flex-basis:min(43%,210px) }
+.dish-rail:has([data-strip=tea]) .cover-art { aspect-ratio:1/1 }
+/* Discovery is a reading surface. Keep navigation within reach as photos scroll. */
+body[data-screen=F01] #app .feed-head {
+  display:grid; grid-template-columns:44px minmax(0,1fr) 44px;
+  padding:calc(var(--safe) + 4px) var(--gutter,18px) 6px;
+  background:color-mix(in srgb,var(--bg) 91%,transparent); color:var(--ink);
+  text-shadow:none; box-shadow:0 .5px var(--line)
+}
+body[data-screen=F01] #app .feed-head h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+body[data-screen=F01] #app .feed-head .plain {
+  display:grid; place-items:center; width:44px; height:44px; margin:0; padding:0;
+  border-radius:50%; color:var(--ink); background:none
+}
+body[data-screen=F01] #app .feed-head .compose-entry {
+  color:var(--on-action); background:var(--action); border:4px solid var(--bg)
+}
+#app .feed-head .plain .ic { width:22px; height:22px; stroke-width:1.8 }
+:root[data-skin] body[data-screen=F01] #app .feed-head .feed-switch {
+  order:0; justify-self:center; min-width:0; margin:0; background:none; border:0; box-shadow:none; padding:0;
+  display:flex; align-items:center; gap:clamp(12px,5vw,26px)
+}
+:root[data-skin] body[data-screen=F01] #app .feed-switch button {
+  position:relative; background:none; box-shadow:none; padding:0 2px; min-width:44px;
+  font-size:1.08rem; color:var(--muted); font-weight:500; letter-spacing:.01em; min-height:46px; white-space:nowrap
+}
+:root[data-skin] body[data-screen=F01] #app .feed-switch [aria-pressed=true] { color:var(--ink); font-weight:700 }
+#app .feed-switch button::after {
+  content:''; position:absolute; bottom:0; left:50%; width:21px; height:3px; margin-left:-10.5px;
+  background:var(--ink); border-radius:2px; transform:scaleX(0)
+}
+#app .feed-switch [aria-pressed=true]::after { transform:scaleX(1) }
+#app .local-reviews { margin:0 auto; max-width:580px; scroll-margin-top:calc(var(--safe) + 62px) }
+#app .feed-post { padding:17px 0 12px; scroll-margin-top:calc(65px + var(--safe)); min-width:0; border-color:var(--line) }
+#app .feed-post:last-child { border:none }
+#app .feed-by { gap:10px; align-items:center; margin-bottom:12px }
+#app .feed-by .face { width:39px; height:39px; border-radius:50%; flex:none; font-family:var(--serif); font-size:1.12rem; font-weight:500 }
+#app .feed-author { min-width:0; position:relative }
+#app .feed-author b { font-size:.97rem; font-weight:640 }
+#app .feed-author small { display:inline; margin-left:8px; font-size:.72rem; color:var(--muted); font-weight:400 }
+#app .feed-author .feed-venue {
+  display:flex; width:100%; align-items:center; background:none; gap:3px; border-radius:0;
+  color:var(--muted); padding:0; height:auto; min-height:0; margin:3px 0 0; font-size:.78rem; font-weight:430
+}
+#app .feed-venue::after { content:''; position:absolute; inset:0 }
+#app .feed-venue span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#app .feed-venue .ic { width:12px; height:12px; flex:none }
+:root[data-skin] #app .feed-post .feed-follow {
+  flex:none; position:relative; display:flex; align-items:center; justify-content:center;
+  min-height:44px; gap:4px; font-size:.81rem; font-weight:550; background:none;
+  color:var(--ink); padding:0 13px; border-radius:24px
+}
+#app .feed-by .feed-follow::before { display:block; inset:6px 0; opacity:1; background:none; border:1px solid color-mix(in srgb,var(--ink) 26%,transparent) }
+#app .feed-follow .ic { width:15px; height:15px; stroke-width:2 }
+:root[data-skin] #app .feed-post .feed-follow[aria-pressed=true] { color:var(--muted) }
+#app .feed-media { margin-inline:0 }
+#app .feed-slides { border-radius:17px; gap:0; background:var(--soft) }
+#app .feed-slide { aspect-ratio:1.24; border-radius:0; max-height:55svh }
+#app .feed-media .feed-image { width:100%; height:100%; border-radius:0; object-fit:cover; object-position:50% 40% }
+#app .feed-media .feed-count,#app .feed-origin { background:#0b0a0999; color:white; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border-radius:18px; font-weight:480; font-size:.7rem; padding:4px 9px }
+#app .feed-media .feed-origin { top:auto; bottom:11px; left:12px }
+#app .feed-slide:has(.feed-related) .feed-origin { display:none }
+#app .feed-slide .feed-related { color:white; background:#161618b8 }
+#app .feed-dish { justify-content:start; align-items:center; flex-wrap:wrap; gap:0 10px; margin:8px 0 0 }
+#app .feed-dish .plain { font-size:1.21rem; font-weight:680; letter-spacing:-.015em; line-height:1.28; padding:0; min-height:44px; max-width:100%; overflow-wrap:anywhere }
+#app .feed-price { font-size:.89rem; color:var(--muted); font-weight:450 }
+#app .feed-dish .verdict { color:var(--muted); background:none; padding:0; font-weight:450; font-size:.76rem }
+#app .feed-post p { margin:0; font-weight:400; color:var(--ink); line-height:1.62; font-size:.97rem; text-wrap:pretty }
+#app .feed-post .feed-actions { margin-top:7px; align-items:center; gap:3px 12px }
+#app .feed-post .feed-actions button {
+  background:none; color:var(--ink); padding:0; display:flex; gap:6px; justify-content:center; min-height:44px;
+  scroll-margin-block:calc(var(--safe) + 68px) calc(var(--bottom) + 86px); font-size:.84rem; font-weight:480
+}
+#app .feed-actions .ic { width:22px; height:22px; stroke-width:1.7 }
+#app .feed-actions .feed-like { justify-content:flex-start }
+#app .feed-post .feed-actions .also-tried { margin-left:auto; color:var(--muted) }
+#app .feed-post .feed-actions .feed-save { margin-left:auto }
+#app .feed-post .feed-actions .also-tried + .feed-save { margin-left:5px }
+#app .feed-post .feed-actions .feed-like[aria-pressed=true] { color:#ed5367 }
+#app .feed-post .feed-actions .feed-save[aria-pressed=true] .ic { fill:currentColor }
+#app .local-reviews .first-meal { margin-block:14vh }
+@media(prefers-reduced-motion:no-preference) {
+  #app .feed-switch button::after { transition:transform .24s ease }
+  #app .feed-actions button:active .ic { transform:scale(.88) }
+}
+@media(max-width:360px) {
+  :root[data-skin] body[data-screen=F01] #app .feed-switch button { font-size:min(.92rem,5vw) }
+  #app .feed-post .feed-actions { gap:4px }
+  #app .feed-author small { margin-left:4px }
+  #app .feed-dish { gap:0 7px }
+  body[data-screen=F01] #app .feed-head { padding-inline:12px }
+}
+@media(min-width:830px) {
+  :root[data-device] body #app .local-reviews { max-width:1080px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 28px; align-items:start }
+  #app .local-reviews .first-meal { grid-column:1/-1 }
+}
+#picker .discussion form input { background:#2a2a2d; border:0 }
+#picker .discussion form button { width:auto; flex:none; padding-inline:15px }
+#app .review-search { background:#1d1d20; display:flex; align-items:center; gap:7px; padding:0 14px; border-radius:18px; color:var(--muted); margin-bottom:15px }
+#app .review-search input { color:var(--ink); border:none; margin:0; padding:8px 3px; background:none; min-height:50px }
+#app .review-paper { background:var(--paper); border-radius:23px }
+#app .compose-body .review-choice { border:1px solid transparent; background:var(--paper); border-radius:17px }
+#app .compose-body .review-choice[aria-pressed=true] { border-color:#fffd; background:#ffffff16; color:var(--ink) }
+#app .compose-body .review-photos .photo-input { background:var(--soft); border:none; border-radius:16px }
+#app .compose-body .review-origin h2 { font-size:1.72rem }
+#app .compose-body .use-meal-photo { border-radius:20px }
+/* Food journal, collections and the profile use the same cover crop and
+   actions. A visit without a photograph has a normal text row. */
+#app .visit-head { gap:8px; margin:0 0 14px; min-height:48px }
+#app .visit-head h1 { margin:0 }
+#app .visit-head .journal-log { background:var(--action); color:var(--on-action) }
+#app .visit-overview { margin-top:6px; font-size:.86rem; font-weight:430; gap:2px 12px }
+#app .visit-overview b { font-weight:610 }
+#app .list-tabs { border:0; margin:0 0 12px; background:#1c1c1e; top:var(--safe); box-shadow:var(--rim),0 -12px 0 6px var(--bg) }
+#app .visit-tools { gap:0 12px; border:0; flex-wrap:wrap; margin:0 0 6px }
+#app .visit-tools button { font-size:.85rem; min-height:44px; gap:5px; color:#d2d2d7 }
+#app .visit-tools .visit-toggle { margin-left:auto }
+#app .visit-tools button[aria-expanded=true] { color:var(--focus) }
+#app .visit-results > .jbox { padding:0; background:none; border-radius:0 }
+#app .jr .journal-entry { border-bottom-color:#ffffff17; gap:13px; padding-block:14px }
+#app .jr .journal-entry .visit-copy b { font-size:1.05rem; font-weight:640 }
+#app .jr .journal-entry :is(.jphoto,.table-thumb) { width:80px; height:76px; border-radius:15px; margin:0 }
+#app .jr .journal-entry .visit-dishes { line-height:1.35; font-size:.93rem; color:#ededf0 }
+#app .jr .jrow.library-feature {
+  position:relative; isolation:isolate; display:flex; align-items:flex-end; overflow:hidden;
+  width:100%; min-height:clamp(200px,29svh,365px); padding:100px 18px 19px; margin:0 0 6px;
+  border:none; border-radius:22px; background:var(--paper); color:#fafafa;
+}
+.library-feature .poster-art::after {
+  background:linear-gradient(180deg,#0001,transparent 26%,#0002 45%,#020202e6 100%);
+}
+#app .library-feature > .ic { width:21px; height:21px; margin-bottom:3px; color:white }
+#app .library-feature .library-caption {
+  display:grid; gap:4px; line-height:1.23; text-shadow:0 1px 9px #0007; min-width:0;
+}
+#app .library-feature .library-caption small { color:#ececee; font-size:.85rem; font-weight:550 }
+#app .library-feature .library-caption strong {
+  margin:0; font-size:clamp(1.58rem,7vw,2.1rem); line-height:1.18; letter-spacing:-.037em; font-weight:750;
+}
+#app .library-feature .library-caption > span {
+  font-size:.93rem; color:white; font-weight:510; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#app :is(.library-feature,.recent-meal) .poster-credit { position:absolute; top:14px; left:14px; margin:0; background:#0009; border-radius:6px; padding:2px 6px; font-size:.72rem }
+#app .journal-map .sheet-heading { background:#101012; box-shadow:none }
+#app .journal-map .visit-head { min-height:44px; margin-bottom:6px }
+#app .journal-map .visit-head h1 { font-size:1.34rem }
+#app .journal-map .visit-overview { margin:4px 0 0; font-size:.8rem }
+#app .journal-map .list-tabs { box-shadow:var(--rim); position:static; margin:0 0 9px }
+#app .journal-map .list-tabs button { flex:1; justify-content:center; text-align:center; padding:5px }
+#app .journal-map .restaurant-sheet { background:#101012; padding-bottom:75px }
+#app .journal-map .film-strip { scroll-snap-type:x proximity }
+#app .list-tabs ~ h2 { font-size:1.25rem; margin-top:22px; margin-bottom:8px }
+#app .film-strip .wish-row {
+  display:flex; flex-direction:column; align-items:stretch; justify-content:space-between; border:none;
+  padding-bottom:5px; flex:0 0 min(68%,280px); scroll-snap-align:start; min-width:0;
+}
+#app .film-strip .wish-row:only-child { flex-basis:100% }
+#app .film-strip .wish-row .line {
+  display:flex; flex-direction:column; align-items:stretch; gap:10px; padding:0; background:none;
+  border:0; font-size:1.03rem;
+}
+#app .film-strip .wish-row .line > .thumb, #app .film-strip .wish-row .line > .ic {
+  width:100%; height:auto; aspect-ratio:1.67; object-fit:cover; border-radius:16px; background:var(--paper)
+}
+#app .film-strip .wish-row .line > .ic { padding:22% 38%; color:#92929a; stroke-width:1.35 }
+#app .film-strip .wish-row .line small { font-size:.81rem; line-height:1.32; margin-top:4px }
+#app .film-strip .wish-row .chip { align-self:flex-start; max-width:100%; margin-top:8px; background:#262629; padding:8px 17px }
+#app .film-strip .wish-row .saved-cost { font-size:.91rem; font-weight:570; letter-spacing:0 }
+#app .visit-plan { background:var(--paper); padding:16px; border-radius:20px }
+#app .visit-plan .plan-venue .thumb { width:82px; height:77px; border-radius:14px }
+#app .visit-plan time { font-size:1.48rem; font-weight:720 }
+#app .visit-plan .chips:empty { display:none }
+#app .visit-plan .chips .chip { padding-inline:16px }
+#app .first-meal { padding:clamp(28px,6svh,86px) 8px 20px; color:var(--ink); text-align:center }
+#app .first-meal > .ic { color:#99999f; width:52px; height:52px; stroke-width:1.4 }
+#app .first-meal h2 { font-size:1.31rem; font-weight:665; line-height:1.28; margin:21px auto 19px }
+#app .first-meal button { width:fit-content; min-width:min(175px,100%); max-width:100%; padding-inline:24px; margin:9px auto; border-radius:26px }
+.artwork-stack { display:flex; justify-content:center; position:relative; isolation:isolate; margin:0 auto 22px; padding:8px 0; width:min(76vw,355px,48svh) }
+.artwork-stack img {
+  display:block; width:45%; aspect-ratio:.88; object-fit:cover; border-radius:17px;
+  box-shadow:inset 0 0 0 1px #fff4,0 9px 24px #0008; outline:1px solid #ffffff23; flex:none;
+}
+.artwork-stack img:first-child { margin-right:-15%; transform:rotate(-13deg) translateY(3%); filter:brightness(.72) }
+.artwork-stack img:last-child { margin-left:-15%; transform:rotate(13deg) translateY(3%); filter:brightness(.8) }
+.artwork-stack img:nth-child(2) { position:relative; z-index:1; transform:translateY(-5%) }
+#app .profile-menu .jbox { border-radius:22px; padding-inline:18px; background:var(--paper) }
+#app .profile-menu .jrow { min-height:62px; gap:13px; border-color:#ffffff12 }
+#app .profile-menu .jrow > .ic { color:#eeeef0; width:23px; height:23px; stroke-width:1.75 }
+#app .profile-menu .jrow b { font-size:1.02rem; font-weight:590 }
+#app .profile-menu .jgrid { margin:14px 0 23px; gap:4px }
+#app .profile-menu .jgrid strong { font-size:1.72rem; letter-spacing:-.04em; font-weight:750 }
+#app .jr .profile-menu .journal-stat { min-height:66px }
+.profile-hero {
+  position:relative; isolation:isolate; margin:calc(-10px - var(--safe)) -18px 16px;
+  display:flex; flex-direction:column; justify-content:space-between; color:white;
+  min-height:clamp(281px,43svh,464px); padding:calc(8px + var(--safe)) 18px 20px;
+}
+.profile-hero .poster-art::after { background:linear-gradient(#0009,transparent 36%,#0000 55%,#05050577 80%,var(--bg)) }
+.profile-hero .cinema-title { text-shadow:0 2px 8px #0005 }
+.profile-hero .profile-quiz { display:flex; justify-content:center }
+.taste-entry { display:inline-flex; align-items:center; gap:7px; border-radius:28px; font-size:1rem;
+  font-weight:665; background:white; color:#050505; padding:9px 24px; min-height:48px }
+.taste-entry .ic { width:19px; height:19px }
+#app .profile-menu:has(.recent-meal) .profile-hero { min-height:clamp(210px,32svh,355px); padding-bottom:6px; margin-bottom:0 }
+#app .profile-menu .recent-meal { background:none; padding:7px 0; border-radius:0 }
+#app .profile-menu .recent-meal .recent-photo { aspect-ratio:1.16; border-radius:13px }
+#app .profile-menu .jbox { padding-block:4px }
+#app .profile-menu .jrow { min-height:59px }
+#app .profile-menu .jgrid { margin:6px 0 16px }
+#app .visit-results { container:album / inline-size }
+#app .meal-album { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+#app .meal-album .jrow { margin:0; grid-column:1/-1 }
+#app .meal-album .jrow.album-tile { grid-column:auto; padding:91px 12px 14px; min-height:clamp(165px,51vw,285px); border-radius:16px }
+#app .album-tile .library-caption strong { font-size:1.06rem; letter-spacing:-.02em; text-wrap:balance; line-height:1.26 }
+#app .album-tile .library-caption small { font-size:.78rem; margin:0; color:#eeeef1 }
+#app .album-tile .library-caption > span { font-size:.85rem; color:#eeeef1 }
+#app .album-tile .poster-art::after { background:linear-gradient(#0002, transparent 24%,#0006 58%,#020202f2) }
+#app .album-tile .poster-credit { top:10px; left:10px }
+@container album (max-width:16rem) {
+  #app .meal-album { grid-template-columns:1fr }
+  #app .meal-album .jrow.album-tile { min-height:180px; padding:78px 15px 16px }
+}
+#app .table-access { display:flex; gap:8px; align-items:center }
+#app .table-access .line { flex:1 }
+#app .table-access .chip { flex:none }
+#app .plan-clock { margin-top:10px; display:block; font-size:.81rem }
+#app .saved-list .thumb { width:68px; height:54px; border-radius:12px }
+#app .visit-plan.next-plan { position:relative; isolation:isolate; overflow:hidden; padding:0 18px 16px; color:white; border-radius:22px }
+#app .next-plan .poster-art::after { background:linear-gradient(transparent 14%,#04040333 35%,#060607c9 75%,#060607f0 98%) }
+#app .next-plan .plan-venue { align-items:end; min-height:clamp(180px,26svh,288px); padding:85px 0 6px }
+#app .next-plan .plan-summary { display:grid; flex:1; min-width:0; gap:5px; text-shadow:0 1px 8px #0009 }
+#app .next-plan .poster-credit { position:absolute; top:14px; left:14px; border-radius:6px; background:#0009; padding:2px 7px; font-size:.71rem; color:#efefef }
+#app .next-plan .plan-summary time { font-size:1.18rem; font-weight:680 }
+#app .next-plan .plan-summary b { font-size:1.54rem; letter-spacing:-.035em; line-height:1.2; font-weight:730 }
+#app .next-plan .plan-summary small { margin:0; color:#eeefef; line-height:1.27 }
+#app .next-plan .plan-venue .ic { color:white }
+#app .next-plan .chips { margin:8px 0 0; padding:0; border:0 }
+#app .jr .visit-cover[data-cover] { min-height:clamp(286px,44svh,495px); margin-bottom:11px }
+#app .jr .visit-cover .visit-heading h2 { font-size:clamp(1.8rem,9vw,2.6rem); line-height:1.18; letter-spacing:-.04em; font-weight:755 }
+#app .jr .visit-cover:has(img)::after { background:linear-gradient(#0007,transparent 32%,transparent 52%,#050505b3 79%,var(--bg)) }
+#app .visit-meta { font-size:.89rem; margin:8px 0 18px }
+#app .jr .visit-next button { border-radius:18px; color:#f7f7f8; background:var(--paper) }
+#app .visit-next .ic { color:inherit }
+#app .private-memory { border-color:#ffffff40 }
+#app .eaten-list .jbox { border-radius:19px; background:#18181a }
+#app .meal-review { border-radius:22px; background:#222224; color:var(--ink) }
+@media (max-height:660px) {
+  #app .first-meal { padding-top:18px }
+  .artwork-stack { width:min(60vw,215px); margin-bottom:10px }
+  #app .visit-tools { gap:0 9px }
+}
+
+/* Keep the first add button above the receipt. At accessibility sizes give
+   the document a single scroll surface rather than pinning two tall bars. */
+#app .m-view .m-dish .m-title { min-height:44px }
+#app .meal-pick input:checked::after { border-color:var(--on-action) }
+@media (max-height:700px) {
+  #app .venue-heading.poster { min-height:140px; padding-top:calc(var(--safe) + 65px); padding-bottom:5px }
+  #app .venue-heading.poster h2 { font-size:1.46rem; max-width:calc(100% - 98px) }
+  #app .venue-heading.poster .poster-art::after { background:linear-gradient(90deg,#050505b8,transparent),linear-gradient(transparent 15%,var(--bg)) }
+  #app .venue-heading.poster .poster-credit { top:calc(var(--safe) + 65px); right:14px }
+  #app .venue-heading.poster .m-note { margin-top:5px; font-size:.82rem }
+  #app .venue-heading + .m-tabs { padding:2px; margin:0 0 5px }
+  #app .m-view .menu-picks { display:flex }
+  #app .m-view .menu-picks .m-recall { width:36%; margin-block:5px; padding:4px 8px; border:0; border-left:1px solid var(--line) }
+  #app .m-view .menu-picks .m-recall > span { display:grid; gap:1px }
+  #app .m-view .menu-picks .m-idea { padding-block:6px; font-size:.82rem }
+  #app .m-view .menu-picks button .ic { display:none }
+  #app .m-view .m-dish { padding-block:10px; row-gap:3px }
+  #app .m-view .m-dish:has(.m-dish-photo):not(.price-on-request) { grid-template-columns:68px minmax(0,1fr) }
+  #app .m-view .m-dish:not(.price-on-request) .m-dish-photo { grid-row:span 2 }
+  #app .m-view .m-dish:not(.price-on-request):has(.m-dish-photo) .m-row { grid-column:2 }
+  #app .m-view .m-dish .m-title { padding-block:0 }
+}
+@container (max-width:13rem) {
+  #app .m-view .m-dock, #app .m-view .m-dock:has(.cart-summary) {
+    position:static; flex-wrap:wrap; flex-direction:row; justify-content:space-between; gap:8px;
+  }
+  #app .m-view .m-dock:has(.cart-summary) .cart-summary { flex-basis:100%; min-width:0 }
+  #app .m-view .m-dock .m-main, #app .m-view .m-dock:has(.cart-summary) > .m-main:not(.scan-assist) { width:auto; max-width:100%; flex:1; padding:10px }
+  #app .m-view .menu-nav { position:static }
+  #app .m-view .menu-picks { display:block }
+  #app .m-view .menu-picks .m-recall { width:100%; border:none }
+  #app .m-view .m-dish:not(.price-on-request):has(.m-dish-photo) .m-row { grid-column:1/-1 }
+}
+@container (max-width:16rem) {
+  #app .venue-heading.poster { min-height:158px; padding-top:calc(var(--safe) + 68px); padding-bottom:4px }
+  #app .venue-heading.poster h2 { font-size:1.31rem; max-width:calc(100% - 98px) }
+  #app .venue-heading.poster .poster-credit { top:calc(var(--safe) + 69px); font-size:min(.72rem,13px) }
+  #app .venue-heading.poster .m-note { margin-top:4px; font-size:.8rem }
+  #app .venue-heading.poster .poster-art:after { background:linear-gradient(110deg,#0008,transparent),linear-gradient(transparent 20%,var(--bg)) }
+  #app .m-view .m-dock .menu-plan { padding-inline:10px }
+  #app .m-view .m-dock > .cart-summary { gap:6px }
+}
+
+/* Directory: a visual first row when browsing. Search and sorting retain
+   a single ranked list and always expose the branch, price and hours. */
+#app > .searchbox { border:0; border-radius:22px; background:#202023; box-shadow:var(--rim) }
+#app > .searchbox .scan-entry { padding:0 10px; font-weight:610 }
+#app > .searchbox .submitSearch { color:#bdbdc3 }
+#app .directory-filters { padding-block:10px; gap:8px }
+#app .directory-filters .chip { background:#1d1d20; color:#e3e3e7; padding-inline:14px }
+#app .directory-filters .on { color:var(--on-action); background:var(--action) }
+#app .directory-filters ~ .venue-basis { margin:1px 0 9px }
+#app .film-strip[data-strip=places] { padding-top:2px; margin-bottom:6px }
+#app .film-strip .venue {
+  flex:0 0 min(83%,365px); min-width:0; position:relative; isolation:isolate; display:flex; align-items:end;
+  padding:100px 16px 12px; border:0; border-radius:21px; overflow:hidden; scroll-snap-align:start;
+  min-height:clamp(205px,28svh,296px); background:var(--paper);
+}
+#app .film-strip .venue .photoBtn { position:absolute; inset:0; z-index:-1; width:100%; height:100%; border-radius:0 }
+#app .film-strip .venue .photoBtn::after {
+  content:''; position:absolute; inset:0; background:linear-gradient(180deg,#0002,transparent 22%,#0007 47%,#000e 100%);
+}
+#app .film-strip .venue .photoBtn img { border-radius:0 }
+#app .film-strip .venue .photoBtn .thumb-ai { left:15px; top:14px; bottom:auto; z-index:1; padding:2px 6px }
+#app .film-strip .venue > div { position:static; width:100% }
+#app .film-strip .venue .detailBtn { padding:0; display:block; color:white; width:100% }
+#app .film-strip .venue .detailBtn strong { padding:0; font-size:1.29rem; font-weight:735; line-height:1.21; letter-spacing:-.03em }
+#app .film-strip .venue .detailBtn small { display:inline; font-size:.83rem; color:#e5e5ea; line-height:1.35 }
+#app .film-strip .venue .detailBtn small + small::before { content:' · ' }
+#app .film-strip .venue .saveBtn {
+  top:11px; right:11px; border-radius:50%; background:#17171a8c; box-shadow:var(--rim);
+  -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur); color:#fff;
+}
+#app .film-strip .venue .saveBtn.saved { color:#ff8592 }
+#app .film-strip .venue .dishJump { color:white; min-height:44px; display:flex; gap:6px; align-items:center; font-size:.91rem }
+#app .film-strip .venue .dishJump::after {
+  content:''; width:6px; height:6px; border-top:2px solid; border-right:2px solid;
+  transform:rotate(45deg); opacity:.7; flex:none;
+}
+#app .film-strip .venue .why { color:#ddd }
+#app .venue .detailBtn strong { font-weight:666; letter-spacing:-.014em }
+#app .venue .dishJump { min-height:44px }
+#app .venue .foodshot { border-radius:16px }
+#app .venue .saveBtn.saved { color:#ff788d }
+#app .branch-choice { gap:13px; padding-block:17px }
+#app .branch-choice > .ic:first-child { color:#ceced1 }
+#app .filter-split .chip { border:0; border-radius:26px; background:var(--soft); color:var(--ink) }
+#app .filter-split .chip[aria-pressed=true] { background:var(--action); color:var(--on-action) }
+#app .filter-split .primary { margin-top:0 }
+#app .sheet-heading { background:#111113; border-bottom:1px solid #ffffff12 }
+#app .restaurant-sheet { background:#111113; border-radius:26px 26px 0 0 }
+#app .restaurant-sheet .sheet-grip { min-height:44px }
+#app .map-return .plain,#app .map-return .searchbox { background:#16161bea; border:0; box-shadow:var(--rim); border-radius:28px }
+#app .map-return .searchbox .plain { background:none; box-shadow:none }
+#app .map-deck .venue { background:#202022 }
+body[data-screen=H04] #app .topbar strong { font-size:1.29rem; letter-spacing:-.035em }
+
+/* ENJOY Assistant. Its live voice light is the artwork. */
+#assistant {
+  --accent:#f9f9fc; --hairline:#ffffff19; --muted:#b7b6bc;
+  background:radial-gradient(ellipse 76% 45% at 50% 34%,#362124 0%,#170e16 54%,transparent 94%),#050505;
+  color:#f9f9fa;
+}
+#assistant.in-chat,#assistant.typing { background:#060606 }
+#assistant .plan-voice h2 { font-weight:740; font-size:clamp(1.62rem,7.5vw,2.22rem); line-height:1.19; letter-spacing:-.035em; text-wrap:balance }
+#assistant .plan-voice p:empty { display:none }
+#assistant .plan-voice p { color:#bfbfc5; text-wrap:pretty }
+#assistant .ai-examples { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:6px }
+#assistant .ai-examples button {
+  flex-direction:row; align-items:center; justify-content:flex-start; padding:8px 13px;
+  min-height:55px; gap:9px; color:#f0f0f3; border-radius:19px; font-size:.9rem;
+  background:#1b1b1f; text-align:left; line-height:1.23; font-weight:570;
+}
+#assistant .ai-examples button:first-child { background:var(--action); color:var(--on-action); font-weight:680 }
+#assistant .ai-examples .ic { flex:none; padding:0; width:22px; height:22px; color:inherit; border-radius:0; background:none; border:none; stroke-width:1.9 }
+#assistant .ai-context { color:#c7c7cd; font-size:.86rem }
+#assistant .ai-input { background:#222226; border-color:#ffffff21; box-shadow:inset 0 1px #ffffff09; border-radius:30px }
+#assistant .ai-input:focus-within { border-color:var(--focus) }
+#assistant .ai-photo { background:#39393f; color:var(--ink) }
+#assistant .ai-input #dn-question { outline:none; color:var(--ink) }
+#assistant .ai-input .ai-send { background:#f5f5f7; color:#101012 }
+#assistant .ai-input .ai-hold { font-weight:620 }
+#assistant .ai-log .ai-query { background:#26262a; color:#f5f5f7; border:0 }
+#assistant .ai-log p { font-size:1.08rem; line-height:1.47; font-weight:590; color:var(--ink) }
+#assistant .ai-log p::before { display:none }
+#assistant .plan-venue { background:#19191c; border:0; border-radius:21px }
+#assistant .plan-venue img { border-radius:14px }
+#assistant .plan-now {
+  background:var(--action); color:var(--on-action); min-height:48px; font-weight:680;
+  flex:none; align-self:center; padding:9px 22px; margin:0 0 7px; line-height:1.23;
+}
+#assistant .plan-venue > div { flex:1; min-width:0 }
+#assistant .plan-venue b { display:block; line-height:1.25; text-wrap:pretty }
+#assistant .plan-venue { container:venue-strip / inline-size }
+@container venue-strip (max-width:17rem) {
+  #assistant .plan-manual { border-radius:50%; width:44px; height:44px; background:var(--soft) }
+  #assistant .plan-manual .ic { display:block; width:20px; height:20px }
+  #assistant .plan-manual span { display:none }
+}
+@supports (height:1cqh) {
+  #assistant .plan-voice { container-type:size }
+  #assistant .plan-voice .voice-seat {
+    width:min(78vw,36dvh,320px,max(94px,calc(100cqh - 5.1rem)));
+  }
+  #assistant:is(.composing,.listening,.has-wait) .plan-voice .voice-seat {
+    width:min(74vw,32dvh,300px,max(90px,calc(100cqh - 8rem)));
+  }
+}
+#assistant .ai-input .ai-mic .voice-light { width:100%; height:100%; inset:0; transform:scale(1.16) }
+#assistant .ai-input .ai-mic { overflow:clip; border-radius:50% }
+#assistant .ai-examples button > span { min-width:0; text-wrap:pretty }
+#assistant .ai-meal { background:#18181b; border:0; border-radius:24px }
+#assistant .ai-meal .ai-cover { width:63px; height:63px; border-radius:15px }
+#assistant .ai-log .ai-action { border:0; background:var(--soft); color:#fafafa; padding-inline:16px }
+#assistant .ai-log .ai-meal-actions .ai-action:first-of-type,#assistant .ai-log .ai-action:first-of-type {
+  background:var(--action); color:var(--on-action); font-weight:670;
+}
+#assistant .ai-log .ai-place { background:#19191b; padding:11px; border:0; border-radius:19px }
+#assistant .ai-place .ai-cover { width:75px; height:75px }
+#assistant .ai-info b { font-weight:660; letter-spacing:-.02em }
+#assistant .ai-place[data-position]::before { top:11px; left:11px }
+#assistant .ai-places .ai-place:first-child:has(.ai-cover) {
+  isolation:isolate; overflow:hidden; border-radius:21px; padding:92px 17px 17px;
+  align-items:flex-end; color:white; min-height:201px;
+}
+#assistant .ai-place:first-child .ai-cover { position:absolute; inset:0; width:100%; height:100%; z-index:-1 }
+#assistant .ai-place:first-child .ai-cover img { border-radius:0 }
+#assistant .ai-place:first-child .ai-cover::after {
+  content:''; position:absolute; inset:0; background:linear-gradient(180deg,#0004,#0000 20%,#0009 58%,#000e);
+}
+#assistant .ai-place:first-child .ai-cover span { inset:12px 14px auto auto; padding:2px 7px; z-index:1; border-radius:7px; background:#111b }
+#assistant .ai-place:first-child .ai-info b { font-size:1.34rem; line-height:1.2 }
+#assistant .ai-place:first-child .ai-info small { color:#e6e6ed }
+#assistant .ai-place:first-child[data-position]::before { border-radius:50%; min-width:24px; line-height:20px }
+@media(max-height:680px),(max-width:365px) {
+  #assistant .ai-examples { gap:7px; margin-bottom:1px }
+  #assistant .ai-examples button { min-height:46px; padding:7px 10px; gap:7px; font-size:.83rem }
+  #assistant .ai-examples .ic { width:18px; height:18px }
+  #assistant .plan-voice h2 { font-size:1.42rem; margin-block:6px }
+  #assistant .plan-now { margin:0; max-width:100% }
+  #assistant .ai-meal .ai-cover { width:50px; height:50px }
+  #assistant .ai-places .ai-place:first-child:has(.ai-cover) { padding-top:64px; min-height:165px }
+}
+
+/* One searchable branch sheet for scanning, meal records, plans and tables. */
+#app .choose-venue {
+  display:flex; align-items:center; gap:12px; width:100%; background:var(--paper);
+  color:var(--ink); margin:9px 0; text-align:left; border-radius:16px; padding:12px 14px; min-height:52px;
+}
+#app .jbox .choose-venue { background:none; padding-inline:0; margin:0 }
+#app .choose-venue span { font-size:.91rem; flex:none; max-width:36%; font-weight:575 }
+#app .choose-venue strong { margin-left:auto; text-align:right; font-weight:475; color:#cccbd0; font-size:.94rem }
+#app .choose-venue .ic { color:#aaaab2; width:16px; height:16px }
+#picker:has(.venue-picker) { overflow:hidden; max-height:calc(100dvh - var(--safe) - 10px); padding:17px 18px calc(var(--bottom) + 8px) }
+#picker .venue-picker { display:flex; flex-direction:column; height:min(75dvh,710px); min-height:0; gap:10px }
+.venue-picker .between button,.cam-sheet .between button { background:#303034; border-radius:50%; color:var(--ink) }
+.picker-query { display:flex; align-items:center; gap:8px; padding:0 13px; border-radius:18px; background:#29292d; color:#cacacf; min-height:48px }
+.picker-query .ic { width:20px; height:20px }
+#picker .picker-query input { background:none; color:var(--ink); padding:8px 0; border:0; width:100% }
+.venue-picker .place-shortcuts { display:flex; flex-wrap:wrap; gap:8px }
+#picker .place-shortcuts button { background:#323236; color:var(--ink) }
+#picker .place-shortcuts button[aria-current=true] { background:var(--action); color:var(--on-action) }
+.venue-picker .branch-results { min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:0 2px 18px; scrollbar-width:none }
+#picker .branch-results .line { padding:12px 0; gap:12px; align-items:center }
+#picker .branch-results .line > .thumb { width:58px; height:58px; border-radius:14px }
+#picker .branch-results .line > .ic:first-child { width:58px; height:58px; border-radius:14px; padding:16px; background:var(--soft); color:var(--muted) }
+.branch-results b { font-size:1rem; font-weight:635 }
+.branch-results small { font-size:.83rem; line-height:1.33 }
+.branch-results p { margin-top:30px; text-align:center; color:var(--muted) }
+#picker .branch-results [aria-current=true] .ic:last-child { color:var(--focus); stroke-width:2.6 }
+
+/* Quiet utility pages share the title scale, round actions and grouped
+   controls. Long policies and form content stay in ordinary document flow. */
+body:is([data-screen^=M],[data-screen=H05],[data-screen^=L],[data-screen=T04],[data-screen=T05],[data-screen=C02]) #app .topbar strong {
+  font-size:1.31rem; font-weight:725; letter-spacing:-.03em;
+}
+#app .jr .system-group, #app .jr .jbox { border-radius:21px }
+#app .jr .system-group .jrow { min-height:58px; border-color:#ffffff16 }
+#app .jr .system-group .jrow b { font-weight:560 }
+#app .jr .system-group .jrow > .ic { color:#ececef; width:23px; height:23px }
+#app .jr .system-group .jrow:not(:has(.ic)) { gap:10px }
+#app .jr .system-group .jrow img { border-radius:12px }
+#app .jr .jblock > h3 { font-size:1.14rem; font-weight:685; letter-spacing:-.017em }
+#app .jr .jbox .jcaption { color:#c3c3c9; line-height:1.55 }
+#app .jr .jbox .jcaption + .jcaption { margin-top:8px }
+#app .jr .jblock + .jblock { margin-top:23px }
+#app .jr[data-page=M04] > .jbox .jfield select { font-size:max(16px,.94rem); font-weight:510; background-color:transparent; color:#d8d8dd }
+#app .jr[data-page=M04] .rate-settings { margin-top:12px }
+#app .jr[data-page=M04] .rate-settings select { margin:0 }
+#app .jr[data-page=M04] .jfield { min-height:55px }
+#app .jr .about-brand { padding:18px 10px 30px; background:radial-gradient(ellipse 50% 57% at 50% 32%,#ff702920,transparent) }
+#app .about-brand h2 { font-weight:810; font-size:1.92rem; letter-spacing:-.045em; margin:9px auto 5px }
+#app .about-brand img { display:block; width:92px; height:92px; border-radius:23px }
+#app .storage-total strong { font-weight:750; font-size:2.42rem; letter-spacing:-.05em; font-variant-numeric:tabular-nums }
+#app .jr :is(.jdanger,.delete-data) { color:#ff9187 }
+#app .jr .release-notes { border-radius:21px }
+#app .jr[data-page=H05] .jchoices { margin-top:0 }
+#app .jr[data-page=H05] > button { border-radius:28px; padding-inline:19px }
+#app .jr[data-page=H05] .jrow { min-height:65px }
+#app .jr[data-page=H05] .jrow b { font-size:1.02rem; font-weight:590 }
+#app .jr[data-page=H05] .first-meal > .ic { padding:18px; background:var(--paper); color:#d5d5da; border-radius:50%; width:77px; height:77px }
+#app .jr .taste-cover.poster {
+  min-height:clamp(193px,29svh,319px); margin-inline:-18px; align-items:flex-start; justify-content:flex-end;
+  padding:calc(var(--safe) + 85px) 18px 2px;
+}
+#app .taste-cover .poster-art img { width:100%; max-width:none; object-position:50% 57% }
+#app .taste-cover .profile-privacy { color:#e3e3e6; font-size:.88rem; margin-top:7px }
+#app .jr .taste-quiz { border:0; margin:16px 0; background:var(--paper); border-radius:21px; padding:5px 16px }
+#app .jr .taste-quiz > summary { color:#fafafa; padding:13px 0; font-weight:610 }
+#app .jr .taste-quiz[open] { padding:0 0 12px; background:transparent; margin-top:0 }
+#app .jr .taste-quiz[open] summary { font-size:.91rem; color:var(--muted); min-height:44px }
+#app .jr .taste-check { padding-inline:15px; border-radius:22px; background:var(--paper) }
+#app .taste-check .jrow { padding-block:8px }
+#app .taste-check img { width:52px; height:52px; border-radius:12px }
+#app .taste-check .jrow small { line-height:1.25; opacity:1 }
+#app .taste-question { min-height:clamp(260px,54svh,586px); padding-bottom:0 }
+#app .taste-question .poster-art:after { background:linear-gradient(#0008,#0000 31%,#0000 53%,#050505ad 82%,#050505 100%) }
+#app .taste-question h2 { font-size:clamp(2.1rem,10vw,2.8rem) }
+#app .taste-progress { display:flex; gap:5px; width:100%; margin:20px 0 0 }
+.taste-progress i { height:4px; background:#ffffff36; border-radius:3px; flex:1 }
+.taste-progress i.current { background:white }
+.taste-progress i.answered { background:var(--focus) }
+#app .taste-quiz .jchoices { margin-block:3px; gap:9px }
+#app .jr .taste-quiz .jchoices button { min-height:53px; border-radius:34px; background:#222225; color:var(--ink); font-weight:600 }
+#app .jr .taste-quiz .jchoices [aria-pressed=true] { color:var(--on-action); background:var(--action) }
+#app .taste-controls { margin-top:6px; gap:6px; flex-wrap:wrap }
+#app .jr .taste-quiz .plain { color:var(--muted); font-size:.9rem; font-weight:520 }
+#app .taste-quiz[open] ~ .jbox { margin-top:18px }
+#app .jr[data-page=M03] > .sticky .primary { width:100% }
+#app .jr[data-page=M03]:has(.taste-quiz[open]) .topbar strong { opacity:1; text-shadow:0 2px 8px #0007 }
+@media(max-height:700px) {
+  #app .taste-question { min-height:43svh }
+  #app .jr .taste-quiz .jchoices button { min-height:44px }
+}
+#app .jr:has(.taste-cover) > .jbox:has(textarea) { border-color:transparent }
+#app .jr .profile-limits .jfield input { background:none; border:none; padding-inline:0 }
+#app .jr[data-page=S05] > .jchoices { border-radius:30px; background:var(--paper); box-shadow:var(--rim) }
+#app .jr[data-page=S05] > .jchoices button { color:var(--muted); border-radius:26px; background:transparent }
+#app .jr[data-page=S05] > .jchoices [aria-pressed=true] { color:var(--on-action); background:var(--action) }
+#app .jr[data-page=S05] > .jbox:has(.jgrid) { overflow:hidden; border-radius:22px }
+#app .jr .meal-review { background:var(--soft); border-radius:24px }
+#app .jr .meal-selection .jtick { border-color:transparent }
+#app .jr .meal-selection .jtick:has(input:focus-visible) { outline:3px solid var(--focus); outline-offset:2px }
+#app .jr .meal-selection .meal-name small { color:#cbcbcf; line-height:1.34 }
+#app .jr .meal-selection .jtick:has(input:checked) .meal-picture img { filter:brightness(1.05) }
+#app .jr[data-page=S02] .jbox:has(.meal-paid),#app .jr .meal-where { border-radius:20px; background:#18181b }
+#app .jr .jbox .payment-row input { background:var(--soft) }
+#app .journal-input { background:var(--paper); border-radius:21px; border-color:var(--line) }
+#app .journal-input button { border-radius:23px }
+#app .journal-input textarea { background:none }
+#app .plan-party { border-radius:20px }
+#app .plan-party label { border-radius:23px }
+#app .plan-times .chip { background:#222226 }
+#app .plan-actions button { padding-inline:10px; min-height:48px; border-radius:27px }
+#app .list-heading.poster { min-height:clamp(210px,32svh,360px); align-items:flex-start; padding-bottom:4px; margin-inline:-18px }
+#app .list-heading.poster .poster-credit { font-size:min(.75rem,14px); margin-top:0 }
+#app .list-heading.poster .poster-meta { color:#e4e4e8 }
+#app .list-utilities { margin:8px 0 11px }
+#app .list-add { gap:9px }
+#app .list-add > button { border-radius:28px; color:var(--ink); background:#242427 }
+#app .list-add > button:first-child { background:var(--action); color:var(--on-action) }
+#app .saved-entry { border-radius:19px; padding:14px 0; border-color:#ffffff13 }
+#app .saved-entry .row { gap:7px; margin-top:8px }
+#app .saved-entry .row:has(> button:nth-child(2):last-child) { grid-template-columns:minmax(0,1fr) auto }
+#app .saved-entry .row button { border-radius:24px }
+#app .saved-entry .row .plain:last-child { background:var(--paper); width:44px; margin-left:auto }
+#app .saved-entry .line .thumb { border-radius:16px }
+#app button.table-preview .table-thumb { width:90px; height:86px; border-radius:17px }
+#app .table-preview .table-identity b { font-weight:650; font-size:1.03rem }
+#app .table-preview .table-dishes { color:#dedee2; font-size:.89rem }
+#app .film-strip .venue .detailBtn strong { display:block; font-size:1.42rem; margin-bottom:3px }
+#app .film-strip .venue .detailBtn small { display:block; line-height:1.33; font-size:.83rem; color:#e1e1e5 }
+#app .film-strip .venue .detailBtn small + small::before { content:none }
+#app .film-strip .venue .detailBtn small + small { color:#d1d1d6; margin-top:3px }
+#app .film-strip .venue .detailBtn { text-shadow:0 1px 5px #0008 }
+#app .film-strip .venue .photoBtn::after { background:linear-gradient(180deg,#0004,transparent 24%,#000a 59%,#000e) }
+#app .film-strip .venue .dishJump { padding-top:0; min-width:44px }
+#app .m-view .m-dish .m-title .serving-note { font-weight:400 }
+@media (max-width:369px) {
+  body:is([data-screen^=M],[data-screen=H05],[data-screen^=L],[data-screen=T04],[data-screen=T05],[data-screen=C02]) #app .topbar strong { font-size:1.12rem }
+  #app .jr .taste-cover.poster { min-height:180px }
+}
+
+/* Preparation, staff hand-off and joining a table. */
+#app .dining .meal-context { display:flex; align-items:center; gap:15px; margin:5px 0 20px; padding:0 }
+#app .dining .meal-context h2 { font-size:1.35rem; letter-spacing:-.025em; line-height:1.2; font-weight:710; margin:0 }
+#app .dining .meal-context .poster-meta { font-size:.89rem; color:var(--muted); margin:5px 0 0 }
+.plate-stack { flex:none; display:flex; align-items:center; padding-right:2px }
+.plate-stack img { width:56px; height:59px; border-radius:13px; object-fit:cover; display:block; box-shadow:0 0 0 2px var(--bg) }
+.plate-stack img+img { margin-left:-34px }
+.plate-stack img:first-child { z-index:2 }
+.plate-stack img:nth-child(2) { z-index:1; height:54px }
+.plate-stack img:nth-child(3) { height:49px }
+.meal-thumb.plain-dish { display:grid; place-items:center; background:var(--paper); color:#abaeb8 }
+.meal-thumb.plain-dish .ic { width:22px; height:22px }
+#app .dining .table-heading > .poster-credit { top:calc(var(--safe) + 70px) }
+#app .dining .staff-quantity { font-variant-numeric:tabular-nums; white-space:nowrap }
+#app .dining[data-page=T05] .d-bar:has(.d-staff) .d-main { flex:1 }
+#app .dining[data-page=T05] .d-bar .d-staff { min-height:48px }
+#app .dining[data-page=T05] details > summary { font-weight:540; color:var(--muted) }
+#app .dining .staff-sheet .staff-row { display:flex; gap:10px; align-items:center }
+#app .dining .staff-copy { min-width:0; flex:1 }
+#app .dining .staff-copy p { margin:.25em 0 }
+#app .dining .staff-check { flex:none; width:44px; min-height:44px; padding:0; display:grid; place-items:center; border-radius:50%; background:none }
+.staff-check span { width:30px; height:30px; display:grid; place-items:center; border:1.5px solid #ffffff75; border-radius:50% }
+.staff-check[aria-pressed=true] span { color:#080808; background:#fff; border-color:#fff }
+.staff-check .ic { width:19px; height:19px; stroke-width:3 }
+.staff-check[aria-pressed=false] .ic { visibility:hidden }
+#app .dining .staff-sheet .staff-status { color:#ffd2a5; font-weight:600; margin-top:6px }
+#app .dining :is(.meal-overview,.cost-overview,.portion-options,.charge-options) { border:0; border-radius:22px; background:var(--paper) }
+#app .dining .overview-cost { font-size:.98rem }
+#app .dining .d-hero { font-size:2.15rem; font-weight:750; letter-spacing:-.038em }
+#app .dining .preview-hint { color:var(--muted) }
+#app .dining .preview-bar, #app .dining .d-bar, #app .dining .d-price { font-variant-numeric:tabular-nums }
+#app .dining .d-block { border-bottom-color:#ffffff17 }
+#app .dining .d-entry { background:var(--paper) }
+#app .dining .d-controls .d-locked { background:#36363b; color:var(--ink) }
+#app .dining .metric-header h2 { font-weight:620; color:var(--ink) }
+#app .dining .intake-switch { background:#303034; border-radius:25px }
+#app .dining .intake-switch button { border-radius:24px; min-height:44px }
+#app .m-view .scan-cats .scan-chip { flex:none }
+#app .dining[data-page=T02] select { min-height:44px }
+.discovery-cover .tonight-dots button { min-width:44px; width:44px }
+#app .dining .intake-switch [aria-pressed=true] { background:var(--action); color:var(--on-action) }
+#app .dining .metric-header .ic { color:#b9b9c0 }
+#app .dining .d-actions:first-child:has([aria-pressed]) { background:var(--paper); border-radius:30px; padding:4px; gap:3px }
+#app .dining .d-actions:first-child:has([aria-pressed]) button { min-width:44px; padding:6px 8px; font-size:.89rem }
+#app .dining .staff-sheet .d-big { font-weight:710; line-height:1.23 }
+#app .dining .staff-sheet .d-block { padding:17px 0 }
+#app .dining .staff-meta { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; margin-top:0; border-bottom:1px solid var(--line) }
+#app .staff-meta .d-btn { padding-inline:0; color:var(--focus) }
+#app .staff-sheet + details summary { min-height:48px; display:flex; align-items:center; gap:8px }
+#app .staff-sheet + details summary::before { content:'+'; font-size:1.26em; font-weight:420 }
+#app .staff-sheet + details[open] summary::before { content:'−' }
+#app .staff-sheet + details ~ .d-btn { min-height:46px; padding:8px 15px; border-radius:24px; width:100%; margin-top:5px }
+#app .dining .staff-sheet .d-big { margin:0 0 4px }
+#app .dining .staff-sheet .staff-copy:has(>.d-big:only-child) .d-big { margin:0 }
+#app .dining .d-actions:first-child [aria-pressed=true] { background:var(--action); color:var(--on-action) }
+#app .dining .d-actions:first-child [aria-pressed=false] { color:#dddde4 }
+#app .dining :is(.party-invite,.party-add) { background:#2b2b2f; color:var(--ink); border-radius:24px; box-shadow:var(--rim) }
+#app .dining .party-card { background:var(--paper); border-radius:26px; padding:22px 17px }
+#app .party-card h2 { font-size:1.55rem; font-weight:720 }
+#app .party-card h3 { font-size:1.14rem; font-weight:650; letter-spacing:-.02em }
+#app .party-art img { border:1px solid #ffffff19; border-radius:16px; box-shadow:0 8px 20px #0007 }
+#app .party-info { line-height:1.5 }
+#app .party-activity, #app .party-person { background:var(--paper); border-color:var(--line) }
+#app .party-avatar.tone-0 { background:#38383d; color:#fafafa }
+#app .dining .d-pair label:has(#dn-unit),#picker .save-set input { border-radius:15px }
+#app .dining .d-qty b { font-variant-numeric:tabular-nums; white-space:nowrap }
+#app .dining .d-note { border-color:#ffc398; color:#ffcfab }
+#app .dining .d-bar .d-btn { font-size:.94rem }
+#app .dining .d-bar .d-main { font-size:1rem; min-width:min(5.9em,100%) }
+#app .dining .d-bar:has(> :only-child) .d-main { width:100% }
+#app .dining .d-price > strong { text-align:right }
+#app .dining .meal-overview + .d-main { margin-top:18px }
+#app .dining .first-meal .d-main { margin-inline:auto; width:auto }
+
+/* Camera, scan progress and the review sheet use the same touch sizes as
+   menus. Keep the source page and any recognition errors clearly visible. */
+#app .capture-frame { border-radius:23px; background:#17171a }
+#app .capture-page .capture-venue { display:flex; align-items:center; gap:6px; color:#e6e6e9; font-weight:550 }
+#app .capture-meta { padding-inline:1px }
+#app .capture-page .capture-corners { inset:18px; opacity:.86 }
+#app .capture-actions .capture-album { background:var(--paper); border-radius:22px }
+#app .capture-strip .capture-thumb[aria-pressed=true] { border-color:#fff }
+#app .capture-actions .read-menu { border-radius:25px }
+#app .m-view .scan-brief { border:0; border-radius:21px; background:linear-gradient(128deg,#29292e,#18181b) }
+#app .m-view .scan-brief .ic { color:var(--ink) }
+#app .m-view .scan-art, #app .m-view .scan-retry { border-radius:18px }
+#app .m-view .scan-progress h2 { font-size:1.58rem; letter-spacing:-.025em }
+#app .m-view .scan-summary :focus:not(button,a,input) { outline:none }
+#app .m-view .scan-brief .scan-plan { color:white }
+#app .m-view .m-sheet-row .m-row strong { letter-spacing:-.015em }
+#app .m-view .scan-pronounce button { border-radius:24px; color:#e5e5ea }
+#app .m-view .review-currency { background:var(--paper); border-radius:19px }
+#app .m-view :is(select,.m-link,.scan-chip,.m-sheet-name) { min-height:44px; min-width:44px }
+#app .m-view .review-currency select { min-width:min(104px,100%); background:var(--soft); border-color:transparent; border-radius:15px; padding:6px 10px }
+#app .m-view .review-currency select, #app .payment-row select {
+  -webkit-appearance:none; appearance:none; min-height:44px; padding:8px 32px 8px 12px; border-radius:15px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-size:5px 5px; background-position:right 17px center,right 12px center; background-repeat:no-repeat;
+}
+#app .payment-row select { background-color:#2a2a2e }
+#app .m-view .review-currency select { flex:none; max-width:55% }
+body[data-screen=X04] #app .m-dock > .m-main:not(:only-child) {
+  flex:0 1 auto; max-width:72%; text-wrap:balance;
+}
+body[data-screen=X04] #app .m-dock > .m-link { flex:1 0 22%; text-align:left }
+#app .m-view .m-outline:not(.m-link) { border-radius:19px }
+#app .m-view .original-heading h2 { font-size:1.6rem; font-weight:720 }
+#app .m-view .original-scan { font-weight:550; border-radius:24px }
+#options .option-dish, #picker .cart-sheet header { border-color:var(--line) }
+#picker button.plain:has(> .ic:only-child) { border-radius:50%; background:#ffffff0d; color:#ececef }
+#picker .cam-sheet .field { display:grid; gap:7px; font-size:.94rem }
+#picker .cam-sheet .field input { flex:1; background:#2d2d31; border-color:transparent; width:100%; border-radius:15px; min-height:47px }
+#picker .cam-sheet [role=alert] { color:#ffb3a8 }
+@media (max-width:365px),(max-height:680px) {
+  .plate-stack img { width:49px; height:55px }
+  #app .dining .meal-context { gap:10px; margin-bottom:14px }
+  #app .dining .d-bar .d-btn { padding-inline:10px }
+  #app .dining .d-bar .d-main { min-width:min(5.2em,100%) }
+}
+#app .journal-map .rehearsal-pins b { max-width:min(27vw,96px); padding:2px 5px; border-radius:7px; background:#111b; font-size:12px }
+#app .journal-map .rehearsal-pins [aria-pressed=true] { outline-color:var(--accent-blue) }
+@media (max-height:720px), (max-width:365px) {
+  #app .journal-map .rehearsal-pins [aria-pressed=false]:not(:focus-visible) b { display:none }
+}
+#app .film-strip .venue .photoBtn:focus-visible { outline-offset:-5px }
+#app .film-tile .film-link:focus-visible { outline-offset:-4px }
+#assistant:not(.compact-voice) .ai-input:has(.ai-transcript-edit:not([hidden])) #dn-question {
+  color:transparent; caret-color:transparent;
+}
+
+/* Search can update in place while typing. Keep a clear price column and
+   expose both branches before the optional comparison picker. */
+#app .result-title { margin:18px 0 4px; font-size:1.27rem; letter-spacing:-.03em }
+#app .result-title h2 { margin:0; font-size:inherit }
+#app .result-title .plain { padding:2px 0 2px 12px; font-size:.92rem; color:var(--focus) }
+#app .search-dish { min-height:78px; padding:10px 0; align-items:center }
+#app .search-dish .thumb { width:64px; height:64px; border-radius:15px }
+#app .search-dish .price { text-align:right; font-size:.92rem; max-width:34%; flex:none; font-variant-numeric:tabular-nums }
+#app .search-dish .grow { line-height:1.27 }
+#app .dish-offers { background:var(--paper); margin-bottom:14px; overflow:hidden; border-radius:20px }
+#app .dish-offers header {
+  display:flex; align-items:flex-end; position:relative; isolation:isolate;
+  min-height:clamp(144px,21svh,242px); padding:55px 16px 12px;
+}
+#app .dish-offers .poster-art::after { background:linear-gradient(transparent 38%,#0001 48%,#000c) }
+#app .dish-offers .poster-credit { position:absolute; left:14px; top:12px; background:#03030594; padding:2px 7px; border-radius:7px }
+#app .dish-offers h3 { margin:0; font-size:1.46rem; font-weight:750; line-height:1.27; letter-spacing:-.03em }
+#app .dish-offers .search-dish { border:0; min-height:59px; padding:11px 14px 11px 16px; column-gap:9px }
+#app .dish-offers .search-dish+.search-dish { border-top:1px solid var(--line) }
+#app .dish-offers .search-dish .ic { width:16px; height:16px; color:var(--muted) }
+#app .dish-offers .search-dish b { font-weight:560 }
+#app .dish-offers .search-dish .price { max-width:32% }
+#app .m-view .dish-review-action { display:flex; gap:9px; align-items:center; text-align:left; margin:10px 0; padding:12px 0; border-radius:0; border:0; color:var(--ink); font-size:.94rem }
+#app .dish-review-action .ic { width:20px; height:20px; color:var(--muted) }
+#app .search-dish small { margin-top:4px; line-height:1.34; font-weight:450 }
+#app > small.art-caption { display:block; margin:9px 0 20px }
+#app .compare-feature { min-height:clamp(186px,32svh,350px); padding-bottom:10px }
+#app .compare-controls { display:flex; flex-wrap:wrap; gap:6px; margin-block:8px 14px }
+#app .compare-controls button { display:inline-flex; align-items:center; gap:6px; font-size:.87rem; border-radius:25px; margin:0; padding:8px 13px; line-height:1.25; background:var(--soft); color:var(--ink) }
+#app .compare-controls .ic { width:17px; height:17px; flex:none }
+#app .compare-controls .compare-toggle[aria-pressed=true] { background:var(--action); color:var(--on-action) }
+#app .compareScroll { scroll-snap-type:x proximity; background:#151517; margin-top:5px; border-radius:20px; overscroll-behavior-inline:contain }
+#app .compareTable { font-size:.94rem }
+#app .compareTable th { background:#222225; scroll-snap-align:start; vertical-align:bottom; padding-bottom:5px }
+#app .compareTable :is(th,td) { padding-inline:11px; min-width:clamp(130px,41vw,240px) }
+#app .compareTable th b { display:block; line-height:1.27; margin:5px 0 }
+#app .compareTable th button { font-weight:570; line-height:1.32; font-size:.91rem; color:var(--focus) }
+#app .compareTable th img { width:100%; max-height:168px; aspect-ratio:1.42; object-fit:cover }
+#app .compareTable .compare-price b { font-size:1.2rem }
+#app .compareTable .compare-action button { border-radius:26px }
+#picker .comparison-picks { display:flex; flex:none; gap:6px; overflow-x:auto; scroll-snap-type:x proximity; padding:2px; scrollbar-width:none }
+#picker .comparison-picks:empty { display:none }
+#picker .comparison-picks .chip { display:flex; flex:none; scroll-snap-align:start; max-width:87%; align-items:center; text-align:left; justify-content:space-between; gap:6px; padding:8px 13px; background:#333337; font-weight:540; font-size:.89rem }
+#picker .comparison-picks .chip span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#picker .comparison-picks .ic { width:17px; height:17px; flex:none }
+#picker .comparison-picker .line .ic { width:18px; height:18px; flex:none }
+#picker .comparison-picker .line[aria-pressed=true] .ic { color:var(--focus) }
+#picker .comparison-picker .line > .price { font-size:.88rem; text-align:right; max-width:30%; flex:none }
+#picker .comparison-picker .compare-apply { border-radius:25px; min-height:48px }
+@media (max-height:520px) {
+  #picker .comparison-picker { height:calc(100dvh - var(--safe) - var(--bottom) - 41px); overflow-y:auto }
+  #picker .comparison-picker > * { flex-shrink:0 }
+  #picker .comparison-picker .branch-results { min-height:168px; overflow-y:visible }
+}
+
+/* A single local menu picker also handles size variants and tentative picks. */
+#picker .menu-picker .menu-check {
+  flex:none; width:26px; height:26px; display:grid; place-items:center; border-radius:50%;
+  border:1.5px solid #ffffff5e; color:transparent;
+}
+#picker .menu-picker [aria-pressed=true] .menu-check { background:var(--action); color:var(--on-action) }
+#picker .menu-picker .menu-check .ic { width:17px; height:17px; stroke-width:3; color:inherit }
+#picker .menu-picker .line .price { max-width:30%; font-size:.9rem; text-align:right; font-variant-numeric:tabular-nums; flex:none }
+#picker .menu-picker .menu-accept { min-height:48px; width:100%; border-radius:26px; margin-top:0 }
+#picker :is(.comparison-picker,.menu-picker) .branch-results { container:items / inline-size }
+@container items (max-width:18rem) {
+  #picker :is(.menu-picker,.comparison-picker) .branch-results .line {
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+    align-items:center; gap:2px 10px; line-height:1.28;
+  }
+  #picker .branch-results .line .grow { grid-column:2; grid-row:1 }
+  #picker .branch-results .line > .thumb { grid-column:1; grid-row:1/3; width:50px; height:50px }
+  #picker .branch-results .line > .price { grid-column:2; grid-row:2; max-width:100%; text-align:left; color:#eee }
+  #picker .branch-results .line > :last-child { grid-column:3; grid-row:1/3 }
+}
+#picker .venue-picker .branch-results .line { scroll-margin-block:5px }
+#app .plan-wish { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:8px; border-bottom:1px solid var(--line); container:wish / inline-size }
+#app .plan-wish .line:only-child { grid-column:1/-1 }
+@container wish (max-width:20rem) {
+  #app .plan-wish .line { grid-column:1/-1; padding-bottom:0 }
+  #app .plan-wish .line + button { grid-column:2 }
+  #app .plan-wish > .plain { margin-bottom:9px }
+}
+#app .plan-wish .line { border:0; flex:1; gap:12px }
+#app .plan-wish .thumb { width:65px; height:57px; border-radius:13px }
+#app .plan-wish > .plain { border-radius:50%; background:var(--paper); color:var(--muted) }
+#app .add-menu-dishes { font-size:1rem; padding-block:13px; gap:10px }
+#app .add-menu-dishes > .ic { width:20px; height:20px }
+@media(max-height:500px) {
+  #picker .venue-picker { height:calc(100dvh - var(--safe) - var(--bottom) - 40px); gap:5px }
+}
+
+
+/* A single dish heading with an immediately usable button for each size. */
+#app .m-view .portion-group { padding:15px 0 7px; border-bottom:1px solid var(--line) }
+#app .portion-heading { display:flex; gap:14px; align-items:center; padding-bottom:8px }
+#app .portion-heading .m-pic { width:80px; height:72px; border-radius:16px; flex:none }
+#app .portion-heading b { font-size:1.08rem; font-weight:670 }
+#app .portion-heading small:not([hidden]) { display:block; margin-top:4px; color:var(--muted) }
+#app .m-view .m-dish.portion-option {
+  display:flex; align-items:center; flex-wrap:wrap; gap:3px 14px;
+  padding:6px 0; border:0; border-top:1px solid #ffffff11;
+}
+#app .portion-option .m-dish-copy { flex:1 1 5.5em }
+#app .portion-option .m-title { display:flex; align-items:center; gap:5px; flex-wrap:wrap; min-height:44px }
+#app .portion-option .m-title b { font-size:.97rem; font-weight:530; color:#e1e1e6 }
+#app .portion-option .m-row.m-between { margin:0; gap:8px 15px; align-self:center; flex:1 0 auto; max-width:100% }
+#app .portion-name { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+#app .m-view .portion-option .m-row strong { font-weight:650 }
+#app .portion-option .scan-qty { margin-left:auto }
+@container (max-width:16rem) {
+  #app .portion-heading .m-pic { width:59px; height:59px }
+  #app .portion-option .m-row.m-between { flex-wrap:wrap }
+  #app .plan-wish .thumb { width:44px; height:44px }
+}
+
+
+/* Keep price, location and the save target attached to one branch. */
+#app .film-tile .film-price { font-weight:680; font-variant-numeric:tabular-nums; color:var(--lime); font-size:1.08rem }
+#app .film-tile .poster-art::after { background:linear-gradient(#0403039e,transparent 31%,#0001 48%,#08050396 67%,#080503ee) }
+@media(prefers-reduced-motion:no-preference) {
+  #app .film-tile .poster-art img { transform:translate3d(var(--drift,0%),0,0) }
+}

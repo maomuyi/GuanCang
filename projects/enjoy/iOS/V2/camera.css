@@ -172,3 +172,15 @@ main:has(> .capture-page) { padding-bottom:calc(var(--bottom) + 14px); display:f
 .scan-art.blank-art small { text-align:center; color:inherit }
 
 .scan-brief .selected-dishes { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:44px }
+
+#app .capture-meta .type-menu { display:flex;align-items:center;gap:5px;min-height:44px;color:var(--ink);font-size:.9rem;flex:none;padding:0 }
+#app .capture-meta .type-menu .ic { width:18px;height:18px }
+#picker .manual-menu { display:grid;gap:14px }
+#picker .manual-menu label { font-size:.93rem;color:var(--muted);line-height:1.55 }
+#picker .manual-menu textarea { display:block;margin:12px 0 0;border:0;resize:vertical;border-radius:16px;padding:14px;width:100%;font-size:1rem;line-height:1.55;color:var(--ink);background:var(--soft);max-height:36svh }
+#picker .manual-menu [role=alert]:empty { display:none }
+#picker .manual-menu .primary { width:100%;min-height:50px }
+.capture-typed {position:absolute;inset:14px;overflow:auto;background:var(--bg);color:var(--ink);padding:6px 18px;border-radius:14px}
+.capture-typed p {margin:0;display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.capture-typed span {overflow-wrap:anywhere}
+.capture-typed strong {flex:none;font-variant-numeric:tabular-nums}

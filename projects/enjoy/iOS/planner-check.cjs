@@ -28,7 +28,7 @@ const live=flag==='--live'
     })
     await p.addInitScript(()=>{window.enjoyCloud=true;window.webkit={messageHandlers:{enjoyMedia:{postMessage:m=>window.plan(m)}}}})
     const tap=name=>p.getByRole('button',{name,exact:true}).first().tap()
-    const start=async()=>{await p.reload();await tap('AI 助手')}
+    const start=async()=>{await p.reload();await require('./sample-catalog.cjs')(p);await tap('餐饮顾问')}
     const last=p.locator('.ai-log article').last()
     const ask=async(q,cloud=false)=>{
       const n=await p.locator('.ai-log article').count()
@@ -39,7 +39,7 @@ const live=flag==='--live'
     }
     const shot=async name=>{if(out){await p.waitForTimeout(380);await p.screenshot({path:out+'/'+name+'.png'})}}
     await p.goto(pathToFileURL(app+'/V2/index.html').href)
-    await tap('AI 助手')
+    await tap('餐饮顾问')
     assert.match(await ask(sample,true),/2 人.*50.*选一家继续配菜/)
     assert.deepEqual(reply.steps,['search','choose','compose'])
     await shot('choose')

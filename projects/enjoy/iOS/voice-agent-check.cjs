@@ -25,13 +25,15 @@ const [app,out]=process.argv.slice(2)
       }}}}
     })
     await p.goto(pathToFileURL(app+'/V2/index.html').href)
+    await require('./sample-catalog.cjs')(p)
     const tap=name=>p.getByRole('button',{name,exact:true}).first().tap()
     const event=()=>p.evaluate(()=>events.at(-1))
     const calls=()=>p.evaluate(()=>events.filter(x=>['voiceIntent','enjoyCloud'].includes(x.action)))
     const say=(id,state,text)=>p.evaluate(args=>enjoySpeech(...args),[id,state,text])
     const shot=async n=>{if(out){await p.waitForTimeout(380);await p.screenshot({path:out+'/'+n+'.png'})}}
-    const start=async(name='AI 助手')=>{
+    const start=async(name='餐饮顾问')=>{
       await tap(name)
+      if(name!=='继续对话')await tap('语音输入')
       const m=await event()
       assert.equal(m.mode,'start')
       await say(m.token,'listening')
@@ -140,7 +142,7 @@ const [app,out]=process.argv.slice(2)
     await tap('关闭助手')
     allow=false
     await p.setViewportSize({width:320,height:568})
-    await p.locator('strong').filter({hasText:/^南岸小馆$/}).first().tap()
+    await p.evaluate(()=>go('D01',{store:'bay'}))
     id=await start('AI 帮我点')
     await say(id,'partial','三个人，人均30')
     await shot('plan')
@@ -182,7 +184,7 @@ const [app,out]=process.argv.slice(2)
     await tap('关闭助手')
     assert.equal((await event()).mode,'stop')
     assert.deepEqual(errors,[])
-    console.log('PASS continuous conversation, interruption, manual/idle pause, spoken exit, auto mic, finalization, duplicate suppression, consent, cloud and device intents, correction, cancellation, fallback, 320px meal')
+    console.log('PASS continuous conversation, interruption, manual/idle pause, spoken exit, opt-in mic, finalization, duplicate suppression, consent, cloud and device intents, correction, cancellation, fallback, 320px meal')
   } catch(e) {
     console.error(errors,(await p.locator('body').innerText()).slice(-400))
     throw e

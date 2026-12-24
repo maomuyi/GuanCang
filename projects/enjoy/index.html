@@ -482,6 +482,7 @@
       time = when.value || "19:00";
       pendingWish = null;
       goal = occasion.value;
+      feedLimit = 12;
       focusMeal = priority.value;
       area = zone.value.trim();
       avoid = ban.value.trim();
@@ -775,7 +776,7 @@
       const end=m.querySelector(".restaurant").getBoundingClientRect().bottom;
       if(end<0) scrollBy(0,end);
     }
-    const returnObserver = new IntersectionObserver((entries) => {
+    const returnObserver = window.IntersectionObserver && new IntersectionObserver((entries) => {
       for (const entry of entries)
         if (entry.target.isConnected)
           m.classList.toggle("showReturn", !entry.isIntersecting);
@@ -822,9 +823,9 @@
  <div class=tray><div aria-live=polite><b>${table.length} 道 · ${totalText(table)}</b><small>${unknown ? "有未标价菜品" : "人均约 " + cash(Math.round(total / n))}</small></div>${selected ? `<div class=tableActions><button onclick="record()" ${table.length ? "" : "disabled"}>记下这顿饭</button><button class=blue onclick="waiter()" ${table.length ? "" : "disabled"}>给店员看</button></div>` : '<button class=blue onclick="switchMode(&quot;table&quot;)">查看这一桌</button>'}</div>`);
       if(!selected){if(!m.querySelector("#dishSearch"))dishQuery="";filterDishes(dishQuery)}
       if (entering) {
-        returnObserver.disconnect();
-        m.classList.remove("showReturn");
-        returnObserver.observe(m.querySelector(".restaurant button"));
+        returnObserver?.disconnect();
+        m.classList.toggle("showReturn", !returnObserver);
+        returnObserver?.observe(m.querySelector(".restaurant button"));
       }
       m.querySelector("select").onchange = (e) => {
         n = +e.target.value;
@@ -860,7 +861,7 @@
         today = new Date().toLocaleDateString("sv-SE"),
         store = x?.s ?? s;
       show(
-        `<h2>${pending ? "补记这顿饭" : x ? "编辑用餐手记" : "记下这顿饭"}</h2><p>${esc(shops[store][0])} · ${esc(shops[store][1])}</p>${orderSummary(pending)}<form class=journal><label>用餐日期<input type=date required max="${today}" value="${x?.date || today}" id=day></label><label><input type=checkbox id=monthOnly ${x?.date?.length===7?'checked':''}>只记得月份</label><label>这顿饭，你想记住什么？<textarea rows=3 id=note placeholder="哪道菜还想再点？">${esc(x?.note || "")}</textarea></label>${journalExtras(x)}${feedbackFields(x)}${receiptFields(x)}${milestoneFields(x)}<input hidden multiple type=file accept="image/*" id=pic><button type=button id=choosePhoto>＋ 添加照片</button><img hidden id=thumb class=detailPhoto alt="照片预览"><button hidden type=button id=clearPhoto>移除照片</button><div id=extras></div><label class=returnVisit><input type=checkbox id=again ${x?.again ? "checked" : ""}> 想再来</label><small>仅保存在本机浏览器，默认私密。</small><output role=status></output><button type=submit class=blue>${x && !pending ? "保存修改" : "确认吃过，点亮星图"}</button></form>`,
+        `<h2>${pending ? "补记这顿饭" : x ? "编辑用餐手记" : "记下这顿饭"}</h2><p>${esc(shops[store][0])} · ${esc(shops[store][1])}</p>${orderSummary(pending)}<form class=journal><label>用餐日期<input type=date required max="${today}" value="${x?.date || today}" id=day></label><label><input type=checkbox id=monthOnly ${x?.date?.length===7?'checked':''}>只记得月份</label><label>这顿饭，你想记住什么？<textarea rows=3 id=note placeholder="哪道菜还想再点？">${esc(x?.note || "")}</textarea></label>${journalExtras(x)}${feedbackFields(x)}${receiptFields(x)}${milestoneFields(x)}<input hidden multiple type=file accept="image/*" id=pic><button type=button id=choosePhoto>＋ 添加照片</button><img hidden id=thumb class=detailPhoto alt="照片预览"><button hidden type=button id=clearPhoto>移除照片</button><div id=extras></div><label class=returnVisit><input type=checkbox id=again ${x?.again ? "checked" : ""}> 想再来</label><small>仅保存在本机浏览器，默认私密。</small><output class="journal-status" role="alert" tabindex="-1"></output><button type=submit class=blue>${x && !pending ? "保存修改" : "确认吃过，点亮星图"}</button></form>`,
       );
       const setPrecision=()=>{
         const value=day.value||today;
@@ -873,7 +874,7 @@
       d.querySelectorAll('[name=liked]').forEach(box=>box.onchange=()=>{box.form.elements['rating'+box.value].value=box.checked?'还想吃':''});
       const f = d.querySelector("form"),
         submit = f.querySelector("[type=submit]"),
-        out = f.querySelector("output"),
+        out = f.querySelector(".journal-status"),
         photo = f.querySelector("#thumb");
       f.originalMeal = x;
       const billImage = f.querySelector(".billImage");
@@ -965,6 +966,7 @@
       f.onsubmit = async (e) => {
         e.preventDefault();
         if (busy) return;
+        out.value = "";
         const guardSave = (e) => {
           e.preventDefault();
           e.returnValue = "";
@@ -1011,6 +1013,8 @@
             err.message === "conflict"
               ? "这条手记已在别处修改或删除。你的输入还在，请先复制内容，再重新打开。"
               : "未能保存，内容还在。请检查存储空间后重试。";
+          out.focus({preventScroll:true});
+          out.scrollIntoView({block:"center",behavior:"instant"});
           return;
         }
         window.removeEventListener("beforeunload", guardSave);
@@ -1083,10 +1087,11 @@
         .join(" ");
       return `<div class=orbit><svg aria-hidden=true viewBox="0 0 320 245" preserveAspectRatio="none"><polyline points="${line}" stroke="#91949b" stroke-width="1.5" fill="none"/></svg>${ids.map((i) => `<button class=point style="left:${coords[i][0]}%;top:${coords[i][1]}%" aria-pressed="${i === activeStore}" onclick="stars(${i === activeStore ? -1 : i})"><i aria-hidden=true></i>${shops[i][0]}<small>${shops[i][1].split(" · ")[0]} · ${logs.filter((x) => x.s === i).length} 次</small></button>`).join("") || "<div class=emptySky><svg viewBox='0 0 180 84' aria-hidden='true'><path d='M18 55L57 24L99 59L152 16' fill='none' stroke='#839ada'/><g fill='#fff'><circle cx='18' cy='55' r='3'/><circle cx='57' cy='24' r='4'/><circle cx='99' cy='59' r='3'/><path d='M152 3l3 10 10 3-10 3-3 10-3-10-10-3 10-3z'/></g></svg><b>记下一顿饭，点亮第一颗星</b><button onclick='home()'>选一家店</button></div>"}</div>`;
     }
-    let journalObserver;
-    function stars(filter = -1) {
-      journalObserver?.disconnect();
-      const previousY = m.querySelector(".atlas") ? scrollY : 0;
+    let journalScope;
+    function stars(filter = -1, restoreY = 0) {
+      const scope = JSON.stringify([filter, cityFilter, monthFilter, againOnly]);
+      const previousY = m.querySelector(".atlas") && scope === journalScope ? scrollY : restoreY;
+      journalScope = scope;
       navigate("stars", filter);
       activeStore = filter;
       const scoped = logs.filter(
@@ -1137,6 +1142,7 @@
             .join(""),
         );
         cursor = end;
+        return cursor < rows.length;
       }
       more();
       while (
@@ -1144,32 +1150,10 @@
         host.getBoundingClientRect().bottom + scrollY < previousY + innerHeight
       )
         more();
-      if (cursor < rows.length) {
-        const sentinel = document.createElement("button");
-        sentinel.textContent = "查看更多手记";
-        host.after(sentinel);
-        const load = () => {
-          if (!sentinel.isConnected) return;
-          more();
-          if (cursor >= rows.length) {
-            journalObserver?.disconnect();
-            sentinel.remove();
-          }
-        };
-        sentinel.onclick = load;
-        if ("IntersectionObserver" in window) {
-          journalObserver = new IntersectionObserver(
-            (entries) => {
-              if (entries.some((e) => e.isIntersecting)) load();
-            },
-            { rootMargin: "900px" },
-          );
-          journalObserver.observe(sentinel);
-        }
-      }
+      if (cursor < rows.length) watchListTail(host, more);
       reveal(host.firstElementChild, 3);
       markNav(2);
-      if (previousY) scrollTo(0, previousY);
+      if (existing || previousY) scrollTo(0, previousY);
       pulse(m.querySelector(".point[aria-pressed=true] i"));
     }
     function detail(i) {
@@ -1291,7 +1275,7 @@
       ));
     }
     function navigate(view, id) {
-      if (view !== "stars") journalObserver?.disconnect();
+      stopListPaging();
       const old = history.state;
       if (old?.view !== view)
         document.querySelector("#toast")?.replaceChildren();
@@ -1344,7 +1328,7 @@
       const state = history.state || {};
       if (state.view === "shop" && shops[state.id]) openShop(state.id);
       else if (state.view === "stars")
-        stars(logs.some((x) => x.s === state.id) ? state.id : -1);
+        stars(logs.some((x) => x.s === state.id) ? state.id : -1, state.y || 0);
       else home();
       scrollTo(0, state.y || 0);
     }

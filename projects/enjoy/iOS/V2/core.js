@@ -1,16 +1,71 @@
 const pages = {},
-  key = rehearsal ? 'enjoy.rehearsal.v2' : 'enjoy.review.v2',
+  key = !rehearsal ? 'enjoy.review.v2' :
+    window.enjoyAtlas === true ? 'enjoy.rehearsal.atlas.v2' : 'enjoy.rehearsal.v2',
   uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
-let storageBlocked = false
+// Keep local menu processing separate from the public review API. A public
+// web deployment must never receive the reader's private camera roll.
+const macMenu=location.protocol==='http:'&&location.hostname==='127.0.0.1'&&
+  document.querySelector('meta[name=enjoy-local-menu]')?.content==='mac'
+if(macMenu)window.enjoyMenuTranslation=window.enjoyFX=true
+async function deviceRequest(message){
+  if(!macMenu)return window.webkit.messageHandlers.enjoyMedia.postMessage(message)
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),message.action==='read'?44000:14500)
+  try{
+    const result=await fetch('/api/device',{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
+      headers:{'Content-Type':'application/json','X-Enjoy-Client':'1'},body:JSON.stringify(message),signal:controller.signal})
+    if(!result.ok)throw Error('Local service unavailable')
+    return await result.json()
+  }finally{clearTimeout(timer)}
+}
+let storageBlocked = false, libraryRevision = null, libraryConflict = false
 function readState() {
   try {
-    const data = JSON.parse(localStorage.getItem(key) ?? '{}')
+    libraryRevision=localStorage.getItem(key)
+    const data = privatePhotos.decode(libraryRevision ?? '{}')
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error()
-    for (const k of ['tables','lists','messages','meals','people','plans','extraStores','extraDishes','formDrafts','captureDrafts']) {
-      if (k in data && (!Array.isArray(data[k]) || data[k].some(x => !x || typeof x !== 'object'))) throw Error()
+    // Keep surviving records readable without normalising damaged input back
+    // over its original bytes. A later reload can pick up a repaired library.
+    const record=x=>x&&typeof x==='object'&&!Array.isArray(x)
+    function array(o,k,valid){
+      if(!(k in o))return
+      if(!Array.isArray(o[k])){delete o[k];storageBlocked=true;return}
+      const rows=o[k].filter(valid)
+      if(rows.length!==o[k].length){o[k]=rows;storageBlocked=true}
     }
-    for (const k of ['profile','filter','community'])
-      if (k in data && (!data[k] || typeof data[k] !== 'object' || Array.isArray(data[k]))) throw Error()
+    const text=x=>typeof x==='string'
+    const items=x=>Array.isArray(x.items)&&x.items.every(record)
+    for(const k of ['tables','meals','templates'])
+      array(data,k,x=>record(x)&&items(x)&&(k!=='meals'||text(x.date)))
+    const pages=x=>Array.isArray(x.shots)&&x.shots.every(shot=>record(shot)&&
+      Array.isArray(shot.rows)&&shot.rows.every(record))
+    array(data,'formDrafts',x=>record(x)&&text(x.id)&&record(x.value)&&
+      (!x.id.startsWith('scan-review:')||pages(x.value)))
+    array(data,'captureDrafts',x=>record(x)&&text(x.id)&&pages(x))
+    array(data,'extraStores',x=>record(x)&&(!x.scan||record(x.scan)&&pages(x.scan)))
+    for(const k of ['lists','messages','people','plans','extraDishes','contributions'])
+      array(data,k,x=>record(x)&&(k!=='plans'||text(x.date))&&(k!=='lists'||Array.isArray(x.stores)&&Array.isArray(x.dishes)))
+    for(const k of ['favStores','favDishes','seenAwards','ignored','hiddenLikes'])array(data,k,text)
+    for(const k of ['profile','filter','community','reviewOrigins','publicOrigins']){
+      if(k in data&&!record(data[k])){delete data[k];storageBlocked=true}
+    }
+    if(data.community){
+      const c=data.community
+      for(const k of ['follows','likes'])array(c,k,text)
+      array(c,'posts',x=>record(x)&&text(x.id)&&text(x.dish)&&text(x.text)&&Array.isArray(x.photos)&&x.photos.every(text))
+      for(const k of ['posts','follows','likes'])c[k]??=[]
+      for(const k of ['comments','drafts']){
+        if(k in c&&!record(c[k])){delete c[k];storageBlocked=true}
+        c[k]??={}
+      }
+      for(const id of Object.keys(c.comments))array(c.comments,id,text)
+      for(const [id,draft] of Object.entries(c.drafts)){
+        if(!record(draft)||!text(draft.text)||!Array.isArray(draft.photos)||!draft.photos.every(text)){
+          delete c.drafts[id]
+          storageBlocked=true
+        }
+      }
+    }
     return data
   } catch {
     // Never replace an unreadable library with an empty one.
@@ -21,6 +76,7 @@ function readState() {
 let s = {
   lang: navigator.language.startsWith('zh') ? 'zh' : 'en',
   offline: false,
+  appearance: 'cinema',
   user: '',
   profile: { avoid: '', taste: '' },
   people: [],
@@ -29,6 +85,10 @@ let s = {
   meals: [],
   favStores: [],
   favDishes: [],
+  ignored: [],
+  hiddenLikes: [],
+  formDrafts: [],
+  captureDrafts: [],
   plans: [],
   lists: [],
   templates: [],
@@ -69,11 +129,32 @@ const t = (cn, en) => (s.lang === 'en' ? en : cn),
   arg = (v) => JSON.stringify(v),
   name = (o) => (o ? t(o.name, o.en || o.name) : '')
 
+// Every amount displayed or split uses the same smallest payable unit.
+function moneyScale(code) {
+  return code === 'JPY' || code === 'KRW' ? 1 : 100
+}
+function moneyShare(total, count, code) {
+  const scale = moneyScale(code)
+  return Math.round(Math.round(total * scale) / count) / scale
+}
+function moneyInput(code) {
+  return moneyScale(code) === 1 ? 'step="1" inputmode="numeric"' : 'step="0.01" inputmode="decimal"'
+}
+function validPrice(value, code) {
+  if (value == null || value === '') return true
+  const scale = moneyScale(code)
+  return Number.isFinite(+value) && +value >= 0 && Math.round(value * scale) / scale === +value
+}
+function priceHint(code) {
+  return moneyScale(code) === 1
+    ? t(code + ' 金额请填非负整数。', 'Enter a nonnegative whole amount in ' + code + '.')
+    : t('金额不能为负，最多两位小数。', 'Enter a nonnegative amount with up to two decimals.')
+}
 // In Singapore the menu uses a single dollar sign. Keep foreign prices
 // explicit and identify the local currency once in the restaurant header.
 function money(value, currency = 'SGD', compact = false) {
   if (value == null || value === '' || !Number.isFinite(+value)) return t('待询价', 'Ask price')
-  const digits = ['JPY','KRW'].includes(currency) || (compact && Number.isInteger(+value)) ? 0 : 2
+  const digits = moneyScale(currency) === 1 || (compact && Number.isInteger(+value)) ? 0 : 2
   return (currency === 'SGD' ? '$' : currency + ' ') + Number(value).toFixed(digits)
 }
 // Use only the values saved with this serving. Editing a menu must not reprice
@@ -111,6 +192,27 @@ function energyFor(items, people=1) {
   return {known,omitted,format,total,label}
 }
 function averagePrice(venue) {
+  if (venue.plateFrom && venue.avg==null) {
+    const value=money(venue.plateFrom,venue.currency,true)
+    return t('每盘 '+value+' 起','From '+value+' per plate')
+  }
+  if (venue.guide) {
+    if (venue.avg!=null) return t('主餐中位价 ','Median main ') + money(venue.avg,venue.currency,true)
+    const q=venue.menuQuote
+    if (!q) return t('价格待核','Check prices')
+    if (q.kind==='partial') return t('部分菜品有标价','Some items priced')
+    if (q.kind==='listed') return t('查看菜单价格','Prices on menu')
+    const value=money(q.price,venue.currency,true)
+    if (q.kind==='stick') return t('每串 '+value+' 起','From '+value+' per skewer')
+    if (q.kind==='sushi') return t('寿司 '+value+' 起','Sushi from '+value)
+    if (q.kind==='guest') {
+      const cost=guides.get(venue.id) ? guides.cost(q) : value
+      return q.afternoon ? t('下午场 '+cost+'/位起','Afternoons from '+cost+' pp') :
+        t('每位 '+cost+' 起','From '+cost+' per guest')
+    }
+    return q.size ? t(q.size+' 人套餐 '+value+' 起','Sets for '+q.size+' from '+value) :
+      t('套餐 '+value+' 起','Sets from '+value)
+  }
   if (venue.currency === 'SGD') return t('人均 ' + venue.avg + ' 新元', 'SGD ' + venue.avg + ' pp')
   return t('人均 ', '') + money(venue.avg, venue.currency, true) + t('', ' pp')
 }
@@ -124,10 +226,18 @@ function displayPrice(d) {
   if (d.price == null && d.kind === 'market') return t('时价', 'Market price')
   return money(d.price, d.currency || store(d.store)?.currency) + priceUnit(d)
 }
-const stores = () => [...sampleStores, ...s.extraStores],
-  dishes = () => [...sampleDishes, ...s.extraDishes],
-  store = (id) => stores().find((x) => x.id === id),
-  dish = (id) => dishes().find((x) => x.id === id),
+// Previously saved venues remain editable even when absent from discovery.
+const stores = () => [...sgGuide.venues, ...s.extraStores, ...sgGuide.legacy.filter(v=>
+    !sgGuide.venues.includes(v) && locallyAvailable(v.id))],
+  dishes = () => [...sampleDishes,...sgGuide.venues.filter(v=>v.guide).flatMap(v=>sgGuide.menu(v.id)),...s.extraDishes],
+  store = id => sgGuide.byID.get(id) || s.extraStores.find(x=>x.id===id),
+  dish = id => sgGuide.find(id) || s.extraDishes.find(x=>x.id===id),
+  menuFor = id => {
+    const listed=sgGuide.menu(id)
+    if (listed && !s.extraDishes.length) return listed
+    const personal=s.extraDishes.filter(d=>d.store===id)
+    return listed ? (personal.length ? listed.concat(personal) : listed) : personal
+  },
   table = (id = s.active) => s.tables.find((x) => x.id === id)
 // The local menu uses lunch before 16:00 and dinner from 16:00, in venue local time.
 function plannedPeriod(a) {
@@ -194,23 +304,51 @@ function newTable(storeId) {
   return a
 }
 const total = (a) => a.items.reduce((sum, i) => sum + (+i.price || 0) * i.qty, 0)
+function showLibraryConflict(){
+  libraryConflict=true
+  clearNotice()
+  document.getElementById('announcement').textContent=''
+  const warning=document.getElementById('storage-warning')
+  warning.hidden=false
+  warning.innerHTML=t('另一页已更新记录。本页修改尚未保存，请先复制需要保留的内容。','Records changed in another tab. Copy any unsaved work first.')+
+    btn(t('查看最新版本','Load latest'),'loadLatestLibrary()')
+  return false
+}
+function loadLatestLibrary(){
+  if(confirm(t('重新载入会放弃本页未保存的修改。确定继续？','Reload and discard unsaved changes on this page?')))location.reload()
+}
+function retryLibrarySave() {
+  if (save()) toast(t('已保存到本机','Saved on this device'))
+}
 const save = (next = s, retry = 'journal.retryMeal()') => {
+  if (privatePhotos.pending)return false
   if (next === s) window.tableParty?.sync()
   if (next === s) window.keepFormDraft?.()
   const warning = document.getElementById('storage-warning')
   if (storageBlocked) {
+    clearNotice()
     warning.hidden = false
-    warning.innerHTML = t('暂时读不到本机记录，原数据已保留。当前修改不会保存。', 'Local records unavailable. Existing data is untouched. Changes will not be saved.') +
+    warning.innerHTML = t('部分记录无法读取。已保留原数据，当前为只读模式。', 'Local records unavailable. Existing data is untouched. Changes will not be saved.') +
       btn(t('重新读取', 'Reload'), 'location.reload()')
     return false
   }
   try {
     // Do not persist the automatic city or the map camera (which can be a GPS fix).
-    localStorage.setItem(key, JSON.stringify({...next,bounds:undefined,viewport:undefined,selected:undefined,
-      city:next.manualCity ? next.city : undefined}))
+    const {raw:serialized,refs}=privatePhotos.encode({...next,bounds:undefined,viewport:undefined,selected:undefined,
+      city:next.manualCity ? next.city : undefined})
+    const stored=localStorage.getItem(key)
+    // Rendering or polling a background tab must never write its stale library
+    // back over a save performed in the foreground.
+    if(stored!==libraryRevision&&stored!==serialized)return showLibraryConflict()
+    if(stored!==serialized)localStorage.setItem(key,serialized)
+    libraryRevision=serialized
+    privatePhotos.committed(refs)
+    libraryConflict=false
     warning.hidden = true
     return true
   } catch {
+    clearNotice()
+    document.querySelector('#announcement').textContent = ''
     warning.hidden = false
     const capture = current().id === 'X03' && current().p.shots?.length
     warning.innerHTML = capture
@@ -219,7 +357,18 @@ const save = (next = s, retry = 'journal.retryMeal()') => {
       : t(
         '修改还没保存。请先不要关闭，检查本机存储后重试。',
         'Changes are unsaved. Keep this open and check device storage.',
-      ) + btn(t('重试保存', 'Retry saving'), next === s ? 'save()' : retry)
+      ) + btn(t('重试保存', 'Retry saving'), next === s ? 'retryLibrarySave()' : retry)
+    if(privatePhotos.available(next)){
+      let attempt=warning.querySelector('button')
+      if(capture){
+        warning.insertAdjacentHTML('beforeend',btn(t('重试保存','Retry saving'),'retryLibrarySave()'))
+        attempt=warning.lastElementChild
+      }
+      const organize=document.createElement('button')
+      organize.textContent=t('整理照片并重试','Move photos and retry')
+      organize.onclick=()=>privatePhotos.move(organize,next,attempt)
+      warning.append(organize)
+    }
     return false
   }
 }
@@ -227,25 +376,32 @@ const btn = (label, action, cls = '') =>
   `<button class="${cls}" onclick="${esc(action)}">${label}</button>`
 const pic = (src, cls = 'thumb') => (src ? `<img class="${cls}" alt="" src="${esc(src)}">` : '')
 const glyph = {
+  deal:'m7 6 8-2 3 12-8 2zM4 7l-2 10 5 1M18 3l3 16-11 2',
+  cloche: 'M2 18h20M4 15a8 8 0 0 1 16 0H4ZM12 7V4m-1.4 0h2.8',
   qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v3m-7 4h3m4-1v1h-1',
-  copy: 'M8 8h13v13H8zM16 5V3H3v13h2',
   wallet: 'M20 7H5a2 2 0 0 1-.5-4L17 2v5M3 5v13a3 3 0 0 0 3 3h14V7M21 12h-5a2 2 0 0 0 0 4h5ZM16 14h.2',
   flame: 'M13 2c1 6-5 7-3 11 2-1 3-3 3-5 4 3 7 5 6 9a7.5 7.5 0 0 1-14-1C3 10 9 8 8 5l2 2c2-1 3-3 3-5Z',
   info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v6m0-10v.3',
+  replace: 'M3 7h17m-5-5 5 5-5 5M21 17H4m5-5-5 5 5 5',
+  speaker: 'M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14',
+  compare: 'M3 5h7v14H3zM14 5h7v14h-7zM6 9h1M17 9h1m-12 4h1m10 0h1',
+  restore: 'M3 4v6h6M3 10a9 9 0 1 1 1.8 8',
   cart: 'M2 3h2.6l2.6 12h11.5l2.8-9H5.4M10 20a1.3 1.3 0 1 1-2.6 0 1.3 1.3 0 0 1 2.6 0Zm9 0a1.3 1.3 0 1 1-2.6 0 1.3 1.3 0 0 1 2.6 0Z',
   cloud: 'M6 19a5 5 0 0 1-1-9.9A7 7 0 0 1 18.7 9 5 5 0 1 1 19 19Z',
   storage: 'M3 13L6 5H18L21 13V19H3ZM3 13H21M7 16H8',
   update: 'M4 10A8 8 0 1 1 5 17M4 4V10H10M12 16V9M9 12L12 9L15 12',
   document: 'M5 3H15L19 7V21H5ZM9 11H15M9 15H15',
   help: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9A3 3 0 1 1 14 11L12 13V14M12 17h.1',
+  unlock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0m-4 7v3',
   lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',
   directions: 'M12 2 22 12 12 22 2 12ZM8 15v-4h8m-3-3 3 3-3 3',
+  outward: 'M5 19 19 5M6 5h13v13',
+  history: 'M3 5v5h5M3 10a9 9 0 1 1 .8 6M12 7v5l3.5 2',
   photo: 'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM3 16l5-5 4 4 3-3 6 6M16 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
   compass: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16.5 7.5l-3 6-6 3 3-6Z',
   comment: 'M21 11.5a9 8.5 0 0 1-12.5 7.9L3 21l1.5-5A9 8.5 0 1 1 21 11.5Z',
   calendar: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M8 15h3',
-  share: 'M12 15V2m-4 4 4-4 4 4M7 10H4v11h16V10h-3',
   minus: 'M5 12h14',
   center:
     'M12 2v4m0 12v4M2 12h4m12 0h4M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0M13 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
@@ -268,6 +424,7 @@ const glyph = {
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
   map: 'm2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3Zm7-3v17m6-14v17',
   bell: 'M5 16h14l-1.5-3V9a5.5 5.5 0 0 0-11 0v4ZM10 20q2 2 4 0',
+  pages: 'M5 5V3h11v2m-9 3V6h12v12h-2M3 9h12v12H3ZM7 13h4m-4 4h4',
   camera: 'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   filter: 'M3 7h5m4 0h9M8 5h4v4H8ZM3 17h9m4 0h5m-9-2h4v4h-4Z',
   spark: 'm10 3 2.5 7 6 2.5-6 2.5-2.5 7-2.5-7-6-2.5 6-2.5ZM19 2v6m-3-3h6',
@@ -275,6 +432,8 @@ const glyph = {
   food: 'M5 3v7h6V3M8 3v18m11 0V3q-5 3-5 11h5',
   mic: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4',
   send: 'M12 20V4m-7 7 7-7 7 7',
+  share: 'M8 9H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-3M12 15V2m-4 4 4-4 4 4',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
   close: 'm6 6 12 12M18 6 6 18',
 }
 function icon(k) {
@@ -288,28 +447,31 @@ const tabs = ['H01', 'F01', 'X01', 'S01', 'M01'],
 function title(label, right = '') {
   return tabs.includes(current().id) && current().id !== 'X01'
     ? `<div class="between"><h1>${label}</h1>${right}</div>`
-    : `<header class="topbar">${ib('back', t('返回', 'Back'), 'back()')}<strong class="grow" role="heading" aria-level="1">${label}</strong>${right}${ib('home', t('回首页', 'Home'), "root('H01')")}</header>`
+    : `<header class="topbar">${ib('back', t('返回', 'Back'), 'back()')}<strong class="grow" role="heading" aria-level="1">${journey.heading(label)}</strong>${right}${ib('home', t('回首页', 'Home'), "root('H01')")}</header>`
 }
 let timer
-let undoNotice
+let noticeAction
 function clearNotice() {
   clearTimeout(timer)
-  undoNotice = null
+  noticeAction = null
   const el = document.querySelector('#notice')
   el.classList.remove('show')
   el.replaceChildren()
 }
-function toast(msg, undo) {
+function toast(msg, action, actionLabel) {
+  // Avoid acknowledging a write while the library is still waiting for retry.
+  if (!document.getElementById('storage-warning').hidden &&
+      /^(已收藏|已取消收藏|已保存|已加入|已添加|已更新|已删除|已为\s|Saved\b|Added\b|Removed\b|Menus selected)/i.test(msg)) return
   const el = document.querySelector('#notice')
   el.textContent = msg
-  undoNotice = undo
-  if (undo) {
+  noticeAction = action
+  if (action) {
     const button = document.createElement('button')
-    button.textContent = t('撤销', 'Undo')
+    button.textContent = actionLabel || t('撤销', 'Undo')
     button.onclick = () => {
-      if (undoNotice !== undo) return
+      if (noticeAction !== action) return
       clearNotice()
-      undo()
+      action()
     }
     el.append(button)
   }
@@ -318,45 +480,76 @@ function toast(msg, undo) {
   timer = setTimeout(() => {
     el.classList.remove('show')
     timer = setTimeout(() => (el.textContent = ''), motion.reduce.matches ? 0 : 180)
-  }, undo ? 7000 : 2200)
+  }, action ? 7000 : 2200)
 }
 function render(y = scrollY) {
+  y=resultStream.begin(y)
   reasons.clear()
+  transitions.before()
+  plating.before()
+  plating.tone()
+  experience.before()
   const { id, p } = current(),
     tab = tabs.includes(id) && id !== 'X01',
     bar = document.querySelector('#tabs')
   document.documentElement.lang = s.lang
+  document.body.dataset.screen = id
   document.body.classList.toggle('tabbed', tab)
+  document.body.classList.toggle('cinema', id==='H01' && !p.state)
   const html =
     (s.offline
       ? `<div class="offline">${t('离线 · 仅本机内容', 'Offline · On this device')}</div>`
       : '') + journal.renderPage(pages[id],p)
   bar.hidden = !tab
+  duo.sync(false)
   const nav = tab
     ? tabs
         .map(
           (v, i) =>
-            `<button aria-label="${t(['首页', '发现', 'AI 助手', '食旅星图', '我的'][i], ['Explore', 'Discover', 'AI assistant', 'Journal', 'Me'][i])}" ${v === id ? 'aria-current="page"' : ''} class="${v === id ? 'selected' : ''}" onclick="${v === 'X01' ? 'openPlus' : 'openTab'}('${v}')">${icon(['home', 'compass', 'spark', 'star', 'user'][i])}${t(['首页', '发现', '', '食旅星图', '我的'][i], ['Explore', 'Discover', '', 'Journal', 'Me'][i])}</button>`,
+            `<button aria-label="${t(['首页', '发现', '餐饮顾问', '食旅星图', '我的'][i], ['Home', 'Discover', 'Concierge', 'Journal', 'Me'][i])}" ${v === id ? 'aria-current="page"' : ''} class="${v === id ? 'selected' : ''}" onclick="${v === 'X01' ? 'openPlus' : 'openTab'}('${v}')">${icon(['home', 'compass', 'cloche', 'star', 'user'][i])}${t(['首页', '发现', '顾问', '食旅星图', '我的'][i], ['Home', 'Discover', 'Concierge', 'Journal', 'Me'][i])}</button>`,
         )
         .join('')
     : ''
   document.body.classList.toggle('exploring', (discoveryMap() && !p.state) || (id === 'S01' && html.includes('<div class="map-explore journal-map">')))
+  cinema.prepare(html, Number(y) || 0)
   motion.draw(document.querySelector('#app'), html, bar, nav, Number(y) || 0)
+  community.syncReviews()
+  publicReviews.schedule()
+  awards.paint()
+  foodEarth.sync()
+  cinema.restore()
+  // Prepare after the first render and on return to a tab with changed local data.
+  if(tab)queueMicrotask(window.prepareWelcome)
+  if (id==='H01') {
+    tonight.sync()
+    premieres.restore()
+  }
   scanFlow.sync()
   mapSheet.sync()
   syncGoogleMap()
-  if (id === 'F01') community.restorePhotos()
   if (id === 'T02') restoreDiningDraft(table(p.table))
-  save()
+  experience.after()
+  journey.rendered()
+  scanLens.sync()
+  libraryTools.rendered()
+  plating.after()
+  transitions.after()
+  resultStream.observe()
+  return save()
 }
 const positions = {}
 const tabState = {}
 function openTab(id) {
   // A deliberate new route starts fresh. Switching tabs resumes its own scroll and filters.
-  const resume = id !== current().id && tabState[id]
-  root(id, resume || {}, resume ? positions[id] : id === 'H01' ? positions[id] : 0)
+  if (id===current().id && historyV2.length===1 && !document.body.classList.contains('exploring')) {
+    scrollTo({top:0,behavior:motion.reduce.matches?'instant':'smooth'})
+    return
+  }
+  const resume=id!==current().id && tabState[id]
+  root(id,resume || {},resume ? positions[id] : 0)
 }
 function go(id, p = {}) {
+  dishFlight.endRun()
   if (assistant.open) assistant.close()
   if (picker.open) picker.close()
   if (optionsDialog.open) optionsDialog.close()
@@ -368,6 +561,7 @@ function go(id, p = {}) {
   render(0)
 }
 function root(id, p = {}, offset) {
+  dishFlight.endRun()
   if (assistant.open) assistant.close()
   clearNotice()
   if (picker.open) picker.close()
@@ -375,24 +569,38 @@ function root(id, p = {}, offset) {
   if (historyV2.length === 1) positions[current().id] = scrollY
   else positions[historyV2[0].id] = historyV2[0].y || 0
   const prev = historyV2[0]
-  if (['F01','S01'].includes(prev.id)) tabState[prev.id] = prev.p
+  if (['H01','F01','S01'].includes(prev.id)) tabState[prev.id] = prev.p
+  // The Home shortcut and the tab bar should return to the same card.
+  if(id==='H01' && !p.state && !p.focus && tabState.H01?.deck){
+    const {deck,focus,budgetKey,previousPick}=tabState.H01
+    p={...p,deck,focus,budgetKey,previousPick}
+  }
   historyV2.splice(0, historyV2.length, { id, p })
   render(offset ?? (['F01','S01'].includes(id) ? 0 : positions[id] || 0))
 }
 function back() {
-  if (optionsDialog.open) return optionsDialog.close()
-  if (picker.open) return picker.close()
-  if (assistant.open) return assistant.close()
+  const layer=experience.topDialog()
+  if (layer) return experience.dismiss(layer)
+  if (current().id === 'D01' && current().p.searchOpen) return mn.findDish()
+  if (current().id === 'S01' && current().p.findVisits) return journal.closeSearch()
+  if (current().id === 'S01' && current().p.earthMap) return journal.closeEarthMap()
   if (current().id === 'X03' && current().p.album) {
     current().p.album = false
     return render()
   }
   clearNotice()
   if (current().id === 'X03' && (current().p.processing || current().p.problem)) return mn.cancelScan()
-  if (historyV2.length > 1) historyV2.pop()
-  else return root('H01')
+  if (historyV2.length < 2) return root('H01')
+  returnTo(historyV2.length-2)
+}
+function returnTo(index) {
+  dishFlight.endRun()
+  if (!Number.isInteger(index) || index<0 || index>=historyV2.length-1) return
+  clearNotice()
+  const [departed]=historyV2.splice(index+1)
   if (current().p.table && table(current().p.table)) s.active = current().p.table
   render(current().y || 0)
+  window.restoreAdvice?.(departed,current())
 }
 function favorite(kind, id) {
   const a = kind === 'store' ? s.favStores : s.favDishes
@@ -400,7 +608,7 @@ function favorite(kind, id) {
   if (i < 0) a.push(id)
   else a.splice(i, 1)
   // Updating the heart alone leaves the dish explanation and filtered lists stale.
-  render()
+  if (!render()) return
   if (i < 0) toast(t('已收藏到「想吃」', 'Saved to Want to try'))
   else toast(t('已取消收藏', 'Removed from favourites'), () => {
     if (!a.includes(id)) a.splice(i, 0, id)
@@ -457,6 +665,8 @@ function menuTableId(storeId) {
 }
 function addItem(id, item, onSuccess) {
   const apply = (a) => {
+    const allocation=seating.prepare(a,item)
+    if(allocation===false)return
     const period = dish(item.dish)?.period
     if (
       period &&
@@ -476,11 +686,16 @@ function addItem(id, item, onSuccess) {
       (i) =>
         !i.partyMember && i.dish === item.dish && i.spec === item.spec && i.price === item.price && (i.note || '') === (item.note || ''),
     )
-    if (same) {
+    if(allocation){
+      a.items=allocation
+      a.preview=null
+      a.editing=a.swapping=null
+    } else if (same) {
       same.qty += Number(item.qty)
       same.locked = true
     } else a.items.push({ ...item, qty: Number(item.qty) || 1, locked: true })
-    save()
+    const saved = save()
+    tonight.trackTable(a)
     // Remember a deliberate destination only for this menu visit.
     if (matches.length > 1) {
       for (let i = historyV2.length - 1; i >= 0; i--) {
@@ -489,9 +704,16 @@ function addItem(id, item, onSuccess) {
         page.p.forTable = a.id
       }
     }
-    if (typeof onSuccess === 'function') onSuccess()
-    if (!mn.refreshSelection(item.dish)) render()
+    if (typeof onSuccess === 'function') onSuccess(saved)
+    if (allocation || !mn.refreshSelection(item.dish)) render()
+    if (!saved || !document.getElementById('storage-warning').hidden) return
     const quantity = a.items.reduce((sum, line) => sum + (line.dish === item.dish ? line.qty : 0), 0)
+    if(allocation){
+      const message=seating.issue(a)||(a.children?
+        t('已选 '+seating.adults(a)+' 份成人套餐，儿童费用待确认','Adult menus selected. Check child rates.'):
+        t('已为 '+a.count+' 位选好菜单','Menus selected for '+a.count))
+      toast(message)
+    }
     document.querySelector('#announcement').textContent =
       name(item) + t('，已加入这一桌，共 ' + quantity + ' 份', ', added to table, ' + quantity + ' total')
   }
@@ -529,6 +751,6 @@ for (const dialog of [picker, optionsDialog]) {
     if (event.target !== dialog) return
     const r = dialog.getBoundingClientRect()
     if (event.clientY < r.top || event.clientY > r.bottom || event.clientX < r.left || event.clientX > r.right)
-      dialog.close()
+      experience.dismiss(dialog)
   })
 }

@@ -39,7 +39,7 @@ const live=flag==='--live'
       return last.innerText()
     }
     const shot=async name=>{if(out){await p.waitForTimeout(350);await p.screenshot({path:out+'/'+name+'.png'})}}
-    const start=async()=>{await p.goto(pathToFileURL(app+'/V2/index.html').href);await p.reload();await tap('AI 助手')}
+    const start=async()=>{await p.goto(pathToFileURL(app+'/V2/index.html').href);await p.reload();await require('./sample-catalog.cjs')(p);await tap('餐饮顾问')}
     await start()
     assert.match(await ask('我俩想挑个能轻声说话的馆子',true),/安静/)
     assert.equal(await last.locator('.ai-place').count(),3)
@@ -117,14 +117,17 @@ const live=flag==='--live'
     assert.match(await last.innerText(),/还没有匹配/)
     await ask('口味测试')
     await last.getByRole('button',{name:'口味测试'}).tap()
+    await tap('下一道')
+    assert.match(await p.innerText('.taste-question'),/海鲜叻沙/)
     await tap('喜欢')
     await tap('没吃过')
     assert(!await p.evaluate(()=>s.profile.tasting?.['bay-laksa']))
     await shot('taste')
     await tap('保存档案')
     await p.reload()
+    await require('./sample-catalog.cjs')(p)
     assert.equal(await p.evaluate(()=>s.profile.tasting?.['bay-laksa']),'like')
-    await tap('AI 助手')
+    await tap('餐饮顾问')
     await ask('补记在松发肉骨茶吃的晚饭')
     await tap('核对记录')
     await tap('只记得月份')

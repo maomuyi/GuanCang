@@ -1,4 +1,4 @@
-// Real navigation on an isolated rehearsal library. Capture outgoing shares locally.
+// Real navigation on an isolated rehearsal library. Keep private notes on the device.
 const {webkit} = require('playwright')
 const assert = require('node:assert/strict')
 const path = require('node:path')
@@ -63,33 +63,47 @@ const {pathToFileURL} = require('node:url')
     assert.equal(await run(()=>journalInput.moveTime('2026-12-31T23:45',30)),'2027-01-01T00:15')
     await run(()=>{
       const existing=s.meals[0]
-      existing.items[0].note='只分享这一句'
-      existing.items[1].note='不要分享另一句'
+      Object.assign(existing.items[0],{qty:2,again:'yes'})
+      existing.items[1].note='第二条手记'
       s.plans.push({id:'same-day',store:existing.store,date:existing.date+'T12:35',count:2,party:[],people:'',wish:'bay-laksa'})
       recordPlan('same-day')
+      current().p.draft.items.push({...menuItem(dish('bay-nasi')),qty:1,like:'yes',
+        photo:'images/social-nasi.jpg',note:'鸡皮很脆'})
+      render()
     })
     await p.getByRole('checkbox',{name:'海鲜叻沙'}).check()
     await tap('确认吃过，保存记录')
     await shot('duplicate')
     await tap('合并到已有记录')
+    assert.equal(await run(()=>s.meals[0].items[0].photo),undefined)
     await tap('保存修改')
     assert.deepEqual(await run(()=>[s.meals.length,s.meals[0].planId,s.meals[0].items.length,
       s.formDrafts.some(x=>x.id.includes('same-day'))]),[6,'same-day',3,false])
-    await tap('分享这一顿')
-    await p.getByLabel('椰浆鸡饭手记').check()
-    await tap('核对预览')
-    await shot('privacy')
-    await run(()=>window.webkit={messageHandlers:{enjoyMedia:{postMessage:async m=>{window.sent=m;return false}}}})
-    await tap('分享')
-    assert.match(await run(()=>sent.text),/只分享这一句/)
-    assert.doesNotMatch(await run(()=>sent.text),/不要分享另一句|参巴酱|小林/)
-    await tap('全部取消')
-    await tap('分享')
-    assert.doesNotMatch(await run(()=>sent.text),/只分享这一句/)
+    assert.equal(await p.getByRole('button',{name:/分享/}).count(),0)
+    assert.equal(await run(()=>typeof pages.P01),'undefined')
+    assert.equal(await p.getByRole('button',{name:'编辑',exact:true}).count(),1)
+    const details = () => run(()=>s.meals.slice(0,2).map(({items:[i]})=>[i.qty,i.photo,i.note,i.like,i.again]))
+    const merged = [2,'images/social-nasi.jpg','鸡皮很脆','yes','yes']
+    assert.deepEqual((await details())[0],merged)
+    assert.equal(await run(()=>s.meals[0].items[1].note),'第二条手记')
+    // A different photo and rating must remain available as a separate visit.
+    await run(()=>{
+      const prior=s.meals[0]
+      go('S02',{store:prior.store,candidate:{date:prior.date,items:[
+        {...menuItem(dish('bay-nasi')),photo:'images/social-chicken.jpg',note:'晚饭',like:'ok',again:'no'}
+      ]}})
+    })
+    await tap('确认吃过，保存记录')
+    let warning=''
+    p.once('dialog',dialog=>{warning=dialog.message();return dialog.dismiss()})
+    await tap('合并到已有记录')
+    assert.match(warning,/照片、手记、评价/)
+    await tap('这是另一顿')
+    assert.deepEqual(await details(),[[1,'images/social-chicken.jpg','晚饭','ok','no'],merged])
     await p.setViewportSize({width:320,height:620})
     for (const lang of ['zh','en']) {
       await p.evaluate(lang=>{s.lang=lang;document.documentElement.style.fontSize='20px';render()},lang)
-      await shot(lang+'-share')
+      await shot(lang+'-meal')
       await run(()=>go('L03',{plan:s.plans[0].id}))
       await shot(lang+'-plan')
       await run(()=>go('L02',{list:s.lists[0].id,pickMode:'cost'}))
@@ -106,6 +120,8 @@ const {pathToFileURL} = require('node:url')
       s.meals=[{id:'visit',store:'bay',items:[],date:'2026-12-11'},{id:'own',place:'私房菜',date:'2026-12-12',items:[]}]
       root('S01')
     })
+    assert.equal(await fallback.locator('.journal-offline').count(),0)
+    await fallback.getByRole('button',{name:'足迹地图',exact:true}).click()
     assert.equal(await fallback.locator('.journal-offline').count(),1)
     await fallback.getByRole('button',{name:'时间列表'}).click()
     assert.equal(await fallback.locator('.visit-results .jrow').count(),2)

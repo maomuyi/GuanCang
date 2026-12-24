@@ -61,22 +61,8 @@ const record=!!process.env.ENJOY_RECORD, out=process.argv[3]
     assert.match(await p.innerText('.visit-paid'),/36[.]00/)
     assert.equal(await run(()=>s.meals.length),6)
     await shot('04-saved')
-    await tap('分享这一顿')
-    await shot('05-share')
-    await p.getByLabel('实付',{exact:true}).check()
-    await shot('06-paid')
-    if(!record){
-      await run(()=>window.webkit={messageHandlers:{enjoyMedia:{postMessage:async m=>{window.payload=m;return false}}}})
-      await tap('分享')
-      assert.equal(await run(()=>current().id),'P01')
-      assert.match(await run(()=>payload.text),/36[.]00/)
-      assert.doesNotMatch(await run(()=>payload.text),/小林|参巴酱|清蒸/)
-      assert.equal(await run(()=>payload.photo),'')
-      await p.getByLabel('实付',{exact:true}).uncheck()
-      await tap('分享')
-      assert.doesNotMatch(await run(()=>payload.text),/36[.]00/)
-    }
-    await tap('返回')
+    assert.equal(await p.getByRole('button',{name:/分享/}).count(),0)
+    assert.equal(await p.getByRole('button',{name:'编辑',exact:true}).count(),1)
     await tap('返回')
     assert.equal(await run(()=>current().id),'M01')
     await tap('食旅星图')
@@ -96,15 +82,14 @@ const record=!!process.env.ENJOY_RECORD, out=process.argv[3]
       await shot('08-review')
       await tap('存到发现')
       await shot('09-discover')
-      await tap('分享短评')
-      await p.getByLabel('短评首图').check()
-      await shot('10-preview')
+      assert.equal(await p.locator('.feed-share').count(),0)
     }
     if (!record) {
       const more=p.locator('.saved-entry').first().getByRole('button',{name:/更多操作/})
       await more.tap()
-      p.once('dialog',dialog=>dialog.accept('周六晚饭'))
       await txt('备注')
+      await p.locator('#picker .inline-edit textarea').fill('周六晚饭')
+      await p.locator('#picker .inline-edit .primary').tap()
       const first=p.locator('.saved-entry').first()
       assert.match(await first.innerText(),/周六晚饭/)
       assert.match(await first.innerText(),/Merchan/)
@@ -120,7 +105,6 @@ const record=!!process.env.ENJOY_RECORD, out=process.argv[3]
         for(const [id,params] of [
           ['L02',{list}],['M03',{}],['M03',{person:'new'}],['S03',{meal:await run(()=>s.meals[0].id)}],
           ['S02',{meal:await run(()=>s.meals[0].id)}],
-          ['P01',{kind:'meal',id:await run(()=>s.meals[0].id)}],
           ['F02',await run(()=>community.mealParams(s.meals[0]))]
         ]) {
           await p.evaluate(([id,params])=>root(id,params),[id,params])

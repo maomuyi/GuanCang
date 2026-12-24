@@ -620,10 +620,18 @@ dialog h2 {
   padding: 0;
 }
 #storage-warning {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  padding: calc(var(--safe) + 6px) 16px 8px;
+  position: fixed;
+  inset: calc(var(--safe) + 62px) 12px auto;
+  z-index: 110;
+  margin-inline: auto;
+  max-width: 540px;
+  max-height: 35svh;
+  overflow-y: auto;
+  font-size: max(14px, .88rem);
+  line-height: 1.4;
+  border-radius: 18px;
+  padding: 10px 14px;
+  box-shadow: 0 4px 24px #0004;
   background: #ffe3ad;
   color: #382511;
 }
@@ -990,7 +998,7 @@ dialog::backdrop { background: #0009 }
 .saved-entry .row .plain:last-child { margin-left: auto; color: var(--muted) }
 .saved-entry .row .ic { stroke-width: 3 }
 .plan-reminder { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-block: 6px 14px }
-.field select, #app .jr .jfield select { appearance: none; -webkit-appearance: none; padding-right: 36px;
+.field select, #app .jr .jfield select, #app .budget-unit .d-field select { appearance: none; -webkit-appearance: none; padding-right: 36px;
   background-image: linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
   background-size: 6px 6px; background-repeat: no-repeat; background-position: right 20px center, right 14px center }
 .jr .sticky > button.primary:only-child { width: 100% }
@@ -1296,6 +1304,11 @@ dialog::backdrop { background: #0009 }
 #app .budget-basis > div { padding:4px; background:var(--paper); border-radius:16px; margin-top:8px }
 #app .budget-basis :checked + span { background:var(--selection); color:var(--ink); border-radius:13px }
 #app .dining[data-page=T02] #party-summary { margin:1px 0 22px; font-size:.89rem }
+#app .budget-unit .d-field { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin:0 0 6px }
+#app .budget-unit .d-field select { flex:1 1 9em; margin:0 }
+#app .budget-unit #budget-rate[hidden] { display:none }
+#picker .save-set input { background:var(--soft); border-color:transparent }
+#picker .save-set [role=alert] { color:#ffb19e }
 #app .dining[data-page=T02] #dn-limit { margin:8px 0 0; min-height:52px; border-radius:16px }
 #app .dining[data-page=T02] .meal-extras { margin-top:20px; border-bottom:0 }
 #app .dining[data-page=T02] .meal-extras summary { padding:16px 0; color:var(--ink); list-style:none }
@@ -1581,6 +1594,41 @@ dialog::backdrop { background: #0009 }
 }
 #app .dining .table-budget { line-height:1.65; text-wrap:pretty }
 .dining .d-row strong { line-height:1.35 }
+#app .dining[data-page=T01]:has(.order-line) { container:order / inline-size }
+#app .dining .order-line { gap:12px }
+#app .dining:has(.order-line) .table-heading h2 { text-wrap:balance }
+.topbar .party-invite { flex:none; padding-block:6px }
+#app .dining .order-line .d-photo-wrap { width:64px }
+#app .dining .order-line .d-photo { width:100%; height:auto; aspect-ratio:1 }
+.order-line .order-edit {
+  display:flex; align-items:center; gap:6px; padding:0; background:none;
+  text-align:start; line-height:1.35; width:100%;
+}
+.order-edit .ic { width:16px; height:16px; color:var(--muted) }
+.order-edit[aria-expanded=true] .ic { color:var(--focus) }
+.order-line .line-price { display:block; color:var(--ink); font-weight:550; font-size:.94rem }
+#app .dining .order-line .pick-origin { margin-top:0 }
+#app .dining .order-line .d-controls { margin:0; flex:none }
+#app .dining .d-controls:empty { display:none }
+@container order (max-width:20rem) {
+  #app .dining .d-tools { gap:0 10px }
+  #app .dining .table-budget { flex-basis:100%; margin:6px 0 0 }
+  #app .dining .d-tools .d-btn:first-of-type { padding-left:0 }
+  #app .dining .order-line { display:grid; grid-template-columns:auto minmax(0,1fr); gap:5px 12px }
+  #app .dining .order-line .d-photo-wrap { grid-row:1 / 3; width:56px }
+  #app .dining .order-line .d-controls { grid-column:2 }
+  #app .dining .order-line:not(:has(.d-photo-wrap)) { grid-template-columns:minmax(0,1fr) }
+  #app .dining .order-line:not(:has(.d-photo-wrap)) .d-controls { grid-column:1 }
+  #app .dining .d-bar .d-total {
+    flex:1 0 100%; display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; justify-content:space-between;
+  }
+  #app .dining .d-bar .d-btn { flex:1 1 0; padding-inline:6px; overflow-wrap:normal }
+}
+@container order (max-width:12rem) {
+  #app .dining .order-line .d-photo-wrap { grid-row:1; width:46px }
+  #app .dining .order-line .d-controls { grid-column:1 / -1 }
+  #app .dining .d-bar .d-btn { flex-basis:100% }
+}
 
 #app .dining .swap-list { margin-block:10px 2px }
 #app .dining .swap-list .d-alternate {

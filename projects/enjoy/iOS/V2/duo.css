@@ -1,0 +1,714 @@
+
+/* Wide canvas. Navigation is used for the four browsing roots. Focused
+   tasks use both halves without another back stack or a duplicate form. */
+:root[data-device=duoOpen] {
+  --gutter:clamp(24px,3.6vw,46px); --pane:calc((100% - var(--gutter) + var(--bias,0px)) / 2);
+  --toolbar:calc(var(--safe) + 63px); --room:calc(100svh - var(--toolbar));
+}
+:root[data-device=duoOpen] body:not(.tabbed) #app { max-width:min(100%,1180px) }
+:root[data-device=duoOpen] body:not(.tabbed) #app > .topbar {
+  padding-inline:20px
+}
+:root[data-device=duoOpen] body.tabbed main#app { max-width:1220px }
+:root[data-device=duoOpen] .tonight-top { inset-inline:var(--gutter); top:calc(var(--safe) + 12px) }
+:root[data-device=duoOpen] .tonight-top h1 { font-size:2.05rem }
+:root[data-device=duoOpen] .spotlight { justify-content:flex-start; padding:calc(var(--safe) + 145px) var(--gutter) 8px; min-height:clamp(345px,63svh,580px) }
+:root[data-device=duoOpen] .spotlight-info { text-align:left; width:auto; max-width:76% }
+:root[data-device=duoOpen] .spotlight-info p { text-align:left; margin:8px 0 0 }
+:root[data-device=duoOpen] .spotlight-info h2 { font-weight:795; font-size:clamp(2.4rem,5.8vw,3.52rem); text-wrap:balance; letter-spacing:-.045em }
+:root[data-device=duoOpen] .spotlight-art img { object-position:50% 47% }
+:root[data-device=duoOpen] .spotlight-art::after,
+:root[data-device=duoOpen] #app .film-link .poster-art::after {
+  background:linear-gradient(90deg,#050505a8,transparent 62%),linear-gradient(#0005,transparent 19%,transparent 55%,#05050566 76%,var(--bg))
+}
+:root[data-device=duoOpen] .spotlight-actions { justify-content:flex-start; margin-top:17px; gap:12px }
+:root[data-device=duoOpen] .spotlight-actions .tonight-main { padding-inline:26px; min-width:186px }
+:root[data-device=duoOpen] .tonight-more { padding-inline:var(--gutter) }
+:root[data-device=duoOpen] .tonight-more .food-strip { margin-inline:calc(-1 * var(--gutter)); padding-inline:var(--gutter); scroll-padding-inline:var(--gutter) }
+:root[data-device=duoOpen] .tonight-more .food-tile { flex-basis:clamp(192px,25vw,308px) }
+:root[data-device=duoOpen] .food-rail h2 { margin:1px 0 6px }
+:root[data-device=duoOpen] #app .discovery-cover .film-link { min-height:clamp(301px,53svh,509px); padding-inline-start:var(--gutter) }
+:root[data-device=duoOpen] #app .film-link strong { font-size:2.36rem }
+:root[data-device=duoOpen] #app .discovery-cover .film-save { right:var(--gutter) }
+:root[data-device=duoOpen] #app .local-reviews { max-width:590px; margin-inline:auto }
+:root[data-device=duoOpen] #app .feed-head { padding-inline:var(--gutter) }
+:root[data-device=duoOpen] #app .jr .meal-album { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px }
+:root[data-device=duoOpen] #app .jr .meal-album .library-feature:not(.album-tile) { grid-column:span 2; grid-row:span 2; min-height:375px; aspect-ratio:auto }
+:root[data-device=duoOpen] #app .jr .meal-album .library-feature.album-tile { min-height:180px; aspect-ratio:auto }
+:root[data-device=duoOpen] #app .jr .meal-album .album-tile .library-caption { padding:11px }
+:root[data-device=duoOpen] #app .jr .meal-album .library-feature:first-child strong { font-size:1.95rem }
+:root[data-device=duoOpen] #app .visit-head { margin:7px 0 14px }
+:root[data-device=duoOpen] #app .jr .visit-tools { margin-top:7px }
+:root[data-device=duoOpen] #app .profile-menu {
+  display:grid; grid-template-columns:41% minmax(0,1fr); align-content:center; gap:14px 26px;
+  min-height:calc(100svh - var(--safe) - var(--bottom) - 34px)
+}
+:root[data-device=duoOpen] #app .profile-menu > * { grid-column:2; margin:0; min-width:0 }
+:root[data-device=duoOpen] #app .profile-menu > .profile-hero {
+  grid-column:1; grid-row:1/span 4; min-height:min(82svh,680px); height:100%; margin:0; border-radius:24px; overflow:hidden;
+  padding:22px; align-self:stretch
+}
+:root[data-device=duoOpen] #app .profile-hero .cinema-title { padding:0; margin:0 }
+:root[data-device=duoOpen] #app .profile-menu .recent-meal { padding:0 }
+:root[data-device=duoOpen] #app .profile-hero .profile-quiz { margin-bottom:18px }
+:root[data-device=duoOpen] #app .visit-search { justify-content:center }
+:root[data-device=duoOpen] #app .visit-matches,:root[data-device=duoOpen] #app .visit-results:has(.jrow):not(:has(.meal-album)) { max-width:640px; margin-inline:auto }
+:root[data-device=duoOpen] #app .visit-results:has(.meal-album) { max-width:none; margin-top:5px }
+:root[data-device=duoOpen] #app .first-meal { margin-block:clamp(46px,10svh,120px) 32px }
+:root[data-device=duoOpen] #app .list-tabs { max-width:572px; margin-inline:auto }
+:root[data-device=duoOpen] #app .journal-map .list-tabs { max-width:none }
+:root[data-device=duoOpen] #app .directory-filters { margin-top:8px }
+:root[data-device=duoOpen] #app .filter-options section { padding-block:19px }
+:root[data-device=duoOpen] #app .filter-rail { padding:12px; background:#131315 }
+:root[data-device=duoOpen] #app .filter-rail button { min-height:47px; border-radius:19px }
+:root[data-device=duoOpen] #app .collection-grid.meals { grid-template-columns:repeat(3,minmax(0,1fr)) }
+
+/* The poster spans the bottom action row too. A second safe-area gap
+   below the grid would let a full-height cover scroll off the screen. */
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover #app:has(
+  .meal-poster,.venue-heading.poster,.dish-lead.pictured,.table-heading.poster,.set-heading.poster,
+  .plan-cover,.list-heading.poster,.taste-cover,.taste-question,.visit-cover[data-cover]
+) { padding-bottom:0 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover :is(
+  #app:has(> .list-heading.poster),#app .jr:has(> .visit-cover[data-cover])
+)::after {
+  content:""; grid-column:2; height:calc(18px + var(--bottom))
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover #app :is(
+ .meal-feature,.m-view:has(.venue-heading.poster),.m-view:has(.dish-lead.pictured),
+ .dining:has(> .table-heading.poster),.dining:has(> .set-heading.poster)
+) {
+  display:grid; grid-template-columns:var(--pane) minmax(0,1fr); grid-auto-rows:max-content; gap:0 var(--gutter);
+  align-items:start; min-height:var(--room); padding-right:10px; padding-bottom:0
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover #app :is(
+ .meal-feature,.m-view:has(.venue-heading.poster),.m-view:has(.dish-lead.pictured),
+ .dining:has(> .table-heading.poster),.dining:has(> .set-heading.poster)
+)>* { grid-column:2; min-width:0 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover #app .dish-lead.pictured { display:contents }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dish-lead.pictured > * { grid-column:2; min-width:0 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover #app :is(.meal-poster,.venue-heading.poster,.dish-lead .m-gallery[data-cover],.table-heading.poster,.set-heading.poster) {
+  grid-column:1; grid-row:1/span 65; min-width:0; align-self:start; position:sticky; top:0;
+  margin:calc(-1 * var(--toolbar)) 0 0 -18px; height:100svh; min-height:0; max-height:none;
+  padding:calc(var(--safe) + 80px) var(--gutter) max(38px,calc(var(--bottom) + 24px));
+  justify-content:flex-end; align-items:stretch; border-radius:0; overflow:hidden
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover #app .dish-lead .m-gallery[data-cover] {
+  display:flex; padding:0; justify-content:flex-start; overflow:auto hidden; width:calc(100% + 18px); scrollbar-width:none
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover #app .dish-lead .m-gallery[data-cover] .m-hero { height:100%; margin:0; min-height:0 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover #app .dish-lead .m-gallery[data-cover] .m-hero::after { background:linear-gradient(#0009,transparent 23%,transparent 80%,#07070799) }
+:root[data-device=duoOpen] #app .dish-lead .dish-heading.over-art { margin:15px 0 6px; align-items:baseline; text-shadow:none }
+:root[data-device=duoOpen] #app .dish-lead .dish-heading h2 { font-size:2rem; font-weight:760 }
+:root[data-device=duoOpen] #app .dish-lead .dish-heading strong { font-size:1.35rem }
+:root[data-device=duoOpen] #app .dish-actions { margin-top:5px }
+:root[data-device=duoOpen] #app .more-dishes { margin-inline:0 }
+:root[data-device=duoOpen] #app .more-dishes .film-strip { padding-inline:0; scroll-padding-inline:0 }
+:root[data-device=duoOpen] #app .more-dishes .between { margin-left:0 }
+:root[data-device=duoOpen] #app .m-view .venue-heading.poster h2,
+:root[data-device=duoOpen] #app .dining .table-heading.poster h2 { font-size:clamp(1.92rem,4.3vw,2.62rem); line-height:1.08; text-wrap:balance }
+:root[data-device=duoOpen] #app .meal-poster h2 { font-size:clamp(2.1rem,4.3vw,2.68rem) }
+:root[data-device=duoOpen] #app .meal-poster .meal-address { margin-top:10px; line-height:1.42; display:flex; flex-wrap:nowrap; color:#eeeef2 }
+:root[data-device=duoOpen] #app .meal-items { margin-top:5px }
+:root[data-device=duoOpen] #app .meal-items .line { padding:13px 0; min-height:88px; gap:13px }
+:root[data-device=duoOpen] #app .meal-items .meal-thumb { width:85px; height:70px }
+:root[data-device=duoOpen] #app .meal-total { margin-top:22px }
+:root[data-device=duoOpen] body.has-cover #app :is(.meal-feature,.m-view:has(.venue-heading.poster),.m-view:has(.dish-lead.pictured),.dining:has(> .table-heading.poster),.dining:has(> .set-heading.poster)) > :is(.sticky,.m-dock) {
+  grid-column:2; grid-row:65; position:sticky; bottom:0; margin:19px -20px 0; padding-inline:19px; align-self:end
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining .table-heading.poster .d-tag { margin-top:10px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining .table-heading.poster .poster-art img { object-position:center center }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining .table-heading.poster .poster-art::after { background:linear-gradient(#0009,transparent 30%,transparent 46%,#000c 91%) }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .venue-heading + .m-tabs { margin-top:10px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view .menu-nav { margin-inline:-12px 0; padding-inline:12px 0 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view:has(.venue-heading.poster) .m-cols { margin-inline:0; padding:0 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view:has(.venue-heading.poster) .m-dish-photo .m-pic { width:100% }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view .menu-query { max-width:680px; margin-inline:auto }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view:has(.menu-query) { max-width:730px; margin-inline:auto; width:100% }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view:has(.menu-query) .menu-query { width:100% }
+
+
+/* Use the outer screen's short side for one action at a time. */
+:root[data-device=duoFold] .spotlight { min-height:clamp(364px,68svh,556px); padding-top:calc(var(--safe) + 158px) }
+:root[data-device=duoFold] .spotlight-info h2 { font-size:clamp(1.97rem,8.7vw,2.58rem) }
+:root[data-device=duoFold] .spotlight-info p { font-size:1rem; text-wrap:balance }
+:root[data-device=duoFold] #app .film-tile .film-link { min-height:clamp(285px,54svh,403px); padding-top:calc(var(--safe) + 128px) }
+:root[data-device=duoFold] #app .film-link strong { font-size:1.95rem }
+:root[data-device=duoFold] #app .feed-head { padding-inline:14px }
+:root[data-device=duoFold] #app .food-tile { flex-basis:68% }
+:root[data-device=duoFold] #app .profile-hero { min-height:248px }
+:root[data-device=duoFold] #app .jr .list-tabs { width:100% }
+:root[data-device=duoFold] #app .visit-overview { flex-wrap:wrap; gap:4px 9px }
+:root[data-device=duoFold] #app .spotlight-art img { object-position:50% 48% }
+:root[data-device=duoFold] #app .meal-poster { min-height:37svh }
+:root[data-device=duoFold] #app .meal-items .line { min-height:72px; padding-block:9px }
+:root[data-device=duoFold] #app .meal-items .meal-thumb { height:56px; width:64px }
+:root[data-device=duoFold] #app .visit-cover[data-cover] { min-height:47svh }
+:root[data-device=duoFold] #app .meal-when { flex-wrap:wrap }
+:root[data-device=duoFold] #app .party-art { margin-block:26px 32px }
+:root[data-device=duoFold] #app .capture-meta { gap:9px; margin-bottom:0 }
+:root[data-device=duoFold] #app .dish-lead .m-gallery[data-cover] .m-hero { height:clamp(237px,49svh,375px) }
+:root[data-device=duoFold] #app .m-view .dish-heading h2 { font-size:1.92rem }
+:root[data-device=duoFold] #app .jr .sync-top .ic { width:62px; height:62px }
+:root[data-device=duoFold] #app .jr .about-brand { padding-block:12px 21px }
+
+/* The vertical inner screen keeps bottom navigation. */
+:root[data-device=duoPort] .spotlight { min-height:68svh }
+:root[data-device=duoPort] .spotlight-info h2 { font-size:clamp(2.54rem,6.8vw,3.52rem) }
+:root[data-device=duoPort] .tonight-top { inset-inline:26px }
+:root[data-device=duoPort] .tonight-top h1 { font-size:2.3rem }
+:root[data-device=duoPort] .tonight-more { padding-inline:24px }
+:root[data-device=duoPort] .food-tile { flex-basis:45% }
+:root[data-device=duoPort] #app .discovery-cover .film-link { min-height:53svh }
+:root[data-device=duoPort] #app .meal-poster { min-height:47svh; padding-inline:24px }
+:root[data-device=duoPort] #app .meal-items .meal-thumb { width:85px; height:71px }
+:root[data-device=duoPort] #app .meal-items .line { padding-block:11px }
+:root[data-device=duoPort] #app .venue-heading.poster { min-height:37svh }
+:root[data-device=duoPort] #app .dish-lead .m-gallery[data-cover] .m-hero { height:52svh }
+:root[data-device=duoPort] #app .profile-hero { min-height:334px }
+:root[data-device=duoPort] #app .visit-cover[data-cover] { min-height:46svh }
+:root[data-device=duoPort] #app .jr .meal-album { grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px }
+:root[data-device=duoPort] #app .jr .meal-album .library-feature:not(.album-tile) { min-height:305px }
+:root[data-device=duoPort] #app .jr .meal-album .library-feature.album-tile { min-height:207px }
+:root[data-device=duoPort] #app .first-meal { margin-top:8svh }
+:root[data-device=duoPort] #app .sticky, :root[data-device=duoPort] #app .m-dock { padding-inline:25px }
+:root[data-device=duoPort] #app .sticky button.primary { max-width:435px; margin-inline:auto }
+:root[data-device=duoPort] #app .jr[data-page=M07] #feedback-text { height:27svh }
+:root[data-device=duoPort] #app .dining .party-card { max-width:520px; margin-inline:auto }
+:root[data-device=duoPort] #app .dining .party-art { margin-block:52px }
+:root[data-device=duoPort] #app .dining .party-qr { width:265px }
+:root[data-device=duoPort] #app .collection-grid.meals { grid-template-columns:repeat(2,minmax(0,1fr)) }
+:root[data-device=duoPort] #app .filter-split { grid-template-columns:minmax(130px,23%) minmax(0,1fr) }
+:root[data-device=duoPort] #app .list-heading.poster { min-height:39svh }
+
+:root:is([data-device=duoPort],[data-device=duoOpen]) #app .collection-grid { gap:24px 17px }
+:root:is([data-device=duoPort],[data-device=duoOpen]) #app .film-strip:not([data-strip=discover]) { gap:16px }
+:root:is([data-device=duoPort],[data-device=duoOpen]) .spotlight-info p { font-size:1.11rem }
+:root:is([data-device=duoPort],[data-device=duoOpen]) #app .review-paper .photo-input { min-height:82px }
+:root:is([data-device=duoPort],[data-device=duoOpen]) .review-history .first-meal { margin-block:34px }
+:root:is([data-device=duoPort],[data-device=duoOpen]) #app .saved-group { margin-block:19px }
+:root:is([data-device=duoPort],[data-device=duoOpen]) #app .saved-group .saved-entry { padding:15px 0 }
+:root:is([data-device=duoOpen],[data-device=duoPort]) #app .policy { max-width:37rem; margin:18px auto }
+:root:is([data-device=duoOpen],[data-device=duoPort]) #app .policy p { font-size:1rem; line-height:1.7 }
+:root:is([data-device=duoOpen],[data-device=duoPort]) #app .policy h2 { font-size:1.3rem; margin-top:30px }
+:root:is([data-device=duoOpen],[data-device=duoPort]) #app .filter-options { padding-inline:28px }
+:root:is([data-device=duoOpen],[data-device=duoPort]) #app .filter-apply button { display:block; width:min(100%,420px); margin:0 auto }
+:root:is([data-device=duoOpen],[data-device=duoPort]) #app .collection-grid:not(.meals) { grid-template-columns:repeat(auto-fit,minmax(173px,1fr)) }
+:root:is([data-device=duoOpen],[data-device=duoPort]) #app .m-view .related-plate { flex-basis:197px }
+:root:is([data-device=duoOpen],[data-device=duoPort]) .visit-search-field { max-width:620px }
+
+
+/* Keep the original picture or the question on the left. The right hand
+   side stays scrollable with the same controls and order as the phone. */
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover :is(
+ #app:has(> .plan-cover),#app:has(> .list-heading.poster),
+ #app .jr:has(> .taste-cover),#app .jr:has(> .taste-question),#app .jr:has(> .visit-cover[data-cover])
+) {
+  display:grid; grid-template-columns:var(--pane) minmax(0,1fr); grid-auto-rows:max-content; gap:0 var(--gutter);
+  min-height:calc(100svh - var(--safe) - 10px); align-items:start
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover :is(
+ #app:has(> .plan-cover),#app:has(> .list-heading.poster),
+ #app .jr:has(> .taste-cover),#app .jr:has(> .taste-question),#app .jr:has(> .visit-cover[data-cover])
+) > * { grid-column:2; min-width:0 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover :is(
+ #app:has(> .plan-cover),#app:has(> .list-heading.poster),
+ #app .jr:has(> .taste-cover),#app .jr:has(> .taste-question),#app .jr:has(> .visit-cover[data-cover])
+) > .topbar { grid-column:1/-1; grid-row:1; margin-bottom:0 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover #app :is(.poster.plan-cover,.list-heading.poster,.jr > .taste-cover,.jr > .taste-question,.jr > .visit-cover[data-cover]) {
+  grid-column:1; grid-row:2/span 64; position:sticky; top:0; height:100svh; max-height:none; min-height:0;
+  padding:calc(var(--safe) + 86px) var(--gutter) max(32px,var(--bottom)); margin:calc(-1 * var(--toolbar)) 0 0 -18px;
+  justify-content:flex-end; align-items:stretch; align-self:start
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover #app .jr > .visit-cover[data-cover] { display:flex; align-items:flex-end; padding:0 var(--gutter) max(32px,var(--bottom)) }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .jr > .visit-cover .visit-heading { padding-inline:0 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .jr > .visit-cover .visit-heading h2 { font-size:2.16rem }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .jr[data-page=S03] .visit-meta { padding-top:19px; margin-bottom:6px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .jr[data-page=S03] .meal-review { margin-top:8px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover :is(#app:has(>.plan-cover),#app .jr:has(>.taste-cover),#app .jr:has(>.taste-question)) > .sticky {
+  grid-column:2; grid-row:65; margin:18px -18px 0; bottom:0; position:sticky; align-self:end
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .jr[data-page=M03]:has(.taste-question) .taste-quiz { margin:8svh 0 0 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .jr[data-page=M03] .direct-count { font-size:1.04rem; color:#d9d9dd; margin-bottom:12px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .jr[data-page=M03] .taste-quiz .jchoices button { min-height:65px; border-radius:28px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .jr[data-page=M03] .taste-question .taste-progress { margin-top:24px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .jr[data-page=M03] .taste-cover .poster-art img { height:100%; width:100% }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app:has(> .list-heading.poster) .saved-group { margin:0 0 12px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app:has(> .list-heading.poster) .list-utilities { margin-bottom:12px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .plan-wish { margin:0 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .plan-people { margin-top:14px }
+
+/* Compare a real scan and the editable fields at the same time. */
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view:has(#m-review-issues):has(>.scan-picture) {
+  display:grid; grid-template-columns:var(--pane) minmax(0,1fr); align-items:start; grid-auto-rows:max-content; gap:0 var(--gutter)
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view:has(#m-review-issues):has(>.scan-picture)>* { grid-column:2; min-width:0 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view:has(#m-review-issues):has(>.scan-picture)>.scan-picture {
+  grid-column:1; grid-row:1/span 256; position:sticky; top:calc(var(--toolbar) + 7px); margin:0; padding:12px;
+  height:calc(var(--room) - var(--bottom) - 36px); overflow:auto; display:block; border-radius:21px
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view:has(#m-review-issues):has(>.scan-picture)>.scan-picture img {
+  display:block; margin:0; width:100%; height:100%; max-height:none; object-fit:contain
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view:has(.review-item) .review-jump { margin-inline:-11px; padding-inline:11px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view .review-jump .quick-original { display:none }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .m-view:has(#m-review-issues):has(>.scan-picture) .m-dock { grid-row:257; bottom:0; margin-bottom:calc(-32px - var(--bottom)) }
+:root[data-device=duoOpen] #app .capture-page:not(:has(.cam-album)) {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(282px,34%); gap:14px 24px;
+  grid-auto-rows:max-content; align-content:start; padding-top:9px; align-items:start
+}
+:root[data-device=duoOpen] #app .capture-page:not(:has(.cam-album)) > * { grid-column:2; min-width:0 }
+:root[data-device=duoOpen] #app .capture-page:not(:has(.cam-album)) > .capture-frame {
+  grid-column:1; grid-row:1/span 12; height:calc(var(--room) - var(--bottom) - 24px); position:sticky; top:calc(var(--toolbar) + 2px)
+}
+:root[data-device=duoOpen] #app .capture-page:not(:has(.cam-album)) > .capture-actions {
+  grid-row:12; margin-top:10px; gap:7px; padding-bottom:10px; align-self:end
+}
+:root[data-device=duoOpen] #app .capture-actions .capture-camera { width:67px; height:67px }
+:root[data-device=duoOpen] #app .capture-page .capture-venue { font-weight:580 }
+
+
+/* Wide working screens use the same controls and reading order. */
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining:is([data-page=T02],[data-page=T03],[data-page=T06]):has(>.order-heading),
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T04] {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 var(--gutter);
+  align-items:start; grid-auto-rows:max-content; align-content:start; margin:0 auto; width:min(100%,1010px)
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining:is([data-page=T02],[data-page=T03],[data-page=T06]):has(>.order-heading)>*,
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T04] > * { min-width:0; grid-column:2 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining:is([data-page=T02],[data-page=T03],[data-page=T06]):has(>.order-heading) .order-heading {
+  grid-column:1; grid-row:1; padding:12px 0 16px; margin-bottom:0
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining:is([data-page=T03],[data-page=T06]):has(>.order-heading) .meal-overview {
+  grid-column:1; grid-row:2; margin-top:3px; padding:20px
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining:is([data-page=T03],[data-page=T06]):has(>.order-heading) .preview-hint { grid-column:1; grid-row:3 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T03] .meal-changes { grid-column:1; grid-row:4 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T02] > .d-pair:first-of-type,
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T02] > .order-heading + .d-pair { grid-column:1; grid-row:2 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T02] > .order-heading + .d-pair + .d-pair { grid-column:1; grid-row:3 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T02] > #party-summary { grid-column:1; grid-row:4 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining:is([data-page=T02],[data-page=T03]):has(>.order-heading) > .d-bar {
+  grid-column:1/-1; margin:15px -18px calc(-32px - var(--bottom)); align-self:end; grid-row:auto; justify-content:flex-end; gap:17px;
+  padding-inline:24px; bottom:0
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining:is([data-page=T02],[data-page=T03]) .d-bar .d-main { max-width:380px; width:45%; flex:none }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T03] .d-bar .d-total { margin-right:auto }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T06] .set-contents { grid-row:1/span 3; width:100%; margin-top:0 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T06] .set-contents + .d-main { grid-column:1; grid-row:3; width:100%; margin-top:18px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T04] .cost-overview { grid-column:1; grid-row:1; margin:5px 0 17px; padding:22px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T04] .charge-options { grid-column:1; grid-row:2; margin-top:0 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T04] .portion-options { grid-row:1/span 2; padding:20px; margin-top:5px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T04] .d-hero { font-size:2.25rem }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T04] .bill-amounts { min-height:125px; align-content:center }
+:root[data-device=duoOpen] #app .dining[data-page=T05] { max-width:860px; width:100%; margin-inline:auto }
+:root[data-device=duoOpen] #app .staff-language { max-width:530px; margin:0 auto 8px }
+:root[data-device=duoOpen] #app .dining .staff-sheet { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 28px }
+:root[data-device=duoOpen] #app .dining .staff-sheet > :not(.d-block),:root[data-device=duoOpen] #app .staff-sheet .d-block:not(:has(.staff-row)) { grid-column:1/-1 }
+:root[data-device=duoOpen] #app .dining .staff-sheet .d-block { padding-block:20px; min-width:0 }
+:root[data-device=duoOpen] #app .dining .staff-sheet .staff-row { align-items:flex-start }
+:root[data-device=duoOpen] #app .dining .staff-sheet .d-big { font-size:1.53rem; line-height:1.2 }
+:root[data-device=duoOpen] .presenter .present-copy { font-size:2rem }
+:root[data-device=duoOpen] #app .dining[data-page=X05] {
+  display:grid; grid-template-columns:39% minmax(0,1fr); column-gap:var(--gutter); align-items:start;
+  grid-auto-rows:max-content
+}
+:root[data-device=duoOpen] #app .dining[data-page=X05]>* { grid-column:1; min-width:0 }
+:root[data-device=duoOpen] #app .dining[data-page=X05] .phrase-jump { grid-column:2; grid-row:1; margin:0; padding-inline:0 }
+:root[data-device=duoOpen] #app .dining[data-page=X05] .phrase-group { grid-column:2 }
+:root[data-device=duoOpen] #app .dining[data-page=X05] .phrase-group:nth-of-type(1) { grid-row:2 }
+:root[data-device=duoOpen] #app .dining[data-page=X05] .phrase-form { align-self:start }
+:root[data-device=duoOpen] #app .dining[data-page=C01] .party-page {
+  display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,.85fr); gap:14px 30px; align-content:start
+}
+:root[data-device=duoOpen] #app .dining[data-page=C01] .party-card { grid-row:1/span 3; grid-column:1 }
+:root[data-device=duoOpen] #app .dining[data-page=C01] .party-activity { align-self:end; margin:0; min-height:70px }
+:root[data-device=duoOpen] #app .dining[data-page=C01] .party-qr { width:min(40svh,240px) }
+:root[data-device=duoOpen] #app .dining[data-page=C01] .d-bar { justify-content:center }
+:root[data-device=duoOpen] #app .dining[data-page=C01] .d-bar button { max-width:375px }
+:root[data-device=duoOpen] #app .dining[data-page=C02] .party-page { display:grid; grid-template-columns:42% minmax(0,1fr); column-gap:33px; align-items:start }
+:root[data-device=duoOpen] #app .dining[data-page=C02] .party-page > * { grid-column:2; min-width:0 }
+:root[data-device=duoOpen] #app .dining[data-page=C02] .party-page > .between { grid-column:1; grid-row:1 }
+:root[data-device=duoOpen] #app .dining[data-page=C02] .party-list { grid-column:1; grid-row:2/span 20 }
+:root[data-device=duoOpen] #app .dining[data-page=C02] h3 { margin:10px 0; font-size:1.2rem }
+
+
+/* On a wide display, places and their map are two independent surfaces.
+   Keep the pin layer and native map out from under both navigation and results. */
+:root[data-device=duoOpen] .map-explore { --map-width:49%; bottom:0 }
+:root[data-device=duoOpen] .map-explore .map-base { width:var(--map-width); height:100%; right:auto }
+:root[data-device=duoOpen] .map-explore .map-toolbar { width:var(--map-width); right:auto; left:0 }
+:root[data-device=duoOpen] .map-explore .sheet-track {
+  inset:0 0 0 var(--map-width); scroll-snap-type:none; padding:0; background:#0e0e10
+}
+:root[data-device=duoOpen] .map-explore :is(.sheet-peek,.sheet-half,.sheet-grip,.visit-map,.visit-time) { display:none }
+:root[data-device=duoOpen] .map-explore .restaurant-sheet { border-radius:0; padding-bottom:calc(var(--bottom) + 22px) }
+:root[data-device=duoOpen] .map-explore .sheet-heading { padding-top:calc(var(--safe) + 9px) }
+:root[data-device=duoOpen] #app .journal-map .visit-head { padding:5px 0; flex-wrap:wrap; gap:6px }
+:root[data-device=duoOpen] .map-explore .venue { grid-template-columns:30% minmax(0,1fr) }
+:root[data-device=duoOpen] .map-explore .visit-head .visit-overview { flex-wrap:wrap; gap:4px 7px }
+:root[data-device=duoOpen] .map-explore .discovery-head .rail { margin-top:5px }
+:root[data-device=duoOpen] .map-explore .map-base .rehearsal-pins { bottom:16% }
+:root[data-device=duoOpen] #app .m-view:has(.original-page) {
+  display:grid; grid-template-columns:38% minmax(0,1fr); column-gap:var(--gutter); align-content:start; align-items:start
+}
+:root[data-device=duoOpen] #app .m-view:has(.original-page)>* { grid-column:1; min-width:0 }
+:root[data-device=duoOpen] #app .m-view:has(.original-page) > :is(.original-page,.paper-photo) { grid-column:2; grid-row:1/span 7; display:block; margin:0 }
+:root[data-device=duoOpen] #app .m-view:has(.original-page) .original-dock { margin:12px -9px 0; padding:13px; background:none; box-shadow:none }
+:root[data-device=duoOpen] #app .m-view:has(.original-page) .scan-original img { max-height:calc(var(--room) - 48px); object-fit:contain }
+:root[data-device=duoOpen] #app .m-view:has(.scan-summary) .m-sheet-section { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 28px }
+:root[data-device=duoOpen] #app .m-view:has(.scan-summary) .m-sheet-section > h3 { grid-column:1/-1 }
+:root[data-device=duoOpen] #app .m-view:has(.scan-summary) .m-sheet-row { min-width:0; gap:12px }
+:root[data-device=duoOpen] #app .m-view:has(.scan-summary) .m-dock .cart-summary { flex:1 }
+:root[data-device=duoOpen] #app .m-view:has(.scan-summary) .scan-actions { justify-content:flex-start; gap:15px }
+:root[data-device=duoOpen] #app .m-view:has(.scan-summary) .scan-brief { padding:16px 21px }
+:root[data-device=duoOpen] .directory-filters { justify-content:center }
+:root[data-device=duoOpen] #app .venue-basis { font-size:.82rem }
+:root[data-device=duoOpen] #app > .searchbox { max-width:660px; margin-inline:auto }
+:root[data-device=duoOpen] #app .film-strip[data-strip=places] .venue { flex-basis:32% }
+:root[data-device=duoOpen] body[data-screen=H04] #app .compareScroll { margin:18px auto; width:min(100%,820px) }
+:root[data-device=duoOpen] body[data-screen=H04] #app .branch-choice { max-width:790px; margin-inline:auto }
+:root[data-device=duoOpen] #app .dining[data-page=T05] .d-bar { justify-content:center; gap:13px }
+:root[data-device=duoOpen] #app .dining[data-page=T05] .d-bar .d-main { max-width:375px }
+:root[data-device=duoOpen] #app .dining[data-page=T02] > .meal-restrictions { grid-column:2; grid-row:1/span 5 }
+:root[data-device=duoOpen] #app .dining[data-page=T02] > .budget-unit { grid-column:1; grid-row:5 }
+:root[data-device=duoOpen] #app .dining[data-page=T02] > .meal-restrictions>label:first-child { margin-top:10px }
+:root[data-device=duoOpen] #app .dining[data-page=T02] #party-summary { padding:0 }
+
+
+/* Private pages and text entry favor a shorter line over a stretched field. */
+:root[data-device=duoOpen] body:is([data-screen=M04],[data-screen=M06],[data-screen=M08],[data-screen=M09],[data-screen=M10],[data-screen=M11],[data-screen=M15],[data-screen=S05]) #app .jr {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start;
+  gap:14px 25px; max-width:980px; margin:auto
+}
+:root[data-device=duoOpen] #app .jr:is([data-page=M04],[data-page=M06],[data-page=M08],[data-page=M09],[data-page=M10],[data-page=M11],[data-page=M15],[data-page=S05])>* { min-width:0 }
+:root[data-device=duoOpen] #app .jr:is([data-page=M04],[data-page=M06],[data-page=M08],[data-page=M09],[data-page=M10],[data-page=M11],[data-page=M15],[data-page=S05]) > .topbar { grid-column:1/-1; margin-bottom:0 }
+:root[data-device=duoOpen] #app .jr:is([data-page=M04],[data-page=M06],[data-page=M08],[data-page=M09],[data-page=M10],[data-page=M11],[data-page=M15],[data-page=S05]) > :is(.jbox,.system-group,.jblock,.jchoices) { margin:0 }
+:root[data-device=duoOpen] #app .jr[data-page=M04] .system-group:has(.brand-row) { grid-column:2 }
+:root[data-device=duoOpen] #app .jr[data-page=M06] .jblock:has(.permission-row) { grid-column:2; grid-row:2/span 2 }
+:root[data-device=duoOpen] #app .jr[data-page=M06] > .jbox { grid-column:1; grid-row:3 }
+:root[data-device=duoOpen] #app .jr[data-page=M08] .about-brand { grid-column:1; grid-row:2/span 2 }
+:root[data-device=duoOpen] #app .jr[data-page=M08] .jblock { grid-column:1; grid-row:4 }
+:root[data-device=duoOpen] #app .jr[data-page=M08] > .system-group { grid-column:2 }
+:root[data-device=duoOpen] #app .jr[data-page=M09] .sync-top { grid-row:2; padding-block:18px }
+:root[data-device=duoOpen] #app .jr[data-page=M09] .sync-details { margin:0 }
+:root[data-device=duoOpen] #app .jr[data-page=M09] > :is(button,.jbox,[role=status]) { grid-column:2; justify-self:stretch; margin:4px 0 }
+:root[data-device=duoOpen] #app .jr[data-page=M10] .storage-total { padding:24px 0 0; grid-row:2; grid-column:1 }
+:root[data-device=duoOpen] #app .jr[data-page=M10] > .system-group { grid-row:2/span 4; grid-column:2 }
+:root[data-device=duoOpen] #app .jr[data-page=M10] > .delete-data { grid-column:1; margin:0 }
+:root[data-device=duoOpen] #app .jr:is([data-page=M07],[data-page=M14],[data-page=H05]) > :not(.topbar),
+:root[data-device=duoOpen] #app .jr:has(.companions) > :not(.topbar),
+:root[data-device=duoOpen] #app .jr:has(.taste-check) .taste-quiz,
+:root[data-device=duoOpen] #app .jr:has(.policy) .system-group {
+  max-width:650px; margin-inline:auto
+}
+:root[data-device=duoOpen] #app .jr:has(.taste-check) .taste-check { display:grid; grid-template-columns:1fr 1fr; column-gap:23px }
+:root[data-device=duoOpen] #app .jr:has(.taste-check) .sticky button { width:min(420px,100%); margin-inline:auto }
+:root[data-device=duoOpen] #app .jr[data-page=M07] #feedback-copy { display:block; width:380px }
+:root[data-device=duoOpen] #app .jr[data-page=S05] > :is(.jchoices,.period-picker,.jbox:has(.jgrid),.review-scope) { grid-column:1 }
+:root[data-device=duoOpen] #app .jr[data-page=S05] > .jblock { grid-column:2 }
+:root[data-device=duoOpen] #app .jr[data-page=S05] > .jblock:first-of-type { grid-row:2/span 3 }
+:root[data-device=duoOpen] #app .jr[data-page=S05] > .jbox:has(.jgrid) { grid-row-end:span 5 }
+:root[data-device=duoOpen] #app .jr[data-page=S02] > .meal-when { margin-top:6px }
+:root[data-device=duoOpen] #app .jr[data-page=S02] .eaten-list { grid-template-columns:repeat(auto-fit,minmax(min(100%,184px),1fr)) }
+:root[data-device=duoOpen] #app .jr[data-page=S02] .eaten-list > :only-child { max-width:395px }
+:root[data-device=duoOpen] #app .jr[data-page=S02] .sticky { justify-content:center; margin-top:16px; gap:15px }
+:root[data-device=duoOpen] #app .jr[data-page=S02] .sticky .primary { max-width:440px }
+:root[data-device=duoOpen] #app .jr[data-page=S02] > .jbox { margin-inline:auto; width:min(100%,740px) }
+:root[data-device=duoOpen] #app .jr[data-page=S02] > .journal-input { width:min(100%,740px); margin:0 auto 12px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body[data-screen=F02] #app .compose-body {
+  display:grid; grid-template-columns:39% minmax(0,1fr); column-gap:29px; align-content:start; grid-auto-rows:max-content
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .compose-body .review-origin { grid-column:1; margin-top:14px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .compose-body .review-dishes { grid-column:1; margin:0; flex-wrap:wrap; padding:0; gap:9px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .compose-body .review-paper { grid-column:2; grid-row:1/span 4; margin:7px 0 16px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .compose-body .review-paper textarea { height:31svh }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .compose-body .use-meal-photo { grid-column:1; justify-self:start; margin-top:15px }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .compose-body .chips { grid-column:2 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .compose-body .muted { grid-column:2 }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .review-dock { justify-content:flex-end }
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .review-dock .primary { max-width:410px }
+:root[data-device=duoOpen] #app > :is(.review-search,.review-matches,.review-history) { max-width:730px; margin-inline:auto }
+:root[data-device=duoOpen] body[data-screen=L03] #app:not(:has(.plan-cover,.host-cover)) > :not(.topbar,.sticky),
+:root[data-device=duoOpen] body[data-screen=L01] #app > :not(.topbar) { display:flex; max-width:714px; margin-inline:auto }
+:root[data-device=duoOpen] body[data-screen=L01] #app .table-actions,
+:root[data-device=duoOpen] body[data-screen=L01] #app .past-tables { display:block }
+:root[data-device=duoOpen] body[data-screen=L01] #app .table-feature { min-height:47svh }
+:root[data-device=duoOpen] body[data-screen=L03] #app:not(:has(.plan-cover,.host-cover)) .plan-actions { justify-content:center }
+:root[data-device=duoOpen] body[data-screen=L03] #app:not(:has(.plan-cover,.host-cover)) .plan-actions .primary { max-width:440px }
+
+
+/* The voice surface may change height when the software keyboard opens.
+   Keep one input mounted, with the transcript directly above it. */
+:root[data-device=duoOpen] #assistant .ai-stage {
+  --top:calc(var(--safe) + 9px); max-width:770px; outline:none;
+  padding-inline:25px; padding-top:calc(var(--top) + 55px)
+}
+:root[data-device=duoOpen] #assistant:not(.in-chat,.typing,.attending,.reading):not(:has(.ai-context[aria-expanded=true])) {
+  background:radial-gradient(ellipse 37% 70% at 26% 46%,#391d24,#151116 64%,transparent 100%),#0a090c
+}
+:root[data-device=duoOpen] #assistant:not(.in-chat,.typing,.attending,.reading):not(:has(.ai-context[aria-expanded=true])) .ai-stage {
+  max-width:1024px; padding-left:51%; padding-right:4%; justify-content:safe center; overflow:auto; gap:17px
+}
+:root[data-device=duoOpen] #assistant:not(.in-chat,.typing,.attending,.reading):not(:has(.ai-context[aria-expanded=true])) .plan-voice {
+  position:absolute; left:3%; top:calc(var(--safe) + 57px); bottom:max(24px,var(--bottom)); width:43%;
+  height:auto; padding-bottom:4svh; padding-inline:5px
+}
+:root[data-device=duoOpen] #assistant .plan-voice .voice-seat { width:min(95%,40svh,350px) }
+:root[data-device=duoOpen] #assistant .ai-examples button { min-height:66px; padding-inline:15px }
+:root[data-device=duoOpen] #assistant .ai-examples button span { font-size:.97rem }
+:root[data-device=duoOpen] #assistant .plan-now { min-height:51px }
+:root[data-device=duoOpen] #assistant .ai-input { margin:0 }
+:root[data-device=duoOpen] #assistant .plan-venue { border-radius:20px; gap:15px; padding:13px }
+:root[data-device=duoOpen] #assistant .ai-close { right:4% }
+:root[data-device=duoOpen] #assistant .ai-log article { max-width:650px; margin-inline:auto }
+:root[data-device=duoOpen] #assistant .ai-log .ai-place { max-width:605px }
+:root[data-device=duoOpen] dialog:is(#picker,#options):not(:has(.presenter,.menu-viewport)) {
+  max-width:min(630px,76vw); border-radius:29px; margin:auto; max-height:calc(100dvh - var(--safe) - var(--bottom) - 24px);
+  padding-bottom:22px
+}
+:root[data-device=duoOpen] dialog:is(#picker,#options):not(:has(.presenter,.menu-viewport))::backdrop {
+  -webkit-backdrop-filter:blur(13px); backdrop-filter:blur(13px); background:#0009
+}
+:root[data-device=duoOpen] dialog#picker .inline-edit { padding-bottom:0 }
+:root[data-device=duoOpen] dialog:is(#picker,#options):has(.venue-picker) { height:min(84dvh,665px) }
+:root[data-device=duoOpen] #app .meal-dish .price { min-width:3.4em }
+:root[data-device=duoOpen] body[data-screen=L03] #app:not(:has(.plan-cover,.host-cover)) .field { display:block }
+:root[data-device=duoOpen] body[data-screen=L03] #app:not(:has(.plan-cover,.host-cover)) .journal-input { display:block }
+:root[data-device=duoOpen] body[data-screen=L03] #app:not(:has(.plan-cover,.host-cover)) .choose-venue { width:min(100%,714px) }
+
+
+:root[data-device=duoOpen] #app .jr[data-page=S02] > .sticky .primary:only-child,
+:root[data-device=duoOpen] #app .jr:has(.taste-check) > .sticky .primary:only-child {
+  justify-self:center; margin-inline:auto; display:block; width:min(100%,440px); flex:1 1 auto
+}
+:root[data-device=duoOpen] #app .jr[data-page=S02]:not(:has(.meal-when))>.jblock { max-width:740px; width:100%; margin-inline:auto }
+:root[data-device=duoOpen] body[data-screen=L03] #app:not(:has(.plan-cover,.host-cover)) > :not(.topbar,.sticky,.plan-delete) {
+  width:min(100%,675px); margin-inline:auto
+}
+:root[data-device=duoOpen] body[data-screen=L03] #app:not(:has(.plan-cover,.host-cover)) .plan-times { justify-content:flex-start; margin-block:12px }
+:root[data-device=duoOpen] body[data-screen=L03] #app:not(:has(.plan-cover,.host-cover)) .plan-party { display:block }
+:root[data-device=duoOpen] #picker:has(.venue-picker) .venue-picker { height:calc(100% - 12px) }
+:root[data-device=duoOpen] #picker:has(.venue-picker) .branch-results { flex:1; min-height:0; padding-bottom:8px }
+:root[data-device=duoOpen] body.has-cover #app .m-view .venue-heading.poster .poster-art::after {
+  background:linear-gradient(#0008,transparent 30%,transparent 56%,#050505c4 90%,#050505ee)
+}
+:root[data-device=duoOpen] #app .discovery-cover .film-link .poster-art img { object-position:center 29% }
+:root[data-device=duoOpen] #app .m-view .m-gallery[data-cover] .m-hero { position:relative }
+
+:root[data-device=duoFold] .artwork-stack { width:min(68%,230px) }
+
+/* Some portraits have a high focal point. Keep the lifted dumpling inside
+   the frame when a portrait dish photograph fills a short, wide banner. */
+:root[data-device=duoOpen] #app .spotlight[data-idea=orchard] img { object-position:50% 28% }
+:root[data-device=duoPort] #app .spotlight[data-idea=orchard] img { object-position:50% 34% }
+:root[data-device=duoPort] #app .dining .table-heading.poster { min-height:32svh }
+:root[data-device=duoPort] #app :is(.table-heading,.venue-heading,.meal-poster,.film-link,.plan-cover) .poster-art[data-focus=dumpling] img { object-position:center 26% }
+:root[data-device=duoFold] #app :is(.table-heading,.venue-heading,.meal-poster,.film-link,.plan-cover) .poster-art[data-focus=dumpling] img { object-position:center 28% }
+:root[data-device=duoOpen] #app .film-link .poster-art[data-focus=dumpling] img { object-position:50% 25% }
+
+
+@container meal-list (max-width:19rem) {
+  :root[data-device=duoOpen] #app .meal-items .line { gap:5px 14px }
+  :root[data-device=duoOpen] #app .meal-dish:has(.meal-thumb) { grid-template-columns:68px minmax(0,1fr) auto 17px }
+  :root[data-device=duoOpen] #app .meal-items .meal-dish .meal-thumb { width:68px; height:67px }
+}
+:root[data-device=duoOpen] #app .meal-dish .grow { text-wrap:pretty }
+:root[data-device=duoOpen] #app .meal-dish .grow small { white-space:normal }
+:root[data-device=duoOpen] #app .m-view .menu-nav { top:calc(var(--safe) + 61px) }
+:root[data-device=duoOpen] #app .m-view:has(.menu-query) .menu-nav { top:var(--menu-top) }
+
+
+/* The closed device can also be turned sideways. At this height content
+   must not start below a tall poster or a permanent two-row dock. */
+/* Leave room for preparation notes on a short display. Retain the larger
+   title for simple tickets, and scrolling for long or enlarged text. */
+:root[data-device=duoTurn] #picker .presenter .present-copy:has(p,small,.staff-change,.staff-request) {
+  font-size:clamp(1.36rem,6.1svh,1.75rem); line-height:1.24; padding-block:6px
+}
+:root[data-device=duoTurn] #picker .present-copy:has(p,small,.staff-change,.staff-request) .d-big { margin-bottom:10px }
+:root[data-device=duoTurn] #app .spotlight {
+  min-height:clamp(243px,65svh,328px); padding:calc(var(--safe) + 89px) 20px 3px; justify-content:flex-start
+}
+:root[data-device=duoTurn] #app .spotlight-info { width:100%; text-align:left }
+:root[data-device=duoTurn] #app .spotlight-info h2 { margin:0 0 7px; font-size:clamp(1.62rem,5.6vw,2.42rem) }
+:root[data-device=duoTurn] #app .spotlight-info p { margin-inline:0; text-align:left; font-size:.93rem }
+:root[data-device=duoTurn] #app .spotlight-actions { justify-content:flex-start; margin-top:12px }
+:root[data-device=duoTurn] #app .spotlight-art::after { background:linear-gradient(90deg,#0505059d,transparent 66%),linear-gradient(#0004,transparent 38%,transparent 59%,#050505bb 89%,#050505) }
+:root[data-device=duoTurn] #app .spotlight[data-idea=orchard] img { object-position:50% 26% }
+:root[data-device=duoTurn] #app .tonight-top h1 { font-size:1.63rem }
+:root[data-device=duoTurn] #app .tonight-dots { padding-bottom:0 }
+:root[data-device=duoTurn] #app .food-rail h2 { margin:0 0 5px }
+:root[data-device=duoTurn] #app .food-tile { flex-basis:40% }
+:root[data-device=duoTurn] #app .film-tile .film-link { min-height:60svh; padding-top:calc(var(--safe) + 108px) }
+:root[data-device=duoTurn] #app .film-link strong { font-size:1.8rem }
+:root[data-device=duoTurn] #app .poster-art[data-focus=dumpling] img { object-position:50% 24% }
+:root[data-device=duoTurn] #app :is(.meal-poster,.list-heading.poster,.table-heading.poster,.venue-heading.poster,.plan-cover,.taste-cover) {
+  min-height:clamp(162px,42svh,226px); padding-top:calc(var(--safe) + 82px)
+}
+:root[data-device=duoTurn] #app .poster > .poster-credit { top:calc(var(--safe) + 64px) }
+:root[data-device=duoTurn] #app .poster h2 { font-size:1.76rem; max-width:80% }
+:root[data-device=duoTurn] #app .profile-hero { min-height:46svh }
+:root[data-device=duoTurn] #app .taste-question { min-height:46svh; padding-top:calc(var(--safe) + 90px) }
+:root[data-device=duoTurn] #app .dish-lead .m-gallery[data-cover] .m-hero { height:54svh }
+:root[data-device=duoTurn] #app .capture-page .capture-frame { flex-basis:162px }
+:root[data-device=duoTurn] #app .capture-page .capture-actions { gap:8px }
+:root[data-device=duoTurn] #app .capture-page .capture-strip { margin:0 }
+:root[data-device=duoTurn] #app .capture-page { gap:5px }
+:root[data-device=duoTurn] #app .m-view:has(.menu-query) .menu-nav { position:static }
+:root[data-device=duoTurn] #app .m-view .m-dock,:root[data-device=duoTurn] #app .sticky { padding-top:8px; padding-bottom:max(13px,calc(var(--bottom) - 8px)) }
+:root[data-device=duoTurn] #app .first-meal { padding-top:9px }
+:root[data-device=duoTurn] #app .first-meal .artwork-stack { max-width:195px }
+:root[data-device=duoTurn] .map-explore .sheet-track { --mid-top:38% }
+:root[data-device=duoTurn] #app .m-view .scan-rate-card { margin:0 }
+:root[data-device=duoTurn] #app .meal-items .line { padding-block:8px; min-height:68px }
+:root[data-device=duoTurn] #app .meal-items .meal-thumb { width:64px; height:53px }
+:root[data-device=duoTurn] #app .visit-cover[data-cover] { min-height:57svh }
+:root[data-device=duoTurn] #app .visit-cover .visit-heading h2 { font-size:1.74rem }
+:root[data-device=duoTurn] #app .poster.meal-poster h2 { max-width:none }
+:root[data-device=duoTurn] #app .topbar > strong { font-size:1rem }
+:root[data-device=duoTurn] #app .m-view .dish-heading h2 { font-size:1.8rem }
+:root[data-device=duoTurn] #app .dish-lead .dish-heading.over-art { margin-top:-45px }
+:root[data-device=duoTurn] #assistant .plan-voice { padding-bottom:0 }
+:root[data-device=duoTurn] #assistant .plan-voice h2 { margin-block:5px; font-size:1.22rem }
+:root[data-device=duoTurn] #assistant .ai-examples { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px }
+:root[data-device=duoTurn] #assistant .ai-examples button { font-size:.81rem; padding:4px 5px; min-height:48px; justify-content:center }
+:root[data-device=duoTurn] #assistant .ai-examples button .ic { width:18px }
+:root[data-device=duoTurn] #assistant .ai-stage { gap:6px; padding-bottom:max(12px,var(--bottom)) }
+
+
+:root[data-device=duoTurn] #assistant:not(.typing,.has-wait) .ai-examples:not([hidden]) { display:grid }
+:root[data-device=duoTurn] #assistant:not(.typing) .plan-venue:not([hidden]) { display:flex }
+:root[data-device=duoTurn] #assistant .plan-venue .plan-manual { min-width:44px; width:auto; padding:6px 10px }
+:root[data-device=duoTurn] #assistant .plan-venue .plan-manual span { display:inline }
+:root[data-device=duoTurn] #assistant .plan-venue img { width:44px; height:44px }
+
+
+/* Keep quantity, edit and undo targets at least 44pt. Reclaim vertical
+   space from art and margins as the recommended table gains a fourth dish. */
+:root[data-device=duoFold] { --order-gap:8px; --order-photo:64px }
+:root[data-device=duoOpen] { --order-gap:11px; --order-photo:84px }
+:root[data-device=duoOpen] .dining:has(> .d-block:nth-child(4 of .d-block)) { --order-gap:8px; --order-photo:66px }
+:root[data-device=duoFold] .dining:has(> .d-block:nth-child(4 of .d-block)) { --order-gap:6px; --order-photo:60px }
+:root[data-device=duoPort] .dining:has(> .d-block:nth-child(4 of .d-block)) { --order-gap:9px; --order-photo:72px }
+:root[data-device=slab] .dining:has(> .d-block:nth-child(4 of .d-block)) { --order-gap:10px }
+#app .dining[data-page=T01] > .d-block:has(> .order-line) { padding-block:var(--order-gap,14px) }
+:root[data-device=duoFold] #app .dining:has(> .d-block:nth-child(4 of .d-block)) .table-heading.poster h2 { font-size:clamp(1.58rem,6vw,2.12rem) }
+:root:is([data-device=duoFold],[data-device=duoPort],[data-device=duoOpen]) #app .dining .order-line .d-photo-wrap { width:var(--order-photo,84px) }
+:root[data-device=duoFold] #app .dining[data-page=T01] .order-line .order-edit { margin-block:-3px }
+/* Keep receipt actions clear of the dock on a folded four-dish table.
+   Leave room to wrap a longer price or a second currency. */
+:root[data-device=duoFold] #app .order-line .dish-kcal:has(+ .line-price) {
+  display:inline-flex; margin:0 9px 0 0; vertical-align:middle
+}
+:root[data-device=duoFold] #app .dining[data-page=T01] .order-line .dish-kcal + .line-price {
+  display:inline-block; max-width:100%; margin-top:0; vertical-align:middle
+}
+:root:is([data-device=duoFold],[data-device=duoOpen]) #app .dining[data-page=T01] > .d-tools { padding-block:1px }
+:root:is([data-device=duoFold],[data-device=duoOpen]) #app .dining[data-page=T01] > .d-block + .d-actions {
+  padding-block:0; margin:10px 0 6px; gap:6px
+}
+#app .dining[data-page=T01] > .d-block + .d-actions:has(> :nth-child(4)) > .d-btn {
+  padding-inline:8px; font-size:.89rem
+}
+:root:is([data-device=duoFold],[data-device=duoOpen]) #app .dining[data-page=T01] > .order-status { margin-top:2px }
+
+/* Let the summary and the proposed dishes size independently. */
+:root:is([data-device=duoOpen],[data-device=duoTurn]) #app .dining[data-page=T03]:has(>.order-heading) > .preview-stack {
+  grid-column:2; grid-row:1 / span 5; min-width:0; align-self:start
+}
+:root:is([data-device=duoOpen],[data-device=duoTurn]) body.has-cover[data-screen=F02] #app .topbar > strong {
+  opacity:1; text-shadow:none
+}
+
+/* Short outer landscape. Keep a complete dish image on the eye level of
+   the selectable sizes. Leave the dock clear of the side navigation. */
+:root[data-device=duoTurn] body.has-cover #app .m-view:has(.dish-lead.pictured) {
+  display:grid; grid-template-columns:var(--pane) minmax(0,1fr); grid-auto-rows:max-content;
+  column-gap:var(--gutter); align-items:start; min-height:var(--room); padding-bottom:0
+}
+:root[data-device=duoTurn] body.has-cover #app .dish-lead.pictured { display:contents }
+:root[data-device=duoTurn] #app :is(.m-view:has(.dish-lead.pictured),.dish-lead.pictured)>* { grid-column:2; min-width:0 }
+:root[data-device=duoTurn] body.has-cover #app .dish-lead.pictured .m-gallery[data-cover] {
+  grid-column:1; grid-row:1/span 65; min-width:0; align-self:start; top:0; position:sticky;
+  display:flex; padding:0; justify-content:flex-start; overflow:auto hidden; width:calc(100% + 18px);
+  margin:calc(-1 * var(--toolbar)) 0 0 -18px; height:100svh; min-height:0; max-height:none; border-radius:0
+}
+:root[data-device=duoTurn] #app .dish-lead.pictured .m-gallery[data-cover] .m-hero { height:100%; margin:0; min-height:0 }
+:root[data-device=duoTurn] #app .dish-lead.pictured .dish-heading.over-art {
+  display:flex; flex-wrap:wrap; gap:1px 8px; margin:7px 0 0; padding:3px 0 0; align-items:baseline; text-shadow:none
+}
+:root[data-device=duoTurn] #app .dish-lead.pictured .dish-heading h2 { font-size:1.5rem; font-weight:715 }
+:root[data-device=duoTurn] #app .dish-lead.pictured .dish-heading strong { font-size:1.15rem }
+:root[data-device=duoTurn] #app .dish-lead.pictured .portion-switch { margin:5px 0 11px }
+:root[data-device=duoTurn] #app .dish-lead.pictured .portion-switch button { padding:7px 10px; flex:1 0 78px }
+:root[data-device=duoTurn] #app .m-view:has(.dish-lead.pictured) :is(.dish-actions,.dish-check,.dish-byline) {
+  gap:5px; flex-wrap:wrap; margin-inline:0; min-width:0
+}
+:root[data-device=duoTurn] #app .m-view:has(.dish-lead.pictured) .dish-actions button { font-size:.86rem; padding-inline:10px }
+:root[data-device=duoTurn] #app .m-view:has(.dish-lead.pictured) .more-dishes,
+:root[data-device=duoTurn] #app .m-view:has(.dish-lead.pictured) .more-dishes .film-strip { padding-inline:0; margin-inline:0 }
+:root[data-device=duoTurn] #app .m-view:has(.dish-lead.pictured) .dish-dock {
+  grid-column:2; grid-row:65; align-self:end; margin:10px -18px 0 -8px; padding-inline:8px 13px; gap:6px; bottom:0
+}
+:root[data-device=duoTurn] body.has-cover #app .m-view:has(.dish-lead.pictured) .dish-dock:has(.table-receipt) { grid-column:1/-1; grid-row:66; margin-inline:-18px }
+:root[data-device=duoTurn] body.has-cover #app .meal-feature:has(.meal-poster) .sticky { grid-column:1/-1; grid-row:65; margin:0 -18px; align-self:end }
+:root[data-device=duoTurn] body.has-cover #app .meal-feature .poster.meal-poster { padding-bottom:calc(93px + var(--bottom)) }
+:root[data-device=duoTurn] #app .dish-dock:not(:has(.table-receipt)) button { padding-inline:10px }
+:root[data-device=duoTurn] body.has-cover #app:has(.dish-lead.pictured) { padding-bottom:0 }
+
+
+:root[data-device=duoTurn] #app .m-view .dish-dock:has(.table-receipt) { gap:13px; padding-inline:14px }
+:root[data-device=duoTurn] #app .m-view .dish-dock .table-receipt .cart-copy {
+  display:grid; justify-items:start; gap:1px
+}
+:root[data-device=duoTurn] #app .m-view .dish-dock .table-receipt .cart-copy small { text-align:left }
+:root[data-device=duoTurn] #app .m-view .dish-dock .scan-qty { flex:none; gap:1px }
+:root[data-device=duoTurn] #app .m-view .dish-dock .scan-qty b { min-width:1.8em }
+:root[data-device=duoTurn] #app .m-view .dish-dock .scan-qty .option-add { padding-inline:13px }
+
+
+:root[data-device=duoTurn] body.has-cover #app .m-view:has(.venue-heading.poster)>.m-dock {
+  grid-column:1/-1; grid-row:66; margin:8px -18px 0; align-self:end
+}
+:root[data-device=duoTurn] body.has-cover #app .dining:has(>.table-heading.poster)>.d-bar { grid-column:1/-1; grid-row:66; align-self:end }
+:root[data-device=duoTurn] #app .dining .set-contents .d-row { display:grid; grid-template-columns:55px minmax(0,1fr); gap:2px 10px }
+:root[data-device=duoTurn] #app .set-contents .d-row .d-photo-wrap { grid-row:1/span 2; width:55px }
+:root[data-device=duoTurn] #app .set-contents .d-row .d-photo { width:55px; height:61px }
+:root[data-device=duoTurn] #app .set-contents .d-row>div { grid-column:2; align-self:end; text-wrap:pretty }
+:root[data-device=duoTurn] #app .set-contents .d-row>strong { grid-column:2; text-align:left; font-size:.87rem; font-weight:540; color:var(--muted) }
+:root[data-device=duoTurn] #app .set-contents .d-row>strong br { display:none }
+:root[data-device=duoTurn] #app .set-contents .d-row>strong { display:flex; align-items:center; justify-content:space-between }
+:root[data-device=duoTurn]:lang(en) body.has-cover #app :is(.plan-cover,.list-heading,.taste-cover) h2 {
+  max-width:100%; font-size:clamp(23px,3.8vw,30px); overflow-wrap:normal; word-break:normal; line-height:1.11; text-wrap:balance
+}
+:root[data-device=duoTurn]:lang(en) #app .dining .order-line { flex-wrap:wrap; row-gap:0 }
+:root[data-device=duoTurn]:lang(en) #app .dining .order-line .order-edit { flex:1 0 100%; width:100% }
+:root[data-device=duoTurn]:lang(en) #app .dining .order-line .d-qty { margin-left:auto }
+:root[data-device=duoTurn]:lang(en) #app .dining[data-page=T03] .d-block[data-motion-key^=preview-] .d-row>div { grid-column:2/-1; align-self:center }
+:root[data-device=duoTurn]:lang(en) #app .dining[data-page=T03] .d-block[data-motion-key^=preview-] .d-row>strong { grid-column:2/-1; grid-row:2; font-size:.9rem; max-width:100% }
+:root[data-device=duoTurn]:lang(en) #app .dining[data-page=T03] .d-block[data-motion-key^=preview-] .pick-reason { grid-row:3; grid-column:2/-1 }
+:root[data-device=duoTurn]:lang(en) #app .dining[data-page=T03] .d-block[data-motion-key^=preview-] .d-controls { grid-row:4; grid-column:1/-1 }
+:root[data-device=duoTurn]:lang(en) #app .dining[data-page=T03] .d-row>.d-photo-wrap { grid-row:1/4 }
+
+
+:root[data-device=duoTurn] body.has-cover #app .m-view .venue-heading.poster {
+  padding:calc(var(--safe) + 77px) 16px 21px; height:calc(100svh - var(--bottom) - 70px); margin-bottom:0
+}
+:root[data-device=duoTurn] body.has-cover #app .m-view .venue-heading.poster h2 { font-size:1.59rem; text-wrap:pretty }
+:root[data-device=duoTurn] #app .dining .set-contents .d-row>strong { justify-content:flex-start; gap:7px; flex-wrap:wrap }
+:root[data-device=duoTurn] #app .dining .set-contents .set-qty::after { content:" ·"; margin-left:4px; opacity:.65 }
+:root[data-device=duoTurn] #app .dining .set-contents .d-row .d-photo-wrap small { font-size:.64rem }
+:root[data-device=duoTurn] body.has-cover #app .poster.plan-cover .choose-venue strong {
+  font-size:clamp(22px,3.8vw,27px); overflow-wrap:break-word; text-wrap:pretty; max-width:100%; min-width:0
+}
+:root[data-device=duoTurn] body.has-cover #app .poster.plan-cover .choose-venue { gap:4px; padding-inline:0 }
+:root[data-device=duoTurn] body.has-cover #app .poster.plan-cover .choose-venue svg { width:16px }
+:root[data-device=duoTurn]:lang(en) #app .dining .order-line {
+  display:grid; grid-template-columns:56px minmax(0,1fr); grid-auto-rows:max-content; gap:2px 10px
+}
+:root[data-device=duoTurn]:lang(en) #app .dining .order-line .d-photo-wrap { grid-area:1/1 }
+:root[data-device=duoTurn]:lang(en) #app .dining .order-line>div { grid-column:2; min-width:0 }
+:root[data-device=duoTurn]:lang(en) #app .dining .order-line:not(:has(.d-photo-wrap)) > div { grid-column:1/-1 }
+:root[data-device=duoTurn]:lang(en) #app .dining .order-line .d-controls { grid-column:1/-1; justify-content:flex-end }
+

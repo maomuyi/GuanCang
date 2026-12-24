@@ -24,6 +24,7 @@ const url = pathToFileURL(path.join(app,'V2/index.html')).href
         if (flag) window.enjoyRehearsal=true
       },demo)
       await p.goto(url)
+      await require('./sample-catalog.cjs')(p, 'H03')
       await p.locator('.nearby-feed .venue').first().waitFor()
       return p
     }
@@ -41,7 +42,7 @@ const url = pathToFileURL(path.join(app,'V2/index.html')).href
     const firstScreen=async page=>{
       const rects=await page.locator('.nearby-feed .venue').evaluateAll(rows=>rows.slice(0,3).map(row=>{
         const bottom=row.querySelector('.dishJump').getBoundingClientRect().bottom
-        return [bottom<=document.querySelector('#tabs').getBoundingClientRect().top+1,
+        return [bottom<=document.querySelector('.sheet-track').getBoundingClientRect().bottom+1,
           !!row.querySelector('.why')?.innerText.trim(),row.innerText]
       }))
       assert.equal(rects.length,3)
@@ -127,7 +128,7 @@ const url = pathToFileURL(path.join(app,'V2/index.html')).href
     await snap('venue-source')
     await text('点什么')
     const first=p.locator('.m-dish').filter({hasText:'小笼包'}).first()
-    assert.match(await first.innerText(),/菜式示意[\s\S]*Xiao Long Bao[\s\S]*6 只/)
+    assert.match(await first.innerText(),/AI 生成[\s\S]*Xiao Long Bao[\s\S]*6 只/)
     await snap('menu')
     await first.getByText('鲜肉小笼包',{exact:true}).first().tap()
     await tap('加入这一桌')
@@ -152,8 +153,22 @@ const url = pathToFileURL(path.join(app,'V2/index.html')).href
     await tap('撤销人数调整')
     assert.equal(await run(()=>table().count),2)
     await tap('保存这一桌')
-    await p.fill('#dn-template','两人午饭')
+    await p.fill('#dn-template','   ')
     await tap('保存当前搭配')
+    assert.match(await p.innerText('#picker [role=alert]'),/请填写方案名称/)
+    await p.fill('#dn-template','两人午饭')
+    const beforeSave = await run(()=>s.templates.length)
+    await run(()=>{
+      window.originalSetItem = Storage.prototype.setItem
+      Storage.prototype.setItem = () => { throw new Error('quota') }
+    })
+    await tap('保存当前搭配')
+    assert.deepEqual(await run(()=>[picker.open,s.templates.length]), [true,beforeSave])
+    assert.match(await p.innerText('#picker [role=alert]'), /未保存/)
+    assert.equal(await p.inputValue('#dn-template'),'两人午饭')
+    await run(()=>{ Storage.prototype.setItem = window.originalSetItem })
+    await tap('保存当前搭配')
+    assert.deepEqual(await run(()=>[current().id,picker.open]),['T01',false])
     assert.deepEqual(await run(()=>[s.templates[0].name,s.templates[0].items[0].dish]),['两人午饭','din-dumpling'])
     console.log('PASS discovery, location fallback, link resolution, branch choice, serving, locks and saved set')
     await run(()=>{
@@ -205,6 +220,8 @@ const url = pathToFileURL(path.join(app,'V2/index.html')).href
     console.log('PASS optional resize additions, preview cancellation, price differences, undo and hard restrictions')
     await text('我的饮食档案')
     await p.locator('.taste-quiz summary').tap()
+    await tap('下一道')
+    assert.match(await p.innerText('.taste-question'),/海鲜叻沙/)
     await tap('不喜欢')
     await tap('上一道')
     await tap('撤回这道选择')
@@ -215,6 +232,7 @@ const url = pathToFileURL(path.join(app,'V2/index.html')).href
     await tap('保存档案')
     assert.deepEqual(await run(()=>['bay-laksa','song-ribs'].map(id=>agentTools.memory.preference(dish(id)))),[-1,0])
     await tap('首页')
+    await tap('搜索餐厅')
     await search('南岸小馆')
     await p.locator('.branch-choice').first().tap()
     const disliked=p.locator('.m-dish').filter({hasText:'海鲜叻沙'}).first()
@@ -246,11 +264,9 @@ const url = pathToFileURL(path.join(app,'V2/index.html')).href
     const totals=()=>p.locator('.visit-overview b').allTextContents()
     assert.deepEqual(await totals(),['5','3','3'])
     await snap('journal')
-    await tap('分享星图')
-    assert.match(await p.innerText('.jpreview'),/5 顿饭[\s\S]*3 家店/)
-    assert.doesNotMatch(await p.innerText('.jpreview'),/private-|南岸|小铺|103\.868/)
-    await snap('share')
-    await back()
+    // A city-level footprint is the only export on the journal landing page.
+    assert.deepEqual(await p.getByRole('button',{name:/分享/}).evaluateAll(rows=>rows.map(n=>n.ariaLabel)),['分享食旅星图'])
+    assert.equal(await run(()=>typeof pages.P01),'undefined')
     await tap('我的')
     await text('设置与隐私')
     await text('数据与权限')
@@ -293,11 +309,12 @@ const url = pathToFileURL(path.join(app,'V2/index.html')).href
     await tap('重试保存')
     assert.deepEqual(await totals(),['4','3','3'])
     await p.reload()
+    await require('./sample-catalog.cjs')(p)
     await tap('食旅星图')
     assert.deepEqual(await totals(),['4','3','3'])
-    console.log('PASS quiz undo and signals, distinct meals and venues, share privacy, local export, quota failure and retry')
+    console.log('PASS quiz undo and signals, distinct meals and venues, private journal, local export, quota failure and retry')
     await p.setViewportSize({width:320,height:568})
-    await run(()=>{s.lang='en';document.documentElement.style.fontSize='20px';root('H01')})
+    await run(()=>{s.lang='en';document.documentElement.style.fontSize='20px';root('H03')})
     await snap('home-narrow')
     assert(await run(()=>[...document.querySelectorAll('.venue,.sheet-track,.venue div,.venue .detailBtn')]
       .every(el=>el.scrollWidth<=el.clientWidth+1)))

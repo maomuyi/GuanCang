@@ -1,0 +1,42 @@
+/* One quiet response to a completed choice. It never covers a control. */
+.seat-imprint {
+  position:fixed; z-index:50; pointer-events:none; border:1px solid #e9c288;
+  border-radius:50%; box-shadow:0 0 7px #f8ca8661,inset 0 0 6px #f2bb6a38
+}
+:root[data-skin=day] .seat-imprint { border-color:#a8642b }
+.seat-imprint.heart-outline { border:0; box-shadow:none; color:#f15c73 }
+.heart-outline .ic { display:block; width:100%; height:100%; stroke-width:1; fill:none }
+#app .appearance-picker [data-look] { position:relative }
+.look-rim { position:absolute; inset:0 0 auto; border-radius:16px; pointer-events:none;
+  box-shadow:0 0 0 2px var(--gold-ink),inset 0 0 0 1px #fffb; opacity:0 }
+#app .taste-question .taste-progress i { border-radius:3px; transform-origin:left }
+#app .taste-question .taste-progress i.answered { background:#d6b586 }
+#app .taste-question .taste-progress i.current { background:#fff; box-shadow:0 0 9px #ffe2af4d }
+#app .taste-quiz .jchoices button { box-shadow:var(--emboss); position:relative }
+#app .direct-quiz .direct-count { font-variant-numeric:tabular-nums }
+#app .dining .preview-lock .ic { transform-origin:50% 70% }
+#picker .presenter { overflow:hidden; touch-action:pan-y pinch-zoom }
+#picker .presenter .present-copy { touch-action:pan-y pinch-zoom }
+#picker .presenter .present-index { display:grid; grid-template-columns:minmax(42px,auto); gap:7px; text-align:center }
+.present-course {
+  display:flex; height:3px; width:100%; border-radius:4px; background:#fff2;
+  position:relative; overflow:hidden
+}
+.present-course i {
+  display:block; position:absolute; inset-block:0; border-radius:inherit;
+  left:calc(100% * var(--at) / var(--total)); width:calc(100% / var(--total));
+  background:linear-gradient(90deg,#c4985c,#fff0d1)
+}
+#picker .presenter footer { background:linear-gradient(145deg,#36302b,#211f1d); box-shadow:var(--burnish) }
+#picker .presenter footer button { color:#f6e8cb }
+#picker .presenter .present-language [aria-pressed=true] { background:#f6f0e3; color:#18140f }
+@media(prefers-reduced-motion:no-preference){
+  #app .taste-quiz .jchoices button:active { scale:.96 }
+  #app .meal-heart .ic { transition:color .17s ease,fill .19s ease }
+  #picker .presenter .present-language [aria-pressed=true] { transition:background-color .18s var(--motion-ease) }
+}
+@media(prefers-contrast:more){
+  .present-course { background:#666 }
+  .present-course i { background:white }
+}
+

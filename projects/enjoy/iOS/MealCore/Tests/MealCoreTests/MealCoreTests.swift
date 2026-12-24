@@ -64,6 +64,58 @@ final class MealCoreTests: XCTestCase {
     XCTAssertEqual(readings.map(\.text), ["Rice $19", "Tea $4", "Soup $12"])
     XCTAssertEqual(readings.map(\.confidence), [0.45, nil, 0.97])
   }
+  func testMenuRowKeepsBothNameAndPriceInPhoto() throws {
+    let rows = MealCore.readings([
+      .init(text: "Tea", x: 0.1, y: 0.1, height: 0.18),
+      .init(text: "$5", x: 0.9, y: 0.81, height: 0.06),
+      .init(text: "Soup", x: 0.1, y: 0.80, height: 0.04)
+    ])
+    XCTAssertEqual(rows.map(\.text), ["Soup $5", "Tea"])
+    let area = try XCTUnwrap(rows.first?.imageBand)
+    XCTAssertEqual(area.lowerBound, 0.16, accuracy: 0.0001)
+    XCTAssertEqual(area.upperBound, 0.22, accuracy: 0.0001)
+    XCTAssertEqual(try XCTUnwrap(rows.last?.imageBand).upperBound, 0.99, accuracy: 0.0001)
+  }
+  func testOutOfBoundsObservationsCannotInventAPosition() throws {
+    let rows = MealCore.readings([
+      .init(text: "Title", x: 0.1, y: 0.995, height: 0.04),
+      .init(text: "Bad", x: 0.1, y: 0.64, height: 0),
+      .init(text: "Price", x: 0.7, y: 0.01, height: 0.04)
+    ])
+    XCTAssertEqual(rows[0].imageBand?.lowerBound, 0)
+    XCTAssertNil(rows[1].imageBand)
+    XCTAssertEqual(rows[2].imageBand?.upperBound, 1)
+  }
+  func testMenuFrameCoversEveryColumnAndRejectsIncompleteWidths() throws {
+    let rows = MealCore.readings([
+      .init(text: "Tea", x: 0.09, y: 0.69, height: 0.04, width: 0.23),
+      .init(text: "$4", x: 0.82, y: 0.70, height: 0.025, width: 0.12),
+      .init(text: "Soup", x: 0.09, y: 0.23, height: 0.06),
+      .init(text: "Test", x: -0.2, y: 0.08, height: 0.03, width: 0.24),
+    ])
+    XCTAssertEqual(rows.count, 3)
+    let span = try XCTUnwrap(rows.first?.imageSpan)
+    XCTAssertEqual(span.lowerBound, 0.09, accuracy: 0.0001)
+    XCTAssertEqual(span.upperBound, 0.94, accuracy: 0.0001)
+    XCTAssertNil(rows[1].imageSpan)
+    XCTAssertNil(rows[2].imageSpan)
+  }
+  func testTranslatedNameStopsBeforeSeparateCurrencyAndAmount() throws {
+    let rows = MealCore.readings([
+      .init(text: "Chicken", x: 0.10, y: 0.90, height: 0.04, width: 0.17),
+      .init(text: "Rice", x: 0.30, y: 0.90, height: 0.04, width: 0.10),
+      .init(text: "15.50", x: 0.79, y: 0.90, height: 0.04, width: 0.15),
+      .init(text: "S$", x: 0.71, y: 0.90, height: 0.04, width: 0.07),
+      .init(text: "Tea", x: 0.08, y: 0.63, height: 0.04, width: 0.16),
+      .init(text: "$5.80", x: 0.45, y: 0.63, height: 0.04, width: 0.19),
+      .init(text: "Cake 2 pcs", x: 0.09, y: 0.40, height: 0.04, width: 0.20),
+      .init(text: "Juice", x: 0.10, y: 0.22, height: 0.04, width: 0.40),
+      .init(text: "$8", x: 0.38, y: 0.22, height: 0.04, width: 0.12),
+    ])
+    XCTAssertEqual(rows.map(\.priceStart), [0.71, 0.45, nil, nil])
+    XCTAssertEqual(rows.first?.text, "Chicken Rice S$ 15.50")
+  }
+
   func testExactPriceMatching() throws {
     let dishes: [MealCore.Candidate] = [
       .init(id: 1, names: ["Chicken Rice", "鸡饭"], multipleSizes: false),

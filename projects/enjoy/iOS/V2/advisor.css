@@ -1,0 +1,342 @@
+/* A consultation stays in one room. The lit face of the next proposal
+   moves into view while context, close button and composer stay in place. */
+:root {
+  --burnish:inset 0 1px .3px #fff4,inset 0 -1px .5px #ffefd918,inset 0 0 0 1px #ffefdb12;
+  --velvet:#211e1ae6; --brass:#ebcfaa; --line-light:#fff1dd26;
+  --soft-glass:linear-gradient(125deg,#fff5e51c,transparent 45%,#f5e6d309),#ffffff0b;
+}
+#assistant .plan-voice p[role=button]:not(:empty) {
+  display:flex; min-height:44px; align-items:center; justify-content:center; gap:7px;
+  cursor:pointer; pointer-events:auto; padding-inline:6px;
+}
+#assistant:is([data-phase=idle],[data-phase=paused]) .plan-voice p[role=button]:not(:empty)::after {
+  content:""; display:block; width:7px; height:7px; border:solid currentColor; border-width:1.5px 1.5px 0 0;
+  transform:rotate(45deg); flex:none
+}
+#assistant.consulting {
+  background:radial-gradient(ellipse 90% 50% at 15% 8%,#332a215e,transparent),#090909;
+  --ink:#f9f7f4; --muted:#c1bbb3; --accent:#fbf7ef; color:var(--ink)
+}
+#assistant.consulting .ai-stage::before {
+  content:"ENJOY"; position:absolute; pointer-events:none; top:var(--top); left:50%; height:44px;
+  display:flex; align-items:center; transform:translateX(-49%); font:500 1.14rem var(--serif);
+  letter-spacing:.21em; color:#f6eee4
+}
+#assistant.consulting:not(:has(.voice-toggle:not([hidden]),.ai-cloud)) .ai-context {
+  position:absolute; left:16px; top:var(--top); margin:0; max-width:31%;
+  z-index:3; font-size:.81rem; color:#d8cfc2; gap:4px
+}
+#assistant.consulting .ai-close,#assistant.consulting .voice-toggle,
+#assistant.consulting .ai-input,#assistant .advice-view .glass-touch {
+  border:0; background:var(--soft-glass); box-shadow:var(--burnish);
+}
+#assistant.consulting .ai-input { background:linear-gradient(108deg,#48413a70,#212021d9 52%,#342f2ae5) }
+#assistant.consulting .ai-input:focus-within { box-shadow:var(--burnish),0 0 0 1px var(--brass) }
+#assistant.consulting .ai-input #dn-question { color:#fff }
+#assistant.consulting .ai-input .ai-send { background:#f6ebda }
+#assistant.consulting .ai-log {
+  padding:0 4px 10px; margin:0 -4px; text-align:left;
+  mask-image:linear-gradient(black calc(100% - 14px),transparent)
+}
+#assistant .advice-view { max-width:540px; margin:0 auto; padding-bottom:20px; font-size:.96rem; line-height:1.45 }
+#assistant .advice-view button { text-wrap:pretty; font-weight:520; line-height:1.35; border:0; font-size:inherit; color:inherit }
+#assistant .advice-view .ic { width:18px; height:18px; stroke-width:1.7; flex:none }
+#assistant .advice-request { display:flex; align-items:center; gap:2px; margin:0 0 10px }
+#assistant .advice-request button {
+  display:flex; align-items:center; justify-content:center; padding:0; min-height:44px; min-width:44px;
+  color:var(--muted); background:none; border-radius:12px
+}
+#assistant .advice-request :is(.advice-undo,.advice-history) .ic { width:21px; height:21px }
+#assistant .advice-request .advice-brief {
+  flex:1; justify-content:flex-start; text-align:start; gap:9px; padding:5px 3px; color:#eee6db;
+  font-size:.94rem; font-weight:480; font-variant-numeric:tabular-nums; min-width:0
+}
+#assistant .advice-brief span { min-width:0; text-wrap:pretty }
+#assistant .advice-brief .ic { width:16px; height:16px; color:var(--brass) }
+#assistant .advice-view .advice-picture {
+  width:100%; height:clamp(164px,24.75svh,262px); text-align:left; display:flex; position:relative;
+  background:#26201b; color:white; align-items:flex-end; overflow:hidden; padding:16px 19px; gap:10px;
+  isolation:isolate; border-radius:25px; box-shadow:0 8px 28px #0002
+}
+#assistant .advice-picture img,.advice-picture::after { display:block; position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+#assistant .advice-picture img { object-fit:cover; object-position:center 46%; z-index:-2 }
+.advice-picture::after { content:""; z-index:-1; background:linear-gradient(165deg,#12100c1a,transparent 48%),linear-gradient(transparent 22%,#090604b5 85%,#090505e0); border-radius:inherit; box-shadow:var(--burnish) }
+#assistant .advice-picture span { flex:1; min-width:0; text-shadow:0 1px 7px #0005 }
+#assistant .advice-picture b { font:400 clamp(2rem,10.6vw,3.6rem)/.99 var(--serif); letter-spacing:-.045em; display:block; text-wrap:balance }
+#assistant .advice-picture em { display:block; margin-top:7px; font:500 .8rem/1.45 -apple-system,sans-serif; color:#f1eae0 }
+#assistant .advice-picture small {
+  position:absolute; top:12px; right:13px; color:#fffc; font-size:.69rem; padding:2px 7px;
+  background:#0006; border-radius:12px; font-weight:430; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px)
+}
+#assistant .advice-picture .ic { width:36px; height:36px; padding:9px; background:var(--soft-glass); border-radius:100%; box-shadow:var(--burnish); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px) }
+.advice-reason { margin:14px 3px 3px; color:#f8f4ef; line-height:1.55; font-size:1.02rem; font-weight:480; text-wrap:pretty }
+.advice-alert { font-size:.88rem; color:var(--brass); margin:6px 3px; line-height:1.5 }
+.advice-reason.advice-alert { margin-top:14px; font-size:1rem }
+.advice-view .enquire-cost { color:var(--muted); font-size:.88rem; margin:6px 3px }
+.advice-actions,.paired-line { display:grid; gap:11px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.advice-actions { grid-template-columns:minmax(0,1fr) auto; margin:22px 0 2px; align-items:center; gap:15px }
+#assistant .advice-view .advice-more {
+  display:inline-flex; gap:6px; justify-content:center; align-items:center; min-height:46px; background:none;
+  padding:8px 10px; color:#e1d9ce; font-size:.93rem; border-radius:20px
+}
+#assistant .advice-more .ic { width:23px; height:23px; stroke-width:2.8 }
+#assistant .advice-view>.advice-more { display:flex; margin:auto; justify-self:center }
+#assistant .advice-answer .advice-budget { color:var(--muted); font-size:.83rem; line-height:1.48; margin-top:3px }
+#assistant .advice-answer .estimate-total { padding-top:6px; min-height:48px }
+#assistant .advice-answer .estimate-total span { color:var(--muted) }
+#assistant .advice-answer .estimate-total strong { font-size:1.65rem }
+#assistant .estimate-fold { border-top:1px solid var(--line-light); margin-top:16px }
+#assistant .estimate-fold summary { cursor:pointer; padding-block:6px; list-style:none }
+#assistant .estimate-fold summary::-webkit-details-marker { display:none }
+#assistant .estimate-fold summary span { flex:1 }
+#assistant .estimate-fold summary .ic { width:15px; height:15px; rotate:90deg; color:var(--muted) }
+#assistant .estimate-fold[open] summary .ic { rotate:-90deg }
+#assistant .advice-view .advice-reason:not(.advice-alert) { font-size:.97rem; line-height:1.52; margin:18px 3px 8px }
+
+#assistant .advice-view :is(.advice-primary,.advice-secondary) {
+  width:100%; padding:12px 9px; gap:6px; min-height:50px; border-radius:27px; font-size:1rem; font-weight:580
+}
+#assistant .advice-view .advice-primary {
+  background:linear-gradient(160deg,#fffdf9,#eee5d9); color:#1d1915;
+  box-shadow:inset 0 1px 1px white,inset 0 -2px 2px #76562825,0 4px 12px #0001
+}
+.advice-view .estimate { margin:7px 3px 0 }
+#assistant .advice-view .estimate-row,.estimate-row,.estimate-total {
+  display:flex; align-items:center; width:100%; gap:7px; font-size:.91rem; text-align:left;
+  font-variant-numeric:tabular-nums; justify-content:space-between; min-height:40px
+}
+#assistant .advice-view button.estimate-row { min-height:44px; color:#e2dacf; font-weight:430; border-bottom:1px solid #fff1 }
+.estimate-row span { flex:1; min-width:0 }
+.estimate-row b { font-weight:520; white-space:nowrap }
+.estimate-row em { font:inherit; font-size:.75rem; margin-left:7px; color:var(--brass) }
+#assistant .estimate-row .ic { width:14px; color:#b0a89d }
+.estimate-total strong,.paired-price b { font:500 1.5rem/1.14 var(--serif); color:#f9efde; letter-spacing:-.018em; font-variant-numeric:lining-nums tabular-nums }
+.estimate small { color:var(--muted); font-size:.795rem; display:block }
+#assistant .advice-other h3 { font-size:1.08rem; font-weight:550; margin:18px 1px 8px; color:#eee8df }
+#assistant .advice-other .advice-alternative { display:flex; width:100%; gap:11px; text-align:left; padding:11px 0; border-bottom:1px solid #fff2 }
+.advice-alternative img { width:54px; height:54px; object-fit:cover; border-radius:13px }
+.advice-alternative span { flex:1; min-width:0 }
+.advice-alternative b { font:500 1.24rem var(--serif); letter-spacing:-.012em }
+.advice-alternative small { display:block; color:var(--muted); margin-top:2px }
+.advice-alternative em { font:500 .875rem -apple-system,sans-serif; color:#e3d4c1 }
+.advice-pair { margin-bottom:14px }
+#assistant .paired-images .advice-picture { border-radius:20px; padding:12px; height:clamp(135px,20svh,210px) }
+#assistant .paired-images .advice-picture small { top:9px; right:9px }
+#assistant .paired-images .advice-picture b { font-size:clamp(1.3rem,6.1vw,2rem); line-height:1.05; letter-spacing:-.027em }
+#assistant .paired-line h4 { grid-column:1/-1; margin:0; color:#c4baae; font-size:.79rem; font-weight:500; letter-spacing:.015em }
+.paired-line:not(.paired-images,.paired-actions) { gap:6px 15px; border-bottom:1px solid var(--line-light); padding:13px 3px; font-size:.91rem; line-height:1.5; text-wrap:pretty }
+.paired-line small { margin-top:5px; display:block; color:#ded5ca; font-size:.83rem; line-height:1.35 }
+.paired-summary { padding:10px 3px 14px; color:var(--brass); font-size:.86rem }
+#assistant .paired-actions .advice-secondary { font-size:.93rem; min-height:46px; padding:8px 4px }
+
+
+/* The editor above a conversation has its own draft. The footer keeps the
+   current quote in view, even at compact heights and large text sizes. */
+:root[data-skin] body dialog#picker:has(>.advisor-editor,>.advisor-history,>.advisor-options) {
+  --ed-ink:#fff9f1; --ed-mute:#c9c0b5; --ed-soft:#ffffff10; --ed-line:#ebdcc428; --ed-active:#efdfca;
+  color:var(--ed-ink); background:linear-gradient(145deg,#27241ffa,#181718fd);
+  box-shadow:var(--burnish),0 -24px 52px #0005;
+  backdrop-filter:blur(30px) saturate(123%); -webkit-backdrop-filter:blur(30px) saturate(123%)
+}
+:root[data-appearance=day] body dialog#picker:has(>.advisor-editor,>.advisor-history,>.advisor-options) {
+  --ed-ink:#221c16; --ed-mute:#63584f; --ed-soft:#62482611; --ed-line:#412b1922; --ed-active:#382818;
+  color:var(--ed-ink); background:linear-gradient(137deg,#fffcf7fd,#f7f5f1fc)
+}
+#picker :is(.advisor-editor,.advisor-history,.advisor-options)>header h2 { font-size:1.3rem; font-weight:590; color:var(--ed-ink) }
+#picker :is(.advisor-editor,.advisor-history,.advisor-options) .task-body { background:none; color:var(--ed-ink); padding-inline:17px }
+#picker :is(.advisor-editor,.advisor-history,.advisor-options)>footer { border-top:1px solid var(--ed-line); padding-inline:18px }
+#picker :is(.advisor-editor,.advisor-history,.advisor-options)>footer button.primary {
+  font-weight:570; padding-inline:12px; background:var(--ed-ink); color:#171613
+}
+:root[data-appearance=day] body #picker :is(.advisor-editor,.advisor-history,.advisor-options)>footer button.primary { color:#fff; background:var(--ed-ink) }
+#picker :is(.advisor-editor,.advisor-history,.advisor-options) .plain { color:var(--ed-mute) }
+#picker .advisor-options .advice-option {
+  display:flex; align-items:center; gap:12px; padding:12px 3px; min-height:56px; width:100%; border-radius:0;
+  border-bottom:1px solid var(--ed-line); font-size:1rem; color:var(--ed-ink); font-weight:510; background:none; text-align:start
+}
+#picker .advice-option span { flex:1; min-width:0 }
+#picker .advice-option small { color:var(--ed-mute); max-width:45%; font-size:.85rem; text-align:end }
+#picker .advice-option .ic { width:20px; height:20px; flex:none }
+#picker .advice-option .ic:last-child { width:15px; height:15px; color:var(--ed-mute) }
+#picker .advisor-options h3 { color:var(--ed-mute); font-size:.84rem; font-weight:500; margin:21px 3px 9px }
+#picker .advisor-questions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+html:lang(zh) #picker .advisor-questions { grid-template-columns:repeat(3,minmax(0,1fr)) }
+#picker .advisor-questions button {
+  color:var(--ed-ink); background:var(--ed-soft); font-weight:480; font-size:.92rem; border-radius:14px; min-height:46px; padding-inline:6px
+}
+#picker .advice-other summary {
+  margin-top:18px; border-top:1px solid var(--ed-line); display:flex; align-items:center;
+  justify-content:space-between; min-height:54px; list-style:none; cursor:pointer; font-weight:530
+}
+#picker .advice-other summary::-webkit-details-marker { display:none }
+#picker .advice-other summary .ic { width:16px; height:16px; color:var(--ed-mute); rotate:90deg }
+#picker .advice-other[open] summary .ic { rotate:-90deg }
+#picker .advice-other .advice-alternative {
+  display:flex; align-items:center; width:100%; gap:10px; padding:10px 0; text-align:start; color:var(--ed-ink);
+  background:none; border-radius:0; border-bottom:1px solid var(--ed-line)
+}
+#picker .advice-alternative :is(small,em,.ic) { color:var(--ed-mute) }
+#picker .advice-alternative .ic { width:15px; height:15px; flex:none }
+#picker .advisor-editor .host-needs button,#picker .advisor-editor .edit-basis {
+  flex:auto; min-height:44px; background:var(--ed-soft); color:var(--ed-ink); font-weight:500; font-size:.91rem;
+  display:flex; justify-content:center; gap:3px; padding:7px 10px; align-items:center; border-radius:23px
+}
+#picker .advisor-editor .host-needs button[aria-pressed=true] { background:var(--ed-active); color:#201a12 }
+:root[data-appearance=day] #picker .advisor-editor .host-needs button[aria-pressed=true] { color:#fff }
+#picker .advisor-editor .host-needs { margin-bottom:12px }
+#picker .advisor-editor .edit-budget,#picker .advisor-editor .edit-budget label {
+  display:flex; align-items:center; gap:9px; min-width:0; white-space:nowrap; font-size:.94rem; font-weight:520; color:var(--ed-ink)
+}
+#picker .advisor-editor .edit-budget label { flex:1 }
+:root[data-skin] #picker .advisor-editor .edit-amount {
+  flex:1; min-width:46px; background:var(--ed-soft); color:inherit; border:0; height:44px; border-radius:13px;
+  text-align:right; padding:6px 12px; font-size:1rem; font-weight:500
+}
+#picker .advisor-editor .edit-basis { flex:none; border-radius:13px }
+#picker .edit-budget input::placeholder { color:var(--ed-mute) }
+#picker .edit-summary { flex:1; min-width:0; color:var(--ed-ink) }
+#picker .edit-summary small { color:var(--ed-mute); font-size:.81rem; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#picker .edit-summary b { font:500 clamp(1.2rem,6vw,1.65rem)/1.2 var(--serif); letter-spacing:-.02em; white-space:nowrap }
+#picker .edit-check:not(:empty) { margin-top:6px; color:var(--ed-ink); font-size:.87rem }
+#picker .advisor-history .history-turn { width:100%; display:grid; grid-template-columns:minmax(0,1fr) 24px; align-items:center; text-align:left; padding:16px 3px; gap:4px 14px; background:none; color:var(--ed-ink); border-radius:0; border-bottom:1px solid var(--ed-line); overflow-wrap:anywhere }
+.history-turn span { font-weight:530; line-height:1.48 }
+#picker .history-turn b { font-size:.86rem; font-weight:420; line-height:1.5; color:var(--ed-mute) }
+.history-turn .ic { grid-row:1/3; grid-column:2; align-self:center; width:20px }
+#assistant .advice-view:has(.estimate)>.advice-picture { height:clamp(110px,100svh - 556px,26svh); max-height:264px }
+#assistant .advice-view .estimate-row,#assistant .advice-other .advice-alternative { border-radius:0 }
+#assistant .advice-view .estimate-row { min-height:42px }
+#assistant .advice-reason { font-weight:430 }
+@media(max-width:369px), (max-height:710px) {
+  #assistant .advice-view .advice-picture { height:clamp(126px,22svh,166px); padding:13px 15px; border-radius:20px }
+  #assistant .paired-images .advice-picture { padding:10px }
+  #assistant .advice-request { margin-bottom:6px }
+  html:lang(zh) #picker .advisor-questions { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #assistant .advice-request .advice-brief { gap:6px; font-size:.88rem }
+  #assistant .advice-view .advice-reason:not(.advice-alert) { margin-block:10px 3px }
+  #assistant .advice-answer .estimate-total { padding-top:0; min-height:42px }
+  #assistant .advice-reason { font-size:.95rem; margin-top:10px }
+  #assistant .advice-view :is(.advice-primary,.advice-secondary) { font-size:.92rem }
+  #assistant .advice-actions { margin:13px 0 4px; gap:9px }
+  #picker .advisor-editor .task-body { padding-inline:12px }
+  #picker .advisor-editor .host-needs { gap:5px }
+  #picker .advisor-editor .host-needs button { font-size:.85rem; padding-inline:7px }
+}
+@media(max-width:340px) {
+  #assistant .paired-images .advice-picture b { font-size:1.18rem }
+  #assistant.consulting .ai-stage:has(.ai-cloud:not([hidden]))::before { font-size:.91rem; letter-spacing:.14em }
+  #assistant .advice-view .estimate-row { font-size:.84rem }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #assistant .advice-view :is(.advice-picture,.advice-brief,.advice-reason,.advice-actions,.estimate,.paired-line,.paired-summary) { animation:proposal-in .36s cubic-bezier(.19,.74,.18,1) backwards }
+  #assistant .advice-view .advice-picture img { animation:proposal-photo .6s cubic-bezier(.21,.76,.26,1) backwards }
+  #assistant .advice-view :is(.advice-reason,.paired-line:nth-child(2)) { animation-delay:40ms }
+  #assistant .advice-view :is(.estimate,.paired-line:nth-child(3)) { animation-delay:69ms }
+  #assistant .advice-view :is(.advice-actions,.paired-line:nth-child(n+4)) { animation-delay:91ms }
+  @keyframes proposal-in { from { opacity:.12; translate:0 9px } to { opacity:1; translate:0 } }
+  @keyframes proposal-photo { from { transform:scale(1.045) translateY(3px) } to { transform:none } }
+}
+@media(prefers-reduced-transparency:reduce) {
+  :root[data-skin] body dialog#picker:has(>.advisor-editor,>.advisor-history,>.advisor-options) {
+    background:#201e1a; backdrop-filter:none; -webkit-backdrop-filter:none
+  }
+  :root[data-appearance=day] body dialog#picker:has(>.advisor-editor,>.advisor-history,>.advisor-options) { background:#fcfaf6 }
+}
+
+#assistant .advisor-questions [data-cmd=enquiry] { gap:6px }
+#picker .letter-head { display:flex; justify-content:space-between; gap:12px; align-items:center; padding-inline:2px; margin-bottom:8px }
+#picker .letter-head b { font:500 1.61rem/1.2 var(--serif); letter-spacing:-.02em }
+#picker .letter-language,#app .host-write { display:flex; align-items:center; gap:6px; margin:0; min-height:44px; font-size:.9rem; padding:10px 16px; background:var(--ed-soft,var(--soft)); color:var(--ed-ink,var(--ink)); border-radius:24px; font-weight:530 }
+#app .host-write .ic { width:17px; height:17px }
+:root[data-skin] body #picker .letter-sheet .letter-content {
+  display:block; width:100%; min-height:135px; max-height:42dvh; padding:15px 17px;
+  resize:none; border:1px solid var(--ed-line); background:var(--ed-soft); color:var(--ed-ink);
+  border-radius:20px; font:400 max(16px,.98rem)/1.65 -apple-system,sans-serif;
+  -webkit-user-select:text; user-select:text; margin-bottom:12px
+}
+#picker .letter-sheet .task-body small { color:var(--ed-mute); line-height:1.5 }
+
+
+/* A wide, short device is a spread. Keep the figures beside the photo
+   rather than below a second screen of artwork. */
+@media(min-width:625px) and (max-height:750px) and (orientation:landscape) {
+  :root[data-device] #assistant.consulting .ai-stage { max-width:824px }
+  #assistant .advice-view {
+    display:grid; max-width:756px; grid-template-columns:minmax(0,44fr) minmax(0,56fr);
+    column-gap:16px; row-gap:10px; align-items:start
+  }
+  #assistant .advice-view>* { grid-column:1/-1; min-width:0 }
+  #assistant .advice-view .advice-request { margin:0; align-self:center }
+  #assistant .advice-view>.advice-picture,#assistant .advice-view:has(.estimate)>.advice-picture { grid-column:1; height:100%; min-height:170px; padding:15px; border-radius:21px }
+  #assistant .advice-view>.advice-picture b { font-size:clamp(1.73rem,4.5vw,2.48rem); line-height:1 }
+  #assistant .advice-view>.advice-picture em { font-size:.76rem }
+  #assistant .advice-view>.advice-picture .ic { width:29px; height:29px; padding:6px }
+  #assistant .advice-view>.advice-picture+.advice-answer { grid-column:2; align-self:center }
+  #assistant .advice-view .advice-reason:not(.advice-alert) { margin-top:0; line-height:1.48 }
+  #assistant .advice-view .advice-alert { margin-block:5px; font-size:.84rem }
+  #assistant .advice-view .estimate { margin-top:1px }
+  #assistant .advice-view .estimate-row { font-size:.89rem; gap:5px; min-height:44px }
+  #assistant .advice-view .advice-actions { margin:0; width:min(100%,470px); justify-self:center }
+  #assistant .advice-view .advice-pair { margin-bottom:0 }
+  #assistant .advice-view .paired-images .advice-picture { height:clamp(121px,22svh,170px) }
+  #assistant .advice-view .paired-line:not(.paired-images,.paired-actions) { padding:9px 4px }
+  #assistant .advice-view .paired-summary { padding:8px 3px 10px }
+}
+
+/* In a short landscape the quote may grow independently. Keep the actions
+   below the photo and clear of the composer, including after a date edit. */
+@media (min-width:625px) and (max-height:470px) and (orientation:landscape) {
+  :root[data-device=slab] #assistant .advice-view:has(>.advice-picture) { row-gap:6px }
+  :root[data-device=slab] #assistant .advice-view:has(>.advice-request+.advice-picture) {
+    grid-template-rows:auto clamp(110px,100svh - 272px,170px) auto
+  }
+  :root[data-device=slab] #assistant .advice-view:has(>.date-change+.advice-picture) {
+    grid-template-rows:auto auto clamp(110px,100svh - 296px,170px) auto
+  }
+  :root[data-device=slab] #assistant .advice-view>.date-change { margin:0 }
+  :root[data-device=slab] #assistant .advice-view>.advice-picture { min-height:110px; padding:11px 15px }
+  :root[data-device=slab] #assistant .advice-view>.advice-picture b { font-size:clamp(1.45rem,3.25vw,1.88rem) }
+  :root[data-device=slab] #assistant .advice-view>.advice-picture+.advice-answer { grid-row:span 2 }
+  :root[data-device=slab] #assistant .advice-view>.advice-picture~.advice-actions { grid-column:1 }
+}
+
+#assistant .draft-reading { display:none }
+#assistant.reading { background:#090909; --assistant-floor:#090909 }
+#assistant.reading .ai-examples { display:none }
+#assistant.reading .advisor-art {
+  display:block; position:absolute; inset:0 0 auto; height:79%; pointer-events:none
+}
+#assistant.reading .advisor-art::before {
+  z-index:1; background:linear-gradient(#0009,transparent 34%,#09090991 59%,var(--assistant-floor) 99%)
+}
+#assistant.reading .draft-reading {
+  display:flex; flex:1; flex-direction:column; align-items:center; justify-content:flex-end;
+  min-height:0; text-align:center; padding-bottom:clamp(13px,7dvh,70px); gap:16px; color:#fff
+}
+#assistant.reading .draft-reading b {
+  font:400 clamp(2.3rem,13vw,4.45rem)/1 var(--serif);
+  letter-spacing:-.045em; text-shadow:0 2px 14px #0006; text-wrap:balance
+}
+#assistant.reading .draft-reading small {
+  position:absolute; right:22px; top:46%; font-size:.68rem; font-weight:420; background:#0006;
+  padding:2px 6px; border-radius:7px; color:#fffe
+}
+#assistant.reading .draft-reading div { display:flex; flex-wrap:wrap; justify-content:center; gap:7px 0; min-height:39px }
+#assistant.reading .draft-reading span {
+  display:inline-flex; align-items:center; font-size:.96rem; font-weight:470; font-variant-numeric:tabular-nums; line-height:1.5; color:#faedd9
+}
+#assistant.reading.typing .draft-reading { padding-bottom:15px }
+#assistant.reading.typing .draft-reading b { font-size:2.2rem }
+#assistant.reading .draft-reading span+span::before {
+  content:""; width:3px; height:3px; margin-inline:9px; border-radius:50%; background:#bfac93
+}
+#assistant.reading.typing .draft-reading span { font-size:.86rem }
+#assistant.reading.typing .draft-reading small { top:calc(var(--top) + 51px) }
+#assistant .advice-picture .glass-flash { background-image:linear-gradient(118deg,transparent 37%,#ffe4b72b 49%,transparent 62%) }
+@media(prefers-reduced-motion:no-preference) {
+  #assistant.reading .draft-reading span { animation:proposal-in .27s var(--motion-ease) }
+}
+@media(max-height:590px) and (min-width:582px) {
+  :root[data-edge] #assistant:is(.consulting,.reading) { --top:max(8px,env(safe-area-inset-top)) }
+  :root[data-device] #assistant.consulting .ai-stage { padding-top:calc(var(--top) + 46px); padding-bottom:max(10px,calc(var(--bottom) - 6px)) }
+  #assistant.reading .draft-reading { padding-bottom:6px; gap:9px }
+}

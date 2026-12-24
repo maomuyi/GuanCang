@@ -1,0 +1,563 @@
+/* Keep the order within reach while inspecting a menu. */
+:root body #options:has(.option-sheet), :root body #picker:has(>.cart-sheet) {
+  padding:0; color:white; background:#171719fa; border:0; border-radius:32px 32px 0 0;
+  box-shadow:inset 0 1px 0 #ffffff2e,0 -18px 72px #0004; max-height:none
+}
+#options .option-sheet { position:relative; padding-top:0; min-height:0; max-height:min(91dvh,calc(var(--option-height,100dvh) - var(--safe) - 6px)) }
+#options .option-sheet::before,#picker .cart-sheet::before {
+  display:block; content:""; position:absolute; z-index:3; left:calc(50% - 18px); top:7px;
+  width:36px; height:5px; border-radius:3px; background:#ffffff59; pointer-events:none
+}
+#options .option-dish { position:relative; isolation:isolate; gap:12px; padding:20px 18px 13px; min-width:0 }
+#options .option-dish h2 { letter-spacing:-.026em; margin:0 0 5px; font-size:1.29rem; line-height:1.17; font-weight:740; overflow-wrap:anywhere }
+#options .option-price { line-height:1.3; color:#e1e1e6; font-size:1rem }
+#options .option-dish .plain { margin:0; padding:0; min-width:44px; color:white }
+#options .option-dish .plain svg { background:#161618b5; border:1px solid #ffffff24; height:36px; width:36px; padding:8px;
+  -webkit-backdrop-filter:blur(25px); backdrop-filter:blur(25px) }
+#options .option-body { scroll-padding-bottom:12px }
+#options .option-field { font-size:1rem }
+#options .option-fields { margin:18px 0 12px }
+#options .option-fields .m-block { padding:13px 0; border-top-color:var(--cut) }
+#options .option-fields .m-block:first-child { border-top:0; padding-top:0 }
+#options .option-fields .m-row>.m-row { background:#303033; gap:2px }
+#options .option-fields .m-row>.m-row .m-outline { border:0; font-size:1.27rem; font-weight:520 }
+#options .option-fields input[name=market],#options .option-fields input[name=grams] { font-size:1.17rem; font-weight:630; font-variant-numeric:tabular-nums }
+#options .option-fields input[aria-invalid=true] { outline:1px solid #ffab8b; border-color:#ffab8b; background:#321e19 }
+#options .option-fields>label input { min-height:50px; color:white; background:#29292d; border:1px solid #ffffff0a; border-radius:15px }
+#options .option-fields>label input:focus { border-color:#9acbff }
+#options .option-fields>label { margin:4px 0 12px; font-size:.96rem; font-weight:620 }
+#options .option-group legend { font-weight:620; margin-bottom:11px }
+#options .option-group legend small { color:#b9b9be }
+#options .option-group > div { gap:7px }
+#options .option-group .m-choice { flex:1 0 auto; max-width:100%; border-radius:25px }
+#options .option-group .m-choice span {
+  display:flex; align-items:center; justify-content:center; text-align:center;
+  line-height:1.21; min-height:45px; padding:8px 14px; border:0; border-radius:24px;
+  color:white; font-size:.94rem; background:#303034; font-weight:560
+}
+#options .option-group .m-choice input:checked + span { color:#0e0e10; background:#f7f7fa; font-weight:660 }
+#options .option-group .m-choice input[type=checkbox]:checked + span::before {
+  content:""; border:solid currentColor; border-width:0 2px 2px 0; display:block; width:5px; height:10px; margin:-3px 9px 0 0; transform:rotate(45deg)
+}
+#options .quick-requests { display:flex; gap:8px; margin:0 -18px; padding:0 18px 11px; overflow-x:auto; scrollbar-width:none }
+#options .quick-requests button { flex:none; color:#e9e9eb; font-size:.86rem; font-weight:550; background:#29292c; border-radius:24px; padding:8px 15px; min-height:44px }
+#options .quick-requests button[aria-pressed=true] { color:#a8d2ff; background:#173451; box-shadow:inset 0 0 0 1px #89c5ff4d }
+#options .option-total, #picker .cart-sheet footer { gap:14px; border-top:1px solid #ffffff14; background:#1e1e21; padding:13px 18px max(16px,var(--bottom)) }
+#options .option-amount { min-width:0; display:grid; gap:1px; font-variant-numeric:tabular-nums }
+#options #m-cost { letter-spacing:-.025em; display:block; font-weight:750; line-height:1.2 }
+#options .option-change { color:var(--cool); font-size:.85rem }
+#options .option-change:empty { display:none }
+#options #m-submit,#picker .cart-review { min-height:51px; border-radius:29px; padding-inline:20px; font-size:1.01rem; line-height:1.22; font-weight:650 }
+#options #m-submit { flex:1; max-width:62% }
+#options #m-error:not(:empty) { flex:1.4; color:#ffce9a }
+#options.typing .option-total { padding-bottom:10px }
+#options.typing .option-dish { padding-block:13px 4px }
+#options.typing .option-sheet { max-height:calc(var(--option-height,100dvh) - 10px) }
+#options.typing .option-dish h2 { font-size:1.04rem }
+@media(min-height:644px) and (min-width:355px) {
+  #options:not(.typing) .option-sheet[data-photo] .option-dish {
+    display:flex; align-items:flex-end; padding:54px 20px 15px; min-height:min(21svh,200px);
+    border-bottom:0; overflow:hidden
+  }
+  #options:not(.typing) .option-sheet[data-photo] .option-dish .m-pic {
+    z-index:-1; position:absolute; inset:0; width:100%; height:100%; border-radius:0; background:#19191b
+  }
+  #options:not(.typing) .option-dish .m-pic img { object-position:center 45% }
+  #options:not(.typing) .option-dish .m-pic::after {
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(0deg,#171719, #171719c4 25%,#09090c11 76%),linear-gradient(72deg,#0009,transparent 68%)
+  }
+  #options:not(.typing) .option-dish .m-pic em { z-index:1; inset:16px auto auto 18px; font-size:.73rem; padding:3px 7px; border-radius:7px; background:#0b0b0c8c }
+  #options:not(.typing) .option-dish .plain { position:absolute; right:12px; top:13px }
+  #options:not(.typing) .option-dish h2 { font-size:1.64rem; text-wrap:pretty; font-weight:740; text-shadow:0 1px 9px #0008 }
+  #options:not(.typing) .option-price { font-size:1.06rem; color:white }
+  #options .option-fields { margin-top:12px }
+}
+#picker .cart-sheet { position:relative; padding-top:14px; max-height:calc(93dvh - var(--safe) / 2) }
+#picker .cart-sheet header { min-height:58px; padding:4px 12px 3px 18px; gap:3px; border-bottom:0 }
+#picker .cart-sheet header h2 { font-weight:730; font-size:1.35rem; letter-spacing:-.022em; flex:1; min-width:0 }
+#picker .cart-sheet header .cart-clear { color:#c9c9d1 }
+#picker .cart-sheet header .plain:last-child {
+  display:grid; place-items:center; width:44px; height:44px; color:white;
+  background:none; padding:0
+}
+#picker .cart-sheet header .plain:last-child svg { background:#323235; border-radius:50%; padding:8px; width:34px; height:34px }
+#picker .cart-sheet ul { padding-inline:18px }
+#picker .cart-intro { margin-inline:18px; padding:0 0 12px; border-bottom:1px solid var(--cut); color:var(--quiet-copy) }
+#picker .cart-place { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:5px; font-size:.87rem; line-height:1.35 }
+#picker .cart-place b { font-weight:540; color:#d0d0d4 }
+#picker .cart-line { gap:15px; padding:12px 0; align-items:center; grid-template-columns:clamp(70px,20vw,94px) minmax(0,1fr) }
+#picker .cart-line > :is(.m-pic,.cart-no-photo) { width:100%; border-radius:16px; aspect-ratio:1 }
+#picker .cart-line .cart-edit .ic { color:#b5b5bd; height:16px; width:16px }
+#picker .cart-line .cart-edit { justify-content:flex-start; text-wrap:pretty; font-weight:600; line-height:1.25 }
+#picker .cart-line strong { font-weight:630; font-size:1.03rem; letter-spacing:-.018em }
+#picker .cart-line .cart-quantity { margin:0; gap:0; border-radius:30px; background:#313135 }
+#picker .cart-line .cart-quantity button { width:44px; height:44px; border-radius:23px }
+#picker .cart-line .cart-quantity button .ic { width:25px; height:25px; border:0; background:none; padding:4px; color:white; stroke-width:2.45 }
+#picker .cart-review { flex:1; max-width:49% }
+@media(max-width:380px){
+  #picker .cart-line { gap:10px; grid-template-columns:60px minmax(0,1fr) }
+  #picker .cart-sheet header { padding-left:14px }
+  #options #m-submit, #picker .cart-review { padding-inline:13px }
+}
+@media(max-height:550px){
+  #options .option-dish { padding:14px 15px 8px }
+  #options .option-dish h2 {font-size:1.08rem}
+  #options .option-dish .m-pic {width:54px;height:54px}
+  #options .option-total, #picker .cart-sheet footer { padding-block:8px max(8px,var(--bottom) - 8px) }
+  #options .option-sheet, #picker .cart-sheet { max-height:calc(100dvh - var(--safe) - 7px) }
+}
+:root[data-device=duoOpen] body :is(#picker:has(>.cart-sheet),#options:has(.option-sheet)) { border-radius:30px; width:min(75vw,675px); margin-block:auto; padding-bottom:0 }
+:root[data-device=duoOpen] #options:not(.typing) .option-sheet, :root[data-device=duoOpen] #picker .cart-sheet { max-height:calc(100dvh - var(--safe) - 45px) }
+:root[data-device=duoOpen] #options:not(.typing) .option-sheet[data-photo] {
+  display:grid; grid-template-columns:minmax(0,40%) minmax(0,60%);
+  grid-template-rows:minmax(0,1fr) auto; min-height:min(440px,76dvh)
+}
+:root[data-device=duoOpen] #options:not(.typing) .option-sheet[data-photo] .option-dish { grid-column:1; grid-row:1/3; padding:70px 19px 24px; min-height:0; align-items:flex-end; align-self:stretch; overflow:auto }
+:root[data-device=duoOpen] #options:not(.typing) .option-dish .m-pic img { object-position:52% center }
+:root[data-device=duoOpen] #options:not(.typing) .option-dish .plain { left:14px; right:auto; top:14px }
+:root[data-device=duoOpen] #options:not(.typing) .option-dish .m-pic em { left:auto; right:18px; top:26px }
+:root[data-device=duoOpen] #options:not(.typing) .option-sheet[data-photo] .option-body { align-self:center; max-height:100%; padding:13px 18px }
+:root[data-device=duoOpen] #options:not(.typing) .option-sheet[data-photo] .option-total { padding-inline:16px; padding-block:13px 17px; gap:9px }
+:root[data-device=duoOpen] #options .option-sheet::before, :root[data-device=duoOpen] #picker .cart-sheet::before { display:none }
+
+
+/* One proposed meal. Portion controls only appear on request. */
+#app .topbar .meal-adjust { font-size:.9rem; font-weight:580; min-width:44px; color:white }
+#app .topbar .meal-adjust[aria-pressed=true] { background:var(--action); color:var(--on-action) }
+:root[data-skin=night] body[data-screen=H07] #app .topbar .meal-adjust[aria-pressed=true] { background:#f8f6f2; color:#141414 }
+#app .topbar .meal-adjust .ic { width:19px; height:19px }
+#app .meal-items .course-row {
+  --course-art:64px; display:flex; align-items:center; gap:12px;
+  position:relative; padding:14px 0; min-height:clamp(92px,11.4svh,104px)
+}
+#app .course-row+.course-row::before {
+  content:""; position:absolute; inset:0 0 auto; height:1px; background:var(--cut)
+}
+#app .course-row:has(.meal-thumb)::before { left:calc(var(--course-art) + 13px) }
+:root[data-skin] #app .meal-feature.arranging .meal-items .course-row .meal-dish {
+  flex:1; display:flex; align-items:center; gap:13px; text-align:start; border:0;
+  min-width:0; min-height:44px; width:auto; padding:0; background:none
+}
+:root[data-skin] #app .meal-feature.arranging .meal-items .course-row .meal-dish .meal-thumb {
+  flex:none; width:var(--course-art); height:var(--course-art); border-radius:15px
+}
+#app .meal-items .course-row .meal-dish .grow { line-height:1.3; text-wrap:pretty }
+#app .meal-items .course-row .meal-dish .grow small {
+  display:block; margin:5px 0 0; color:var(--muted); font-size:.91rem;
+  font-weight:510; line-height:1.3; font-variant-numeric:tabular-nums
+}
+#app .course-row.skipped .meal-dish { opacity:.56; filter:saturate(0) }
+#app .meal-step {
+  display:grid; flex:none; align-items:center; grid-template-columns:44px max(26px,2.5ch) 44px;
+  border-radius:24px; background:#222225; color:var(--ink); box-shadow:inset 0 0 0 1px #ffffff0e
+}
+#app .meal-step button {
+  display:grid; place-items:center; width:44px; height:44px; padding:0;
+  border-radius:50%; background:none; touch-action:manipulation
+}
+#app .meal-step b { text-align:center; font-size:1rem; font-weight:600; line-height:1.25; font-variant-numeric:tabular-nums }
+#app .meal-step .ic { width:19px; height:19px; stroke-width:2 }
+#app .meal-step button:disabled { opacity:.3 }
+#app .meal-step button:active:not(:disabled) { background:#ffffff19 }
+#app .meal-poster .meal-cover::after { background:linear-gradient(180deg,#0009 0%,transparent 36%,#0003 56%,#000d 87%,var(--bg)) }
+#app .meal-poster h2 { text-shadow:0 2px 10px #0008; font-weight:780; letter-spacing:-.042em }
+#app .meal-poster .meal-address { width:auto; max-width:100%; min-height:44px; margin:0; gap:6px; font-weight:490 }
+#app .meal-poster .meal-address .ic:last-child { width:14px }
+:root:not([data-device=duoOpen],[data-device=duoTurn]) #app .meal-feature .meal-poster {
+  min-height:clamp(212px,38svh,385px); padding-top:calc(var(--safe) + 100px)
+}
+:root:not([data-device=duoOpen],[data-device=duoTurn]) #app .meal-feature:has(.meal-dish:nth-child(4),.course-row:nth-child(4)) .meal-poster {
+  min-height:clamp(210px,32svh,325px)
+}
+#app .meal-feature .meal-actions { flex-direction:column; gap:14px; padding-top:15px }
+#app .meal-feature .meal-bill .meal-total { align-items:center; margin:0; font-size:1rem; font-weight:550; color:var(--ink) }
+#app .meal-feature .meal-total strong { font-size:1.46rem; letter-spacing:-.03em; font-weight:680 }
+#app .meal-feature .meal-bill small { display:block; margin-top:3px; color:var(--quiet-copy); font-size:.82rem; line-height:1.4 }
+#app .meal-buttons { display:flex; align-items:stretch; gap:10px }
+#app .meal-feature .meal-buttons button { min-height:50px }
+#app .meal-feature .meal-buttons .meal-menu { flex:1; min-width:0; padding-inline:8px }
+#app .meal-feature .meal-buttons .tonight-main { flex:1.9; min-width:0 }
+#app .meal-items .line.meal-dish>.meal-thumb:not(.plain-dish) { box-shadow:0 0 0 1px #ffffff0b }
+#app .meal-items .meal-qty { font-size:.91rem; font-weight:500; min-width:2.25em; text-align:end }
+@container meal-list (max-width:20rem){
+  #app .meal-feature .meal-items .course-row { --course-art:49px; gap:7px; padding-block:10px; min-height:72px }
+  :root[data-skin] #app .meal-feature.arranging .meal-items .course-row .meal-dish { gap:9px }
+  #app .meal-feature .meal-items .course-row .meal-dish b { font-size:.94rem }
+  #app .meal-step { grid-template-columns:44px max(21px,2.2ch) 44px }
+}
+@container meal-list (max-width:15rem) {
+  #app .meal-feature .meal-items .course-row { display:grid; grid-template-columns:minmax(0,1fr); gap:7px }
+  #app .meal-items .course-row .meal-step { justify-self:end }
+}
+@media(max-height:739px){
+  #app .meal-feature .meal-actions { gap:9px; padding-top:10px }
+  #app .meal-feature .meal-total strong { font-size:1.29rem }
+  #app .meal-feature .meal-items .course-row { --course-art:53px; padding-block:10px; min-height:74px }
+}
+@media(max-height:620px) and (orientation:portrait){
+  :root:not([data-device=duoOpen],[data-device=duoTurn]) #app .meal-feature .meal-poster { min-height:188px; padding-top:calc(var(--safe) + 76px) }
+  #app .meal-poster h2 { font-size:1.6rem }
+  #app .meal-feature .meal-items .course-row { --course-art:46px; padding-block:7px; min-height:62px }
+}
+:root[data-device=duoTurn] #app .meal-feature .meal-actions {
+  display:grid; grid-template-columns:minmax(0,42%) minmax(0,1fr); gap:16px; align-items:center;
+}
+:root[data-device=duoTurn] #app .meal-feature .meal-items .course-row { --course-art:48px; min-height:64px; padding-block:6px }
+:root[data-device=duoTurn] #app .meal-feature .meal-bill small { font-size:.76rem }
+@media(max-width:386px) {
+  #app .topbar .meal-adjust span { display:none }
+  #app .topbar .meal-adjust { padding:0; width:44px }
+}
+:root[data-device=duoFold] #app .topbar .meal-adjust span { display:none }
+:root[data-device=duoFold] #app .topbar .meal-adjust { padding:0; width:44px }
+:root[data-device=duoOpen] #app .meal-feature .meal-items .course-row { --course-art:66px }
+
+
+/* From an order line to its replacement. Changes stay in this sheet. */
+html:has(#picker[open] :is(.line-editor,.swap-panel)) { overflow:hidden }
+:root body dialog#picker:has(>.line-editor,>.swap-panel) {
+  --workspace:calc(var(--sheet-window,100dvh) - var(--safe) - 9px);
+  max-height:var(--workspace); padding:0; border:none; color:white; background:#19191b;
+  border-radius:32px 32px 0 0; overflow:hidden; box-shadow:var(--edge),0 -14px 64px #0005
+}
+:root body #picker:has(>.line-editor,>.swap-panel)::before { display:none }
+#picker :is(.line-editor,.swap-panel) {
+  position:relative; display:flex; flex-direction:column; max-height:min(91dvh,var(--workspace)); min-height:0;
+  font-variant-numeric:tabular-nums; overflow:hidden
+}
+#picker .line-editor::before, #picker .swap-panel::before {
+  content:""; display:block; position:absolute; top:7px; left:calc(50% - 18px);
+  height:4px; width:36px; z-index:2; background:#ffffff54; border-radius:4px; pointer-events:none
+}
+#picker .line-hero {
+  display:flex; align-items:center; flex:none; position:relative; isolation:isolate; justify-content:space-between;
+  min-height:104px; padding:21px 72px 13px 19px; overflow:hidden
+}
+#picker .line-hero.pictured { align-items:end; min-height:min(22svh,216px); padding-top:61px; padding-right:19px }
+#picker .line-hero .poster-art::after { background:linear-gradient(0deg,#19191b,#171719ad 33%,transparent 82%),linear-gradient(90deg,#0004,transparent) }
+#picker .line-hero .poster-credit { position:absolute; inset:18px auto auto 20px; border-radius:8px; padding:3px 7px; background:#0b0b0d99 }
+#picker .line-hero h2 { font-weight:730; font-size:1.68rem; line-height:1.2; letter-spacing:-.032em; margin:0 0 5px; text-wrap:pretty; overflow-wrap:anywhere; outline:none }
+#picker .line-hero small:not(.poster-credit) { font-weight:495; color:#e6e6e8; font-size:.89rem }
+#picker .line-hero button, #picker .swap-panel header button { width:44px; height:44px; padding:0; display:grid; place-items:center; background:none; flex:none; color:#fff }
+#picker .line-hero button { position:absolute; right:12px; top:13px }
+#picker :is(.line-hero,.swap-panel header) button .ic {
+  width:36px; height:36px; padding:8px; border-radius:50%; color:white; border:1px solid #ffffff1c;
+  background:#202023ac; -webkit-backdrop-filter:var(--frost); backdrop-filter:var(--frost)
+}
+#picker .line-form { padding:8px 18px 19px; min-height:0; overflow:auto; overscroll-behavior:contain; scroll-padding:14px }
+#picker .edit-fields { padding:3px 16px; border-radius:21px; background:#262628; min-width:0 }
+#picker .edit-fields .d-field {
+  display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr); gap:9px; align-items:center;
+  min-height:59px; margin:0; padding:3px 0; font-size:.95rem; font-weight:540; color:#f4f4f5; line-height:1.25
+}
+#picker .edit-fields label+label,#picker .edit-fields .d-check { border-top:1px solid var(--cut) }
+#picker .edit-fields .d-field input {
+  margin:0; min-height:48px; padding:6px 2px; min-width:0; width:100%; text-align:right; background:none;
+  font-size:max(16px,.98rem); color:var(--ink); border:0; border-radius:9px; font-weight:470; line-height:1.32
+}
+#picker .edit-fields .d-field:first-child { grid-template-columns:100%; gap:0; padding:13px 0 3px }
+#picker .edit-fields .d-field:first-child input { text-align:left; padding-inline:0; font-size:max(16px,1.08rem) }
+#picker .edit-fields input[type=number] { font-weight:600; font-variant-numeric:tabular-nums }
+#picker .edit-fields .d-field input:focus { outline:none; color:#bedeff; caret-color:#85bdff }
+#picker .edit-fields input[aria-invalid=true],#picker small#quote-error { color:#ffb090 }
+#picker .edit-fields #quote-error:empty { display:none }
+#picker .edit-fields #quote-error { display:block; padding:0 0 14px; font-size:.88rem }
+#picker .edit-fields .d-check { display:flex; align-items:center; margin:0; gap:15px; min-height:58px; padding:8px 0; font-weight:500; font-size:.95rem; justify-content:space-between }
+#picker .edit-fields .d-check input {
+  order:2; margin:0; padding:0; flex:none; appearance:none; -webkit-appearance:none; width:49px; height:30px;
+  position:relative; border:0; border-radius:18px; background:#535358
+}
+#picker .edit-fields .d-check input::after {
+  content:""; position:absolute; background:white; width:26px; height:26px; border-radius:50%;
+  top:2px; left:2px; box-shadow:0 1px 4px #0005; transition:transform var(--motion-change) var(--motion-ease)
+}
+#picker .edit-fields .d-check input:checked { background:#30b85d }
+#picker .edit-fields .d-check input:checked::after { transform:translateX(19px) }
+#picker .line-tools { display:flex; margin-top:14px; gap:10px }
+#picker .line-tools button { display:flex; gap:8px; border-radius:24px; align-items:center; justify-content:center; flex:1; padding:9px 12px; color:var(--ink); background:#2e2e31; font-size:.94rem; min-height:46px; font-weight:590 }
+#picker .line-tools .line-remove { color:#ff9388 }
+#picker .line-tools button .ic { width:18px; height:18px }
+#picker .line-footer { display:flex; align-items:center; gap:14px; flex:none; padding:12px 18px max(16px,var(--bottom)); border-top:1px solid var(--cut); background:#202023 }
+#picker .line-footer strong { display:block; font-size:1.26rem; letter-spacing:-.025em; line-height:1.22 }
+#picker .line-footer small { font-size:.82rem; color:#c7c7cd }
+#picker .line-footer .primary { border-radius:27px; width:auto; flex:1; max-width:64%; margin-left:auto; min-height:50px }
+#picker .swap-panel { height:min(81dvh,var(--workspace)) }
+#picker .swap-panel header { display:flex; gap:9px; padding:16px 12px 9px; align-items:center; justify-content:space-between }
+#picker .swap-panel header .ic { background:#ffffff12 }
+#picker .swap-panel h2 { text-align:center; font-size:1.1rem; font-weight:680; line-height:1.23; margin:0; overflow-wrap:anywhere }
+#picker .swap-list { flex:1; display:flex; flex-direction:column; min-height:0; gap:7px; padding:0; margin:0 }
+#picker .swap-query { flex:none; display:flex; gap:8px; align-items:center; margin:0 18px 2px; padding:0 14px; background:#303034; border-radius:16px }
+#picker .swap-query .ic { width:19px; height:19px; color:#c0c0c5 }
+#picker .swap-query input { flex:1; min-width:0; min-height:46px; background:none; padding:7px 0; margin:0; border:0; font-size:max(1rem,16px) }
+#picker .swap-query input::-webkit-search-decoration { -webkit-appearance:none }
+#picker .swap-results { overflow:auto; overscroll-behavior:contain; padding:0 18px max(15px,var(--bottom)) }
+#picker .swap-results button { display:flex; background:none; text-align:start; width:100%; padding:11px 0; gap:13px; align-items:center; border-radius:0; font-size:1rem; color:var(--ink) }
+#picker .swap-results button+button { border-top:1px solid var(--cut) }
+#picker .swap-results .d-alternate { font-weight:550; line-height:1.28; overflow-wrap:anywhere; min-height:82px }
+#picker .swap-results .d-alternate>.ic { width:15px; height:15px; color:#a8a8af; flex:none }
+#picker .swap-results b { font-weight:635; letter-spacing:-.01em }
+#picker .swap-photo { position:relative; display:grid; place-items:center; overflow:hidden; border-radius:15px; width:64px; height:64px; background:#28282b; flex:none }
+#picker .swap-photo img { width:100%; height:100%; object-fit:cover }
+#picker .swap-photo>.ic { color:#96969e; width:23px; height:23px }
+#picker .swap-results small { display:block; font-size:.85rem; color:#b9b9c2; line-height:1.35; margin-top:3px }
+#picker .swap-results .swap-price { text-align:right; max-width:37%; color:#e9e9ed; font-size:.96rem }
+#picker .swap-results .swap-price small { color:#a9d3ff }
+#picker .swap-results small.risk-text { color:#ffc493 }
+#picker .swap-results p { text-align:center; color:#c2c2c7; padding-top:38px }
+@media(max-width:350px) {
+ #picker .swap-results .d-alternate { gap:8px; display:grid; grid-template-columns:57px minmax(0,1fr) 15px; row-gap:2px }
+ #picker .swap-results .grow { grid-area:1/2 }
+ #picker .swap-results .swap-photo { grid-row:1/3; width:55px; height:55px }
+ #picker .swap-results .swap-price { grid-area:2/2; text-align:start; max-width:none; font-size:.9rem; color:#c6c6ca }
+ #picker .swap-results .swap-price small { display:inline; margin-left:8px }
+ #picker .swap-results .d-alternate>.ic { grid-row:1/3; grid-column:3 }
+}
+:root[data-device=duoOpen] body #picker:has(>.line-editor,>.swap-panel) { margin-block:auto; border-radius:28px; max-width:660px; max-height:calc(var(--workspace) - 20px) }
+:root[data-device=duoOpen] #picker .line-editor:has(.pictured) {
+  display:grid; grid-template-columns:minmax(0,40%) minmax(0,60%); grid-template-rows:minmax(0,1fr) auto;
+  height:min(486px,var(--workspace) - 30px)
+}
+:root[data-device=duoOpen] #picker .line-editor .pictured { grid-column:1; grid-row:1/3; padding-bottom:24px; align-self:stretch; min-height:0 }
+:root[data-device=duoOpen] #picker .line-editor .line-form { align-self:center; max-height:100%; padding:19px 17px 10px }
+:root[data-device=duoOpen] #picker .line-editor .line-footer { padding-bottom:16px }
+:root[data-device=duoOpen] #picker :is(.line-editor,.swap-panel)::before { display:none }
+@media(max-height:625px) {
+ #picker .line-hero, #picker .line-hero.pictured { min-height:86px; padding:20px 63px 11px 18px }
+ #picker .line-hero h2 { font-size:1.18rem }
+ #picker .line-hero .poster-credit { position:static; order:3; margin-left:auto; align-self:center; flex:none }
+ #picker .line-hero .poster-art::after { background:linear-gradient(90deg,#19191bed,#19191b66),linear-gradient(0deg,#19191b,transparent) }
+ #picker .line-footer { padding-block:8px max(10px, var(--bottom) - 9px) }
+}
+@media(prefers-reduced-motion:reduce) {
+ #picker .edit-fields .d-check input::after { transition:none }
+}
+
+
+#picker .swap-results .d-alternate:not(:has(.swap-photo)){min-height:61px}
+#picker .swap-panel:first-child header { padding-left:19px }
+#picker .swap-panel:first-child h2 { text-align:start }
+@media(max-width:350px){
+ #picker .swap-results .d-alternate:not(:has(.swap-photo)) { grid-template-columns:0 minmax(0,1fr) 15px; margin-left:-7px }
+}
+
+
+/* Costs keep the place and currency visible. The photo is used only as
+   reflected light here, never to replace a price or a missing-price flag. */
+#app .dining[data-page=T04] .cost-overview {
+  position:relative; isolation:isolate; overflow:hidden; padding:21px 19px 2px; border-radius:26px;
+  box-shadow:inset 0 0 0 1px #ffffff12; background:#1a1a1d
+}
+#app .cost-overview .receipt-tone { z-index:-1; position:absolute; inset:0; max-height:235px; pointer-events:none }
+#app .receipt-tone img { filter:blur(32px) saturate(1.06); opacity:.47; transform:scale(1.38); object-fit:cover }
+#app .receipt-tone::after { background:linear-gradient(0deg,#1a1a1d 0%,#16161847 82%),linear-gradient(76deg,#161618bc,transparent) }
+#app .cost-overview .metric-header { align-items:center; gap:6px 14px }
+#app .cost-overview .metric-header h2 { color:white; font-weight:610 }
+#app .cost-overview .metric-header small { color:#ebebec; font-size:.84rem; max-width:68%; line-height:1.45 }
+#app .dining[data-page=T04] .cost-overview .bill-amounts { margin-block:18px 8px; line-height:1.12 }
+#app .dining[data-page=T04] .cost-overview .bill-amounts .d-hero { font-size:clamp(2.18rem,11.3vw,3rem); letter-spacing:-.046em; font-weight:735; overflow-wrap:anywhere }
+#app .cost-overview .bill-prompt { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; padding:3px 0 15px; gap:6px 14px }
+#app .cost-overview .bill-prompt .bill-missing { margin:0; flex:1 1 10em; color:#ffd1a2; line-height:1.4; font-size:.9rem }
+#app .cost-overview .bill-prompt button {
+  display:flex; align-items:center; gap:6px; min-height:44px; margin:0; flex:none; border-radius:23px; padding:7px 16px;
+  color:#fafafd; font-size:.94rem; font-weight:615; background:#ffffff19; box-shadow:var(--rim)
+}
+#app .dining .cost-overview .bill-prompt .d-btn.d-quote { color:#161618; background:#f8f8fa }
+#app .dining .cost-overview .bill-prompt .d-btn.d-split { background:none; color:#b0d7ff; box-shadow:none; padding:0 9px 0 0 }
+#app .cost-overview .bill-prompt .d-split:after { content:""; width:6px; height:6px; border:solid currentColor; border-width:2px 2px 0 0; transform:rotate(45deg) }
+#app .cost-overview .bill-share { display:grid; justify-items:end; gap:4px }
+#app .cost-overview .bill-share span { color:#dfdfe5; font-weight:500 }
+#app .dining[data-page=T04] .bill-details { border-top:1px dashed #ffffff26; margin-block-start:8px }
+#app .dining[data-page=T04] .bill-details summary { min-height:73px; font-size:.93rem }
+#app .dining[data-page=T04] .bill-photos img { width:43px; height:43px }
+#app .dining[data-page=T04] .bill-budget { padding-block:8px 0; margin-bottom:6px; color:#dbdbe1 }
+#app .dining[data-page=T04] .budget-bar { height:5px }
+#app .dining[data-page=T04] .charge-options, #app .dining[data-page=T04] .portion-options { border-radius:23px; background:#17171a }
+#app .dining[data-page=T04] .charge-options>summary { min-height:61px; font-weight:590 }
+#app .dining[data-page=T04] .cost-items .d-price { gap:14px; padding-block:11px }
+#app .dining[data-page=T04] .cost-items .d-price+.d-price { border-top:1px solid var(--cut) }
+#app .dining .bill-amounts strong, #picker .task-sheet output { font-variant-numeric:tabular-nums }
+#picker .receipt-venue { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; justify-content:space-between; padding-bottom:17px; color:#c9c9ce; border-bottom:1px solid var(--cut) }
+#picker .receipt-venue b { font-size:1rem; font-weight:570 }
+#picker .price-input { display:flex; gap:12px; align-items:center; min-height:80px; padding:15px 0; margin:0; border-bottom:1px solid var(--cut) }
+#picker .price-input .mini-art { display:block; width:57px; aspect-ratio:1; border-radius:13px; overflow:hidden; flex:none }
+#picker .price-input img { object-fit:cover; width:100%; height:100% }
+#picker .price-input b { font-size:1rem; font-weight:625; line-height:1.27; overflow-wrap:anywhere }
+#picker .price-input small { display:block; margin:4px 0 0; color:var(--quiet-copy); line-height:1.33 }
+#picker .price-input input { flex:0 0 29%; min-width:90px; width:29%; min-height:50px; padding:10px; margin:0; border-radius:15px; text-align:right;
+  font-variant-numeric:tabular-nums; font-size:max(16px,1.09rem); background:#303034; border:1px solid #ffffff09; color:#fafaff }
+#picker .price-input input:focus { border-color:var(--cool); outline:none }
+#picker .price-input input[aria-invalid=true] { border-color:#ff9e85 }
+#picker :is(.price-sheet,.split-sheet) .task-body p { color:#bfbfc5; font-size:.86rem; line-height:1.45; margin:14px 0 5px }
+#picker #price-warning.risk-text { color:#ffb090 }
+#picker .task-sheet output small { display:block; color:#c7c7ce; font-size:.84rem; line-height:1.35 }
+#picker .task-sheet output strong { display:block; font-size:1.28rem; line-height:1.25; color:var(--ink); font-weight:680; overflow-wrap:anywhere }
+#picker .split-counter { display:flex; gap:26px; align-items:center; justify-content:center; padding:25px 0 }
+#picker .split-counter div { min-width:5.2rem; text-align:center; overflow:hidden }
+#picker .split-counter b { display:block; font-size:2.77rem; line-height:1.19; font-weight:710; font-variant-numeric:tabular-nums }
+#picker .split-counter small { margin:3px 0; display:block; color:#d2d2dc }
+#picker .split-counter button { display:grid; place-items:center; padding:0; width:52px; height:52px; color:white; border-radius:50%; background:#323236 }
+/* An uneven cent creates a second price row. Keep the payer buttons at
+   the same height through the next tap, while allowing long prices to wrap. */
+#picker .split-sheet output {
+  display:grid; gap:9px; grid-template-rows:repeat(2,minmax(calc(2rem + 32px),auto))
+}
+#picker .split-sheet output>div:only-child { grid-row:span 2 }
+#picker .split-sheet output div { display:flex; flex-wrap:wrap; gap:7px 12px; align-items:center; justify-content:space-between; border-radius:20px; padding:16px; background:#2a2a2e }
+#picker .split-sheet output strong { font-size:1.56rem; letter-spacing:-.035em }
+@media(max-width:355px) {
+  #picker .price-input { display:grid; grid-template-columns:52px minmax(0,1fr) }
+  #picker .price-input .mini-art { width:52px }
+  #picker .price-input input { width:100%; grid-column:1/-1; text-align:start }
+  #picker .split-counter { gap:14px }
+}
+:root[data-device=duoOpen] #app .dining[data-page=T04] .cost-overview .bill-amounts { min-height:103px; margin-block:5px 0 }
+:root[data-device=duoOpen] #app .dining[data-page=T04] .cost-overview .bill-amounts .d-hero { font-size:2.51rem }
+
+
+/* The dining preference and preview screens keep the branch in view. */
+body.has-cover #app .dining > .order-heading.dinner-art {
+  display:flex; position:relative; isolation:isolate; overflow:hidden; align-items:flex-end;
+  min-height:clamp(210px,31svh,355px); padding:calc(106px + var(--safe)) 19px 11px;
+  margin:calc(-63px - var(--safe)) -18px 12px
+}
+#app .dining .dinner-art .poster-art::after { background:linear-gradient(#0008,transparent 36%,#00000031 54%,#000b 76%,var(--bg)) }
+#app .dining .dinner-art .poster-credit { position:absolute; inset:calc(var(--safe) + 70px) 18px auto auto; padding:3px 6px; background:#12121496; border-radius:7px; color:#fff }
+#app .dining .meal-context.dinner-art h2 { color:white; text-wrap:pretty; font-size:clamp(1.65rem,7.3vw,2.1rem); letter-spacing:-.037em; font-weight:735; text-shadow:0 1px 9px #0006 }
+#app .dining .meal-context.dinner-art .poster-meta { color:#dedee0; font-weight:470; line-height:1.36 }
+body[data-screen=T02].has-cover #app .topbar strong, body[data-screen=T03].has-cover #app .topbar strong,
+body[data-screen=T06].has-cover #app .topbar strong { color:white; opacity:1; text-shadow:0 2px 9px #000a }
+#app .dining[data-page=T02] > .d-pair:has(.party-count) { padding:4px 17px; margin-bottom:14px; background:#19191b; border-radius:22px }
+#app .dining[data-page=T02] #party-summary { font-weight:490; color:#c2c2c8; margin:0 0 20px }
+#app .dining[data-page=T02] .budget-basis>div { padding:4px; border-radius:24px; background:#242427 }
+#app .dining[data-page=T02] .budget-basis label span { border-radius:21px; font-weight:610 }
+#app .dining[data-page=T02] .meal-extras { background:#17171a; border:0; margin:21px 0 16px; border-radius:20px; padding-inline:16px }
+#app .dining[data-page=T02] .meal-extras summary { min-height:57px; display:flex; align-items:center; justify-content:space-between; gap:15px; font-size:.95rem; line-height:1.3; font-weight:580 }
+#app .dining[data-page=T02] .meal-extras summary::after { flex:none; margin:0 2px 4px 0 }
+#app .dining[data-page=T02] .meal-extras[open] { padding-bottom:12px }
+#app .dining .meal-extras[open] summary { border-bottom:1px solid var(--cut) }
+#app .dining .meal-extras input:not([type=checkbox]),#app .dining .meal-extras select { background:#2b2b2e; border:0; border-radius:14px }
+#app .dining[data-page=T03] .dinner-art, #app .dining[data-page=T06] .dinner-art { margin-bottom:2px }
+#app .dining:is([data-page=T03],[data-page=T06])>.meal-overview {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; align-content:start; gap:2px 12px;
+  padding:0 0 13px; background:none; border-radius:0; border-bottom:1px solid var(--cut); font-variant-numeric:tabular-nums
+}
+#app .dining .meal-overview>small { grid-column:1; font-size:.88rem; line-height:1.36; color:#c8c8cd }
+#app .dining .meal-overview>small.fx-ref { grid-column:2; color:#a5ceff; text-align:end }
+#app .dining .meal-overview .overview-cost { grid-row:1/3; grid-column:2; display:grid; justify-items:end; gap:3px; font-size:.88rem; min-width:0; margin:0 }
+#app .dining .meal-overview .d-hero { font-size:1.69rem; font-weight:680; color:var(--ink) }
+#app .dining .preview-hint { margin:9px 0 0; font-size:.83rem; color:#c0c0c7; line-height:1.35 }
+#app .dining[data-page=T03] .d-block[data-motion-key^=preview-] {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:start; row-gap:4px; column-gap:13px;
+  padding:14px 0; min-width:0
+}
+#app .dining[data-page=T03] .d-block[data-motion-key^=preview-] .d-row { display:contents }
+#app .dining[data-page=T03] .d-block[data-motion-key^=preview-] .d-row>.d-photo-wrap { grid-column:1; grid-row:1/4; align-self:center; width:78px }
+#app .dining[data-page=T03] .d-block[data-motion-key^=preview-] .d-row .d-photo { height:88px; width:100%; object-fit:cover; border-radius:13px }
+#app .dining[data-page=T03] .d-block[data-motion-key^=preview-] .d-row>div { grid-column:2; grid-row:1; line-height:1.24; min-width:0; overflow-wrap:anywhere }
+#app .dining[data-page=T03] .d-block[data-motion-key^=preview-] .d-row>strong { grid-column:3; grid-row:1; font-weight:595; font-variant-numeric:tabular-nums; font-size:.96rem; max-width:8.3em }
+#app .dining[data-page=T03] .d-block[data-motion-key^=preview-] .pick-reason { grid-column:2/4; grid-row:2; margin:0; line-height:1.34; color:#b6b6bf }
+#app .dining[data-page=T03] .d-block[data-motion-key^=preview-] .d-controls { grid-column:2/4; grid-row:3; display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 0 }
+#app .dining[data-page=T03] .d-block:not(:has(.d-photo-wrap)) { grid-template-columns:0 minmax(0,1fr) auto }
+#app .dining[data-page=T03] .d-controls>button { padding-inline:7px; font-size:.92rem; margin:0; color:#c7c7d0 }
+#app .dining[data-page=T03] .d-controls .d-qty { margin-left:auto; border-radius:24px }
+#app .dining[data-page=T03] .d-controls .preview-lock { min-height:44px; min-width:44px; border-radius:50%; display:grid; place-items:center; padding:0; color:#d1d1d5 }
+#app .dining[data-page=T03] .preview-lock[aria-pressed=true] { background:#203248; color:#a4cdff }
+#app .dining[data-page=T03] .preview-lock svg { width:20px; height:20px }
+#app .dining .portion-note { margin-block:16px }
+#app .dining .preview-bar .d-link { padding-inline:7px; font-size:.89rem }
+#app .dining .preview-bar>div { font-variant-numeric:tabular-nums }
+@media(max-width:369px) {
+  #app .dining[data-page=T03] .d-block[data-motion-key^=preview-] .d-controls { grid-column:1/4 }
+  #app .dining[data-page=T03] .d-block[data-motion-key^=preview-] .d-row>.d-photo-wrap { grid-row:1/3; width:59px }
+  #app .dining[data-page=T03] .d-block[data-motion-key^=preview-] .d-row .d-photo { height:58px }
+}
+@media(max-height:620px) {
+  body.has-cover #app .dining > .order-heading.dinner-art { min-height:159px }
+}
+:root[data-device=duoOpen] body.has-cover #app .dining > .order-heading.dinner-art { min-height:clamp(180px,35svh,310px); margin-right:-8px; padding-right:20px; margin-bottom:17px }
+:root[data-device=duoOpen] body.has-cover #app .dining .dinner-art .poster-art { border-radius:0 0 22px 0 }
+:root[data-device=duoOpen] #app .dining:is([data-page=T03],[data-page=T06])>.meal-overview { padding:6px 2px 17px }
+:root[data-device=duoOpen] #app .dining .meal-overview .d-hero { font-size:2rem }
+:root[data-device=duoOpen] #app .dining[data-page=T03] .preview-hint { margin-top:3px }
+
+
+/* A landscape edit keeps the original photograph in view while editing
+   the order. When the keyboard opens, the header collapses as usual. */
+:root[data-device=duoTurn] body dialog#picker:has(>.line-editor):not(.sheet-keyboard) {
+  margin-block:auto; border-radius:27px; padding-bottom:0
+}
+:root[data-device=duoTurn] #picker:not(.sheet-keyboard) .line-editor:has(.pictured):not([hidden]) {
+  display:grid; grid-template-columns:minmax(0,34%) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto; height:min(420px,var(--workspace) - 16px)
+}
+:root[data-device=duoTurn] #picker:not(.sheet-keyboard) .line-editor .line-hero.pictured {
+  grid-column:1; grid-row:1/3; flex-direction:column; justify-content:flex-end; align-items:start;
+  min-height:0; padding:62px 14px 22px; align-self:stretch
+}
+:root[data-device=duoTurn] #picker:not(.sheet-keyboard) .line-hero.pictured h2 { font-size:1.32rem; text-wrap:pretty }
+:root[data-device=duoTurn] #picker:not(.sheet-keyboard) .line-hero.pictured .poster-credit {
+  position:absolute; top:20px; left:13px; right:auto; margin:0; color:white
+}
+:root[data-device=duoTurn] #picker:not(.sheet-keyboard) .line-hero.pictured .poster-art::after {
+  background:linear-gradient(0deg,#0b0b10ef,#0b0b1078 33%,#0002 68%,#0005)
+}
+:root[data-device=duoTurn] #picker:not(.sheet-keyboard) .line-editor .line-form {
+  align-self:center; max-height:100%; min-width:0; padding:12px 14px
+}
+:root[data-device=duoTurn] #picker:not(.sheet-keyboard) .line-editor .line-footer {
+  padding:10px 15px 17px; min-width:0
+}
+:root[data-device=duoTurn] #picker:not(.sheet-keyboard) .line-editor .edit-fields .d-field,
+:root[data-device=duoTurn] #picker:not(.sheet-keyboard) .line-editor .edit-fields .d-check {
+  grid-template-columns:minmax(0,1fr) minmax(0,1.32fr); gap:9px; padding-block:4px; min-height:55px
+}
+:root[data-device=duoTurn] #picker:not(.sheet-keyboard) .line-editor .edit-fields input:not([type=checkbox]) {
+  text-align:right; min-height:44px; font-size:max(16px,.95rem)
+}
+:root[data-device=duoTurn] #picker:not(.sheet-keyboard) .line-editor::before { display:none }
+:root[data-device=duoTurn] #picker .line-tools { margin-top:10px }
+
+
+:root[data-device=duoTurn] #app .dining[data-page=T04] .cost-overview { padding:16px 15px 0 }
+:root[data-device=duoTurn] #app .cost-overview .metric-header { display:grid; gap:5px; justify-content:start; text-align:start }
+:root[data-device=duoTurn] #app .cost-overview .metric-header small { max-width:100%; text-align:start; margin:0 }
+:root[data-device=duoTurn] #app .dining[data-page=T04] .cost-overview .bill-amounts {
+  min-height:79px; align-content:center; justify-content:space-between; gap:5px 10px; margin:6px 0 0
+}
+:root[data-device=duoTurn] #app .dining[data-page=T04] .cost-overview .bill-amounts .d-hero { font-size:1.91rem }
+:root[data-device=duoTurn] #app .cost-overview .bill-prompt { padding-block:0 7px }
+:root[data-device=duoTurn] #app .cost-overview .bill-share { font-size:.9rem }
+:root[data-device=duoTurn] #app .dining[data-page=T04] .bill-details summary { flex-wrap:wrap; min-height:63px; gap:6px 8px; font-size:.89rem }
+:root[data-device=duoTurn] #app .dining[data-page=T04] .bill-photos img { width:30px; height:30px }
+:root[data-device=duoTurn] #app .cost-overview .receipt-tone { max-height:none }
+:root[data-device=duoTurn] #app .dining[data-page=T04] .charge-options>summary { min-height:52px }
+
+
+/* Uneven totals need both shares in view, even on the short outer display. */
+:root[data-device=duoTurn] body dialog#picker:has(>.split-sheet) { margin-block:auto; border-radius:28px; max-width:570px }
+:root[data-device=duoTurn] #picker .split-sheet .task-body {
+  display:grid; grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr); gap:12px 21px; align-items:center
+}
+:root[data-device=duoTurn] #picker .split-sheet .receipt-venue { grid-column:1/-1; padding-bottom:12px }
+:root[data-device=duoTurn] #picker .split-sheet .split-counter { gap:9px; padding:8px 0; min-width:0 }
+:root[data-device=duoTurn] #picker .split-sheet .split-counter>div { min-width:3.6rem }
+:root[data-device=duoTurn] #picker .split-sheet .split-counter button { flex:none; width:46px; height:46px }
+:root[data-device=duoTurn] #picker .split-sheet .split-counter b { font-size:2rem }
+:root[data-device=duoTurn] #picker .split-sheet output {
+  min-width:0; gap:7px; grid-template-rows:repeat(2,minmax(calc(1.6rem + 22px),auto))
+}
+:root[data-device=duoTurn] #picker .split-sheet output div { padding:11px 14px; border-radius:16px; gap:5px 8px; font-size:.91rem }
+:root[data-device=duoTurn] #picker .split-sheet output div strong { font-size:1.24rem }
+:root[data-device=duoTurn] #picker .split-sheet .task-body>p { grid-column:1/-1; margin:0 }
+:root[data-device=duoTurn] #picker .split-sheet>footer { padding-block:10px 17px }
+
+#picker .cart-intro .cart-fees {display:block;margin-top:4px;font-size:.85rem;line-height:1.45}
+#app .cart-total:has(.cart-subtotal),#picker .cart-total:has(.cart-subtotal) {flex-wrap:wrap;row-gap:0}
+#app .cart-total .cart-subtotal,#picker .cart-total .cart-subtotal {font-size:clamp(12px,.8rem,16px);white-space:nowrap}
+#app .complete-venue {display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink)}
+
+.cart-delta {position:fixed;z-index:63;pointer-events:none;transform:translate(-50%,-100%);
+  background:#f7dfb4;color:#2a1a09;font-weight:700;font-size:.87rem;line-height:1.3;
+  padding:3px 9px;border-radius:16px;box-shadow:0 3px 10px #0003;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.cart-delta{display:none}}

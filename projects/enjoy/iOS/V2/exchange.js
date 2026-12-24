@@ -22,6 +22,14 @@ window.enjoyRates = (() => {
   }
   try { book = parse(JSON.parse(localStorage.getItem(key) || '{}'), Date.now()) } catch {}
 
+  // A bundled quote is always a cache, never a successful network refresh.
+  if(!book && window.enjoyFXSnapshot){
+    try{
+      book=parse({quotes:window.enjoyFXSnapshot,fetchedAt:Date.now()},Date.now())
+      failed=true
+    }catch{}
+  }
+
   function get(from,to,a) {
     if (!from || !to || from === to) return null
     if (a?.rateManual && a.rateCurrency === to && (!a.rateBase || a.rateBase === from))
@@ -92,10 +100,13 @@ window.enjoyRates = (() => {
     for (const node of document.querySelectorAll('.fx-ref[data-fx-from]')) {
       const {fxValue,fxFrom,fxTable,fxUnit,fxToday} = node.dataset
       const next = reference(fxValue,fxFrom,{a:fxTable && table(fxTable),unit:fxUnit,today:fxToday!==undefined})
-      if (node.textContent !== next) node.textContent = next
+      figures.write(node,next,'odometer')
     }
   }
   function redraw() {
+    motion.incoming(redrawRates)
+  }
+  function redrawRates() {
     const {id} = current()
     updateHints()
     if (id === 'S02') journal.refreshPaid()
@@ -112,7 +123,7 @@ window.enjoyRates = (() => {
   }
   async function load() {
     try {
-      const quotes = await window.webkit.messageHandlers.enjoyMedia.postMessage({action:'exchangeRates'})
+      const quotes = await deviceRequest({action:'exchangeRates'})
       const fetchedAt = Date.now(), next = parse({quotes,fetchedAt}, fetchedAt)
       if (!next || (book && Array.from(next.rows).some(([k,v]) => v.day < book.rows.get(k).day)))
         throw Error('Invalid quotes')

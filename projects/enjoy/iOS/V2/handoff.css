@@ -1,0 +1,133 @@
+/* The staff view is deliberately type-led. Only phrases the diner has
+   explicitly approved can be viewed here. */
+#picker .presenter { touch-action:pan-y pinch-zoom }
+#picker .presenter header { gap:12px; align-items:center }
+#picker .present-language {
+  display:flex; width:max-content; max-width:calc(100% - 60px); border-radius:27px; padding:3px;
+  align-items:stretch; background:#222224; margin-right:auto
+}
+#picker .presenter header .present-language button {
+  width:auto; min-width:44px; height:auto; min-height:44px; padding:8px 16px; background:none;
+  color:#d6d6dc; font-size:.93rem; border-radius:24px; font-weight:550; line-height:1.1;
+  overflow-wrap:anywhere
+}
+#picker .presenter header .present-language button[aria-pressed=true] { background:white; color:#161618; font-weight:650 }
+#picker .presenter .present-copy { font-variant-numeric:tabular-nums; scrollbar-width:thin }
+#picker .presenter footer { padding:6px; margin-block:9px 0; background:#1c1c1e; border-radius:38px }
+#picker .presenter footer button { color:white; background:#343436 }
+#picker .presenter footer span { min-width:3rem; text-align:center; font-weight:600 }
+#picker .presenter footer button .ic { width:25px; height:25px }
+#picker .presenter .d-big { text-wrap:pretty; line-height:1.13; font-size:1.48em }
+#picker .presenter .staff-quantity { font-weight:710 }
+#picker .presenter .staff-request { display:block; line-height:1.26; color:#ffd6a3 }
+#picker .presenter .staff-change { line-height:1.32; color:#ffcc96 }
+#app .staff-sheet #staff-message[role=button] { cursor:pointer; border-radius:17px; padding:14px 15px; background:#251e18; min-height:54px }
+#app .staff-sheet #staff-message .staff-request { overflow-wrap:anywhere; line-height:1.42 }
+#app .staff-row .d-big { text-wrap:pretty; line-height:1.21 }
+#app .staff-copy .staff-quantity { font-variant-numeric:tabular-nums }
+#app .staff-copy .staff-change { line-height:1.35; font-weight:665; color:#ffd19e; margin-top:6px }
+#app .staff-row:has([aria-pressed=true]) .staff-copy { color:#c7c7cd }
+#app .staff-row:has([aria-pressed=true]) .staff-change { color:#f9d4ac }
+#app .dining[data-page=X05] .phrase-library { min-width:0; padding-bottom:18px }
+#app .dining[data-page=X05] .phrase-jump { display:flex; gap:7px; scrollbar-width:none; z-index:3; margin-top:13px; padding-block:7px; scroll-padding-inline:18px }
+#app .dining[data-page=X05] .phrase-jump .plain { padding:8px 14px; font-size:.92rem; line-height:1.22 }
+#app .dining[data-page=X05] .phrase-jump [aria-pressed=true] { background:var(--ink); color:#101011; font-weight:620 }
+#app .dining[data-page=X05] .phrase-group h3.visually-hidden { margin:0; padding:0 }
+#app .dining[data-page=X05] .phrase-group h3.phrase-matches { font-weight:600; font-size:.96rem; margin-block:14px 4px; color:#a8d5ff }
+#app .dining[data-page=X05] .phrase-group .line { padding:16px 0; line-height:1.34; gap:11px }
+#app .dining[data-page=X05] .phrase-group .line svg { flex:none; height:17px; width:17px; color:var(--quiet-copy) }
+#app .dining[data-page=X05] .phrase-group .line small { font-size:.91rem; margin-top:5px; color:#c0c0c8; line-height:1.4 }
+#app .dining[data-page=X05] .phrase-group .line.chosen svg { color:#9acbff; stroke-width:2.7 }
+#app .dining[data-page=X05] .phrase-form { display:grid; gap:10px; padding:0; background:none }
+#app .dining[data-page=X05] .phrase-form .d-field { font-size:.94rem; min-width:0; gap:7px; margin:0 }
+#app .dining[data-page=X05] #dn-phrase { min-height:52px; padding-inline:15px; border-radius:16px; background:#1b1b1e; font-size:max(1rem,16px) }
+#app .dining[data-page=X05] .phrase-form .d-main { min-height:49px; border-radius:26px; padding-block:10px }
+#app .dining[data-page=X05] .phrase-result { padding:19px 18px 16px; background:linear-gradient(145deg,#233344,#15202c); border-radius:22px }
+#app .dining[data-page=X05] .phrase-result .d-big { font-size:clamp(1.45rem,6.7vw,1.99rem); font-weight:690; line-height:1.15; text-wrap:pretty; color:white; margin:0; letter-spacing:-.026em }
+#app .dining[data-page=X05] .phrase-result p { color:#c6dae9; margin:12px 0 3px; font-size:1rem; line-height:1.46 }
+#app .dining[data-page=X05] .phrase-result .d-main { margin-top:18px; min-height:47px; width:100% }
+#app .dining[data-page=X05] .phrase-result+.phrase-form .d-main { background:#1d1d20; color:#fafafd }
+:root[data-device=duoOpen] #app .dining[data-page=X05] .phrase-library { grid-column:2; grid-row:1/span 12; min-height:0 }
+:root[data-device=duoOpen] #app .dining[data-page=X05] .phrase-library .phrase-jump { margin:0; padding-inline:0; flex-wrap:wrap }
+:root[data-device=duoOpen] #app .dining[data-page=X05] .phrase-library .phrase-jump .plain { font-size:.87rem; padding-inline:9px }
+:root[data-device=duoOpen] #app .dining[data-page=X05] .phrase-result .d-big { font-size:1.38rem }
+:root[data-device=duoOpen] #app .dining[data-page=X05] .phrase-result { padding:16px }
+:root[data-device=duoOpen] #app .dining[data-page=X05] .phrase-result .d-main { width:100% }
+@media(max-width:384px){
+  #picker .presenter header .present-language button { font-size:.86rem; padding-inline:10px }
+}
+@media(max-height:520px){
+  #picker .presenter { padding-block:max(4px,var(--safe)) max(8px,var(--bottom)) }
+  #picker .presenter header { padding-top:3px }
+  #picker .presenter footer { padding:3px; margin-top:5px }
+  #picker .presenter footer button { height:45px; width:45px }
+  #picker .presenter .present-copy { padding-block:5px; font-size:1.6rem }
+}
+
+#picker .presenter header .present-language button { white-space:nowrap; max-width:none }
+:root[lang=zh] #app .dining[data-page=X05] .phrase-jump { gap:6px }
+:root[lang=zh] #app .dining[data-page=X05] .phrase-jump button.plain { font-size:.86rem; padding-inline:9px }
+#app .dining[data-page=X05] .phrase-library .phrase-group[aria-labelledby] { margin:0; padding:0 }
+#app .dining[data-page=X05] .phrase-library .phrase-group .line .grow { min-width:0; overflow-wrap:anywhere }
+@media(max-width:349px){
+  #picker .presenter header .present-language button { padding-inline:7px; font-size:min(.9rem,16px) }
+}
+
+/* Host-only invitation and activity. Former guests remain attached to
+   their own selections while current members can still be managed. */
+#app .party-card button.party-qr { display:block; background:#fff; border:none; position:relative; overflow:hidden }
+#picker .invitation-code .task-body { display:grid; justify-items:center; padding:5px 20px max(var(--bottom),26px) }
+#picker .invitation-code img { width:min(92%,52svh); max-width:440px; margin:0 auto 20px; padding:12px; aspect-ratio:1; background:white; image-rendering:pixelated; border-radius:23px }
+#picker .invitation-code .task-body p { margin:0 0 6px; font-size:1.11rem; color:white; font-weight:580 }
+#picker .invitation-code .task-body small { font-size:.9rem; color:var(--quiet-copy) }
+#app .dining[data-page=C02] .party-page>.between { align-items:flex-start; gap:12px; margin:10px 0 18px }
+#app .dining[data-page=C02] .party-page h2 { font-size:1.55rem; line-height:1.18; overflow-wrap:anywhere; text-wrap:pretty }
+#app .dining[data-page=C02] .party-add { display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px; border-radius:23px; padding:7px 14px; font-size:.93rem; color:#101012; background:white; flex:none }
+#app .dining[data-page=C02] .party-add .ic { width:20px; height:20px }
+#app .dining .party-list { background:none; border:0; margin:12px 0 30px; border-radius:0; display:grid; gap:12px }
+#app .dining .party-person {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; column-gap:12px; row-gap:3px;
+  padding:13px 15px; border:0; border-radius:21px; background:#1b1b1e
+}
+#app .dining .party-person>.party-avatar { grid-column:1; grid-row:1; width:43px; height:43px }
+#app .dining .party-person>strong { font-size:1.09rem; font-weight:600; overflow-wrap:anywhere }
+#app .dining .party-person>small { font-size:.85rem; color:#b8b8c0; line-height:1.25 }
+#app .dining .party-person>small:last-child { grid-column:2; margin-top:5px }
+#app .dining .party-person>button.plain { min-height:44px; min-width:44px; padding:6px 0; text-align:right; font-weight:495 }
+#app .dining .party-person details { grid-column:1/-1; width:100% }
+#app .dining .party-person details summary { box-sizing:border-box; justify-content:space-between; width:100%; padding:6px 0; font-weight:515; color:#d4d4dc }
+#app .dining .party-person details summary::after { flex:none; font-size:1.4rem; line-height:1; margin:0 4px 0 0 }
+#app .dining .party-person .selected-strip { display:flex; gap:2px; margin-left:auto; padding-right:4px }
+#app .dining .party-person .selected-strip img { width:35px; height:35px; border-radius:11px; object-fit:cover; border:2px solid #1b1b1e; margin-left:-9px }
+#app .dining .party-person details[open] .selected-strip { visibility:hidden }
+#app .dining .party-selection {
+  width:100%; background:none; border-radius:0; border-top:1px solid var(--line-soft); color:var(--ink);
+  display:flex; gap:12px; padding:10px 0; align-items:center; justify-content:start; text-align:start;
+  white-space:normal; line-height:1.25; min-height:64px; font-size:1rem
+}
+#app .dining .party-selection:last-child { padding-bottom:1px }
+#app .dining .party-selection .chosen-thumb { width:55px; height:55px; object-fit:cover; border-radius:13px; flex:none }
+#app .dining .party-selection b { font-weight:600; white-space:normal; overflow-wrap:anywhere }
+#app .dining .party-selection small { margin-top:4px; font-size:.84rem; color:var(--quiet-copy) }
+#app .dining .party-selection strong { font-size:1rem; white-space:nowrap; font-weight:580; font-variant-numeric:tabular-nums }
+#app .dining .party-selection>.ic:last-child { width:16px; height:16px; color:#a0a0a6; flex:none }
+#app .dining .party-selection>.ic:first-child { width:33px; flex:none; color:#c0c0c5 }
+#app .event-list h3 { margin-bottom:12px; font-size:1.19rem }
+#app .dining .party-event { display:grid; grid-template-columns:3.2em minmax(0,1fr); gap:16px; border:none; padding:0; align-items:start }
+#app .dining .party-event time { padding-block:14px; font-size:.89rem; line-height:1.38; text-align:start; color:#c5c5cc }
+#app .dining .party-event span { position:relative; border-left:1px solid #3a3a40; padding:13px 0 13px 19px; line-height:1.38; overflow-wrap:anywhere }
+#app .dining .party-event span::before { content:''; position:absolute; top:1.23rem; left:-5px; background:#919199; box-shadow:0 0 0 4px var(--bg); width:9px; height:9px; border-radius:50% }
+#app .dining .party-event:first-of-type span::before { background:#96caff }
+#app .dining .party-event:last-child span { border-color:transparent }
+:root[data-device=duoOpen] #app .dining[data-page=C02] .party-page { grid-template-columns:48% minmax(0,1fr); grid-auto-rows:max-content }
+:root[data-device=duoOpen] #app .dining[data-page=C02] .event-list { grid-column:2; grid-row:1/span 2 }
+:root[data-device=duoOpen] #app .dining[data-page=C02] .party-page .party-list { grid-row:2; margin-top:0 }
+:root[data-device=duoOpen] #app .dining[data-page=C02] .party-page:not(:has(.event-list)) .party-list {
+  grid-column:2; grid-row:1/span 2
+}
+:root[data-device=duoOpen] #app .dining[data-page=C02] .party-page:not(:has(.event-list)) .between { flex-direction:column; align-items:start; padding-top:8px }
+:root[data-device=duoOpen] #app .dining[data-page=C02] .party-page:not(:has(.event-list)) h2 { font-size:2.1rem }
+@media(max-width:359px){
+  #app .dining .party-selection>.ic:last-child { display:none }
+  #app .dining .party-selection .chosen-thumb { width:44px; height:44px }
+}

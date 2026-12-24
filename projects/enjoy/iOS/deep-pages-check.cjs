@@ -20,7 +20,7 @@ const out=process.argv[3],record=!!process.env.ENJOY_RECORD
       console.log(label)
     }
     await p.goto(pathToFileURL(process.argv[2]+'/V2/index.html').href)
-    await txt('南岸小馆')
+    await p.evaluate(() => go('D01', {store:'bay'}))
     await txt('详情')
     await shot('01-details')
     if(!record) {

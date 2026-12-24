@@ -16,6 +16,12 @@ const [app,out]=process.argv.slice(2)
       p.on('pageerror',e=>errors.push(e.message))
       await p.addInitScript(()=>{
         window.enjoyVoice=true
+        if(matchMedia('(prefers-reduced-motion:reduce)').matches){
+          const original=HTMLCanvasElement.prototype.getContext
+          HTMLCanvasElement.prototype.getContext=function(type,...args){
+            return type==='webgl2'?null:original.call(this,type,...args)
+          }
+        }
         window.webkit={messageHandlers:{enjoyMedia:{async postMessage(m){
           if(m.action==='speech'){window.message=m;return true}
           if(m.action==='voiceIntent') {
@@ -33,13 +39,39 @@ const [app,out]=process.argv.slice(2)
       }
       const hash=()=>p.evaluate(()=>document.querySelector('.voice-light').toDataURL().slice(0,20000))
       await p.goto(pathToFileURL(app+'/V2/index.html').href)
-      await tap('AI 助手')
+      await tap('餐饮顾问')
+      await p.locator('.advisor-art .voice-light').waitFor()
+      assert.equal(await p.locator('.advisor-art canvas').count(),1)
+      await tap('语音输入')
       await say('listening')
       await wait(720)
       await snapshot('listen')
-      assert.equal(await p.locator('.ai-brand,.voice-seat .ic').count(),0)
+      assert.equal(await p.locator('.ai-brand,.voice-seat .ic:visible').count(),0)
       assert.equal(await p.locator('.voice-toggle').innerText(),'')
       assert.equal(await p.locator('.voice-seat .voice-light').count(),1)
+      assert.equal(await p.locator('.advisor-art canvas:visible').count(),0)
+      const shape=await p.locator('.voice-seat .voice-light').evaluate(el=>{
+        const width=el.width,height=el.height,box=el.getBoundingClientRect()
+        const sample=document.createElement('canvas')
+        sample.width=width;sample.height=height
+        const c=sample.getContext('2d')
+        c.drawImage(el,0,0)
+        const pixels=c.getImageData(0,0,width,height).data
+        let top=height,bottom=0,left=width,right=0
+        for(let i=3;i<pixels.length;i+=4){
+          if(pixels[i]<105)continue
+          const at=i>>2,x=at%width,y=Math.floor(at/width)
+          top=Math.min(top,y);bottom=Math.max(bottom,y)
+          left=Math.min(left,x);right=Math.max(right,x)
+        }
+        const center=((height>>1)*width+(width>>1))*4
+        return {width:(right-left)/width,height:(bottom-top)/height,
+          square:Math.abs(box.width-box.height)<1,
+          lit:Math.max(...pixels.slice(center,center+3))>110,
+          centered:Math.abs(left+right-width)<width*.14&&Math.abs(top+bottom-height)<height*.14}
+      })
+      assert(shape.square&&shape.lit&&shape.centered&&Math.min(shape.width,shape.height)>.55&&
+        Math.abs(shape.width-shape.height)<.15,'Expected a centered, illuminated orb: '+JSON.stringify(shape))
       assert(await p.evaluate(()=>+getComputedStyle(assistant,'::after').opacity>0))
       const a=await hash()
       await wait(650)

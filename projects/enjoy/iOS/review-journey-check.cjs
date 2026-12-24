@@ -57,19 +57,9 @@ const record=!!process.env.ENJOY_RECORD, out=process.argv[3]
     await shot('05-post')
     assert.equal(await run(()=>s.community.posts[0].dish),'bay-satay')
     assert.equal(await run(()=>s.meals.length),6)
-    await tap('分享短评')
-    await shot('06-share')
-    await p.getByLabel('短评首图').check()
-    await shot('07-photo')
-    assert.doesNotMatch(await p.innerText('.jpreview'),/小林|参巴酱|实付/)
-    if(!record){
-      await run(()=>window.webkit={messageHandlers:{enjoyMedia:{postMessage:async m=>{window.payload=m;return false}}}})
-      await tap('分享')
-      assert.match(await run(()=>payload.photo),/satay/)
-      assert.doesNotMatch(await run(()=>payload.text),/小林|参巴酱|实付/)
-    }
-    await tap('返回')
-    await tap('也吃过')
+    assert.equal(await p.getByRole('button',{name:/分享/}).count(),0)
+    assert.doesNotMatch(await p.locator('.feed-post').first().innerText(),/小林|参巴酱|实付/)
+    await p.locator('[data-motion-key=post-katong] .also-tried').tap()
     await shot('08-log')
     await tap('保存并写短评')
     assert.equal(await run(()=>s.meals.length),7)
@@ -98,8 +88,8 @@ const record=!!process.env.ENJOY_RECORD, out=process.argv[3]
       await p.setViewportSize({width:320,height:568})
       for(const lang of ['zh','en']){
         await p.evaluate(l=>{s.lang=l;render()},lang)
-        for(const id of ['F01','F02','S03','P01']){
-          await p.evaluate(id=>root(id,id==='S03'?{meal:s.meals[1].id}:id==='P01'?{kind:'meal',id:s.meals[1].id}:{}),id)
+        for(const id of ['F01','F02','S03']){
+          await p.evaluate(id=>root(id,id==='S03'?{meal:s.meals[1].id}:{}),id)
           assert(await run(()=>document.documentElement.scrollWidth<=innerWidth),id+lang)
         }
       }

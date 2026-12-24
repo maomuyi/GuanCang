@@ -21,7 +21,7 @@ const recording = !!process.env.ENJOY_RECORD
     const shot = async label => {
       await p.waitForTimeout(380)
       assert.doesNotMatch(await p.innerText('main'),/示例|模拟|演示|位置示意|mock|sample data|demo data/i)
-      assert(await run(()=>[...document.images].every(img=>img.naturalWidth>0)))
+      assert(await run(()=>[...document.images].every(img=>img.naturalWidth>0 || (img.loading==='lazy' && (img.getBoundingClientRect().left>=innerWidth || img.getBoundingClientRect().top>=innerHeight)))))
       if(out) await p.screenshot({path:path.join(out,label+'.png')})
       if(recording) await p.waitForTimeout(1560)
       console.log(label)
@@ -31,12 +31,13 @@ const recording = !!process.env.ENJOY_RECORD
     await shot('20-home')
     await tap('发现')
     await shot('21-feed')
-    const post = p.locator('.feed-post').first()
+    const post = p.locator('[data-motion-key=post-katong]')
     await post.locator('.feed-follow').tap()
     await post.locator('.feed-save').tap()
     await shot('22-saved')
     await tap('食旅星图')
     await shot('23-visits')
+    await tap('足迹地图')
     await p.locator('[data-rehearsal-pin=bay]').tap()
     assert.equal(await p.locator('.jblock .jrow').count(),2)
     assert.equal(await p.locator('[data-rehearsal-pin=bay]').getAttribute('aria-pressed'),'true')
@@ -46,7 +47,10 @@ const recording = !!process.env.ENJOY_RECORD
     await shot('25-wishlist')
     assert(await run(()=>s.favDishes.includes('bay-laksa')))
     await p.locator('.wish-row').filter({hasText:'珍宝海鲜'}).getByText('查看计划').tap()
-    assert.equal(await run(()=>current().p.draft.store),'jumbo')
+    assert.deepEqual(await run(()=>{
+      const a=current().p.draft
+      return [a.store,dish(a.wish)?.store,dish(a.wish)?.kind]
+    }),['sg-jumbo-jr-058282','sg-jumbo-jr-058282','market'])
     await shot('26-dinner')
     await tap('返回')
     await tap('计划')
@@ -59,7 +63,10 @@ const recording = !!process.env.ENJOY_RECORD
     await tap('回首页')
     await tap('消息')
     await shot('30-inbox')
-    await p.locator('.jrow').first().tap()
+    const upcoming=p.locator('.inbox-row').first()
+    assert(await upcoming.locator('time').count()===1)
+    assert((await upcoming.innerText()).includes(await run(()=>s.plans[0].date.slice(11,16))))
+    await upcoming.tap()
     assert(await run(()=>current().p.plan===s.plans[0].id))
     await tap('回首页')
     assert.equal(await p.locator('.has-unread').count(),0)
@@ -69,7 +76,7 @@ const recording = !!process.env.ENJOY_RECORD
       await p.reload()
       assert.deepEqual(await run(()=>[s.meals.length,s.plans.length,s.favDishes.includes('bay-laksa'),
         s.messages.some(m=>!m.read),localStorage.getItem('enjoy.review.v2')]),[6,2,false,false,null])
-      await tap('AI 助手')
+      await tap('餐饮顾问')
       const ask = async q=>{
         await p.locator('#dn-question').fill(q)
         await tap('发送')

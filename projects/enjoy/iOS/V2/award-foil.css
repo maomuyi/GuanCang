@@ -1,0 +1,29 @@
+/* One broad softbox reflected by the paper and its metallic edging. */
+.award-print .award-foil{display:none}
+@media (prefers-reduced-motion:no-preference){
+  .award-print .award-print-view{
+    position:relative;isolation:isolate;
+    transform:var(--print-tilt,none);transform-origin:center;
+    touch-action:pan-y pinch-zoom;cursor:grab;
+    -webkit-user-select:none;user-select:none;
+    animation:print-arrive .36s ease-out backwards;
+  }
+  .award-print .award-print-view:active{cursor:grabbing}
+  @keyframes print-arrive{from{opacity:.28;translate:0 8px;scale:.95}}
+  .award-print .award-foil{
+    display:block;position:absolute;inset:0;pointer-events:none;
+    border-radius:inherit;overflow:hidden;opacity:0;mix-blend-mode:screen;
+    box-shadow:inset 0 0 0 1px #ffe39a99,inset 0 0 12px #e0ba7424;
+    -webkit-mask-image:linear-gradient(#0007,#000 18%,#000 56%,#0004 76%,#0007);
+    mask-image:linear-gradient(#0007,#000 18%,#000 56%,#0004 76%,#0007);
+  }
+  .award-print .award-foil::before{
+    content:"";position:absolute;inset:-50% -30%;
+    transform:var(--print-glide,none);
+    background:linear-gradient(114deg,transparent 27%,#fff7dc09 34%,#fff7e030 44%,
+      #fff8e04d 45%,#fff8e01f 46%,#fff3d709 53%,transparent 66%);
+  }
+  .award-print:has(.award-themes button:nth-child(2)[aria-pressed=true]) .award-foil{
+    mix-blend-mode:normal;box-shadow:inset 0 0 0 1px #fffbce;
+  }
+}

@@ -46,6 +46,11 @@ async function scan(page, pages, late = false) {
   try {
     // An actual preference change must affect only the reference currency.
     const p = await open({preferred:'SGD'})
+    assert.deepEqual(await p.evaluate(()=>{
+      const shot={}
+      scanMoney.read(shot,['DINNER / SGD','Rice S$8.00','Dinner Set','Soup / SGD'].map(text=>({text,confidence:1})))
+      return [shot.printed,shot.rows.map(d=>[d.en,d.price,d.uncertain])]
+    }),[['SGD'],[['Rice',8,false],['Dinner Set',null,true],['Soup / SGD',null,true]]])
     await tap(p,'我的')
     await p.getByText('设置与隐私',{exact:true}).tap()
     await p.getByLabel('常用货币').selectOption('CNY')

@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#151515">
+  <meta name="theme-color" content="#050505">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
   <title>ENJOY</title>
   <style>
     :root {
-      color-scheme:dark; --bg:#151515; --paper:#202022; --soft:#2b2b2e; --action:#2447d0;
+      color-scheme:dark; --bg:#050505; --paper:#19191b; --soft:#29292c; --action:#f8f8fa; --on-action:#101012;
       --muted:#b1b0b6; --line:#ffffff1c; --safe:env(safe-area-inset-top,0px);
       --bottom:env(safe-area-inset-bottom,0px); --pad:18px;
       font-size:max(16px,100%); font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
@@ -18,26 +18,26 @@
     [hidden] { display:none !important }
     html:has(dialog[open]) { overflow:hidden }
     body { margin:0 auto; max-width:660px; background:var(--bg); color:#f8f8f7; line-height:1.4; overflow-wrap:anywhere }
-    button,input { font:inherit; color:inherit; min-height:44px; max-width:100%; border:0; border-radius:13px; background:var(--soft) }
+    button,input { font:inherit; color:inherit; min-height:44px; max-width:100%; border:0; border-radius:24px; background:var(--soft) }
     button { padding:9px 13px; font-weight:600; cursor:pointer; touch-action:manipulation }
-    input { padding:12px; font-size:max(16px,1rem); width:100%; border:1px solid var(--line) }
-    :focus-visible { outline:2px solid #acbdff; outline-offset:2px }
+    input { border-radius:16px; padding:12px; font-size:max(16px,1rem); width:100%; border:1px solid var(--line) }
+    :focus-visible { outline:2px solid #95c8ff; outline-offset:2px }
     button:disabled { opacity:.46; cursor:default }
     button:active { opacity:.68 }
     svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8; flex:none }
     h1,h2,p { margin:0 }
-    h1 { font-size:1.58rem; line-height:1.24; letter-spacing:-.02em }
+    h1 { font-size:1.84rem; line-height:1.16; font-weight:750; letter-spacing:-.036em; text-wrap:balance }
     h2 { font-size:1.2rem }
     small,.muted { display:block; color:var(--muted); font-size:.875rem; font-weight:400 }
     .row { display:flex; gap:12px; align-items:center }
     .grow { flex:1 }
     .plain { background:none; padding:0; color:var(--muted) }
-    .primary { background:var(--action); color:white; min-height:48px; padding-inline:20px }
+    .primary { background:var(--action); color:var(--on-action); border-radius:28px; min-height:48px; padding-inline:20px }
     .price,.qty { font-variant-numeric:tabular-nums }
     .price { font-weight:680 }
     header { padding:calc(var(--safe) + 6px) var(--pad) 10px; flex-wrap:wrap }
-    header b { font-size:1rem; font-weight:800; letter-spacing:.085em }
-    header button { min-width:44px; font-size:.9rem }
+    header b { font-size:1.42rem; font-weight:820; letter-spacing:-.046em }
+    header .plain { min-width:44px; padding-inline:12px; border-radius:24px; font-size:.9rem; background:#ffffff14; box-shadow:inset 0 0 0 1px #ffffff13 }
     #currency {
       appearance:none; min-height:44px; font:inherit; font-weight:550; color:inherit;
       background:var(--paper); border:0; border-radius:12px; padding:6px 26px 6px 11px;
@@ -54,7 +54,7 @@
     main { padding:0 var(--pad) }
     #shop { margin-top:6px }
     body:not(.joined) main { max-width:430px; margin:clamp(16px,13vh,140px) auto 24px }
-    #welcome { width:62px; height:62px; border-radius:21px; background:#233261; color:#c3ceff; display:grid; place-items:center; margin-bottom:20px }
+    #welcome { width:76px; height:76px; border-radius:50%; box-shadow:inset 0 1px 2px #fff2; background:var(--soft); color:#fafafa; display:grid; place-items:center; margin-bottom:20px }
     #welcome svg { width:36px; height:36px; stroke-width:1.55 }
     .joined #welcome { display:none }
     #entry { margin-top:30px }
@@ -62,14 +62,14 @@
     #nick { margin:9px 0 14px; background:var(--paper); border-radius:14px; min-height:50px }
     #entry #nick-error:not(:empty) { margin:-6px 0 12px; color:#ffada5 }
     #join { width:100%; margin-bottom:12px }
-    #entry small { line-height:1.6 }
+    #entry small { line-height:1.5; text-wrap:pretty; text-align:center }
     #members,#categories { display:flex; overflow:auto; scrollbar-width:none; gap:8px; padding-inline:var(--pad); margin-inline:calc(-1 * var(--pad)) }
     #members { padding-block:14px 16px }
     #members span { flex:none; background:var(--soft); border-radius:16px; padding:6px 11px; font-size:.84rem; max-width:90% }
-    #members .me { background:#233261; color:#e0e6ff }
-    #categories { position:sticky; z-index:1; top:0; padding-top:var(--safe); border-bottom:1px solid var(--line); background:var(--bg); gap:18px }
-    #categories button { flex:none; background:none; border-radius:0; border-bottom:2px solid transparent; padding:6px 1px; color:var(--muted); font-weight:450 }
-    #categories [aria-pressed=true] { border-color:#5273ff; color:white; font-weight:650 }
+    #members .me { background:var(--action); color:var(--on-action); font-weight:645 }
+    #categories { position:sticky; z-index:1; top:0; padding-top:var(--safe); border-bottom:1px solid var(--line); background:#060606ed; gap:7px; -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px) }
+    #categories button { flex:none; background:none; border-radius:24px; border:0; padding:6px 13px; color:var(--muted); font-weight:450 }
+    #categories [aria-pressed=true] { background:var(--soft); color:white; font-weight:650 }
     #menu { padding-bottom:24px; scroll-margin-top:calc(46px + var(--safe)) }
     article { display:flex; align-items:flex-start; gap:13px; padding:16px 0; border-bottom:1px solid var(--line) }
     article:last-child { border-bottom:0 }
@@ -85,23 +85,23 @@
     .meta .qty { display:flex; align-items:center; margin-left:auto; margin-right:-6px; gap:1px }
     .qty b { min-width:20px; text-align:center }
     .qty button { padding:0; width:44px; background:none; display:grid; place-items:center }
-    .qty button span { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--action); font-size:22px; line-height:1; color:white; font-weight:450 }
-    .qty button.minus span { background:none; border:1.5px solid #8499ff; color:#acbdff }
-    .mine { font-weight:550; color:#c3ceff }
-    .bar { display:flex; gap:14px; align-items:center; justify-content:space-between; background:#19191b; border-top:1px solid var(--line); padding:11px var(--pad) calc(11px + var(--bottom)) }
+    .qty button span { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--action); font-size:22px; line-height:1; color:var(--on-action); font-weight:450 }
+    .qty button.minus span { background:none; border:1.5px solid #ffffff60; color:white }
+    .mine { font-weight:550; color:#f0f0f3 }
+    .bar { display:flex; gap:14px; align-items:center; justify-content:space-between; background:#08080ada; -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); border-top:1px solid var(--line); padding:11px var(--pad) calc(11px + var(--bottom)) }
     .bar .price { display:block; font-size:1.16rem; letter-spacing:-.015em }
     .bar button { flex:none; max-width:52% }
     #dock { position:sticky; bottom:0; z-index:2; margin-top:auto }
     body { display:flex; flex-direction:column; min-height:100vh; min-height:100dvh }
-    .cart-icon { display:grid; place-items:center; position:relative; width:44px; height:44px; flex:none; background:var(--action); border-radius:50% }
-    #badge { position:absolute; top:-5px; right:-5px; font-size:.75rem; font-weight:700; padding:2px 5px; min-width:21px; background:#eb4747; color:white; border-radius:20px; text-align:center; box-shadow:0 0 0 2px #19191b }
+    .cart-icon { display:grid; place-items:center; position:relative; width:44px; height:44px; flex:none; background:#303034; color:white; border-radius:50% }
+    #badge { position:absolute; top:-5px; right:-5px; font-size:.75rem; font-weight:700; padding:2px 5px; min-width:21px; background:var(--action); color:var(--on-action); border-radius:20px; text-align:center; box-shadow:0 0 0 2px #19191b }
     #badge:empty { display:none }
     .cart-icon:has(#badge:empty) { color:var(--muted); background:var(--soft) }
     #cart-open { display:flex; width:100%; background:none; text-align:start; padding:0; max-width:none; align-items:center; gap:14px }
-    #cart-open .primary { display:grid; place-items:center; border-radius:13px; max-width:46% }
-    dialog { background:var(--paper); color:inherit; margin:auto auto 0; padding:0; border:none; width:min(100%,660px); max-width:none; max-height:92vh; max-height:min(88dvh,calc(100dvh - var(--safe) - 12px)); border-radius:24px 24px 0 0; overflow:hidden }
+    #cart-open .primary { display:grid; place-items:center; border-radius:27px; max-width:46% }
+    dialog { background:var(--paper); color:inherit; margin:auto auto 0; padding:0; border:none; width:min(100%,660px); max-width:none; max-height:92vh; max-height:min(88dvh,calc(100dvh - var(--safe) - 12px)); border-radius:30px 30px 0 0; overflow:hidden }
     dialog[open],#choose { display:flex; flex-direction:column; min-height:0 }
-    dialog::backdrop { background:#0009 }
+    dialog::backdrop { background:#0009; -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px) }
     dialog .heading { padding:12px var(--pad) 8px; flex:none }
     dialog .close { display:grid; place-items:center; width:44px; margin-right:-6px; flex:none; border-radius:50%; font-size:1.15rem }
     #photo-view { width:100%; height:100%; max-height:none; max-width:none; background:#0a0a0a; border-radius:0 }
@@ -112,12 +112,22 @@
     #zoom[aria-pressed=true] { max-width:none; width:200%; height:200%; cursor:zoom-out }
     #zoom img { display:block; object-fit:contain; width:100%; height:100% }
     .scroll { padding:0 var(--pad) 16px; overflow:auto; overscroll-behavior:contain; min-height:0 }
+    #cart-fees { margin:0 var(--pad) 12px; line-height:1.45; flex:none }
+    #bill-toggle { text-align:start; padding:0; background:none; border-radius:8px }
+    #bill-toggle:disabled { opacity:1; cursor:default }
+    #bill-toggle:not(:disabled) #cart-label::after { content:' ⌃' }
+    #bill-toggle[aria-expanded=true] #cart-label::after { content:' ⌄' }
+    #bill-items { padding:8px var(--pad); flex:none; max-height:28dvh; overflow:auto;
+      border-top:1px solid var(--line); font-variant-numeric:tabular-nums }
+    #bill-items .row { justify-content:space-between; padding-block:4px }
+    #bill-items b { font-weight:580 }
+    #menu-fees { line-height:1.45; margin:10px 0 }
     #lines .photo { width:min(19vw,72px); border-radius:12px }
     #lines article { padding:13px 0 }
     #lines p { text-align:center; padding:40px 0 }
-    #filters { background:#151515; border-radius:12px; gap:4px; margin:0 var(--pad) 6px; padding:3px }
+    #filters { background:#28282b; border-radius:27px; gap:4px; margin:0 var(--pad) 6px; padding:3px }
     #filters button { flex:1; color:var(--muted); background:none; font-size:.93rem; padding:6px }
-    #filters button[aria-pressed=true] { background:#363639; color:white; border-radius:10px }
+    #filters button[aria-pressed=true] { background:var(--action); color:var(--on-action); border-radius:25px }
     .bar,#filters { flex-shrink:0 }
     #fields { padding-top:6px }
     fieldset { border:0; margin:0; padding:0 }
@@ -125,10 +135,10 @@
     legend small { display:inline; margin-left:10px }
     .choices { display:flex; flex-wrap:wrap; gap:9px }
     .choices label { position:relative; display:flex }
-    .choices span { background:var(--soft); display:flex; gap:6px; align-items:center; padding:10px 12px; border:1px solid transparent; border-radius:12px; min-height:44px; font-size:.94rem }
+    .choices span { background:var(--soft); display:flex; gap:6px; align-items:center; padding:10px 12px; border:1px solid transparent; border-radius:24px; min-height:44px; font-size:.94rem }
     .choices span:has(.fx:not(:empty)) { display:block }
     .choices input { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; cursor:pointer }
-    .choices input:checked + span { background:#233261; border-color:#acbdff }
+    .choices input:checked + span { background:#35353a; color:white; border-color:white }
     .choices input:focus-visible + span { outline:2px solid white }
     #fields > * { display:block; margin:0 0 18px }
     #fields input[type=number] { margin-top:7px }
@@ -145,6 +155,49 @@
     @media (prefers-reduced-motion:no-preference) {
       dialog[open] { animation:rise .2s ease-out }
       @keyframes rise { from { transform:translateY(32px); opacity:.55 } }
+    }
+    /* Guest entry and order selection share the host's controls. */
+    html { padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px) }
+    body dialog,body #photo-view {
+      left:env(safe-area-inset-left,0px); right:env(safe-area-inset-right,0px);
+      max-width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))
+    }
+    body:not(.joined) main { width:100%; margin:clamp(22px,9svh,106px) auto max(22px,var(--bottom)); text-align:center }
+    body:not(.joined) .context { justify-content:center }
+    #welcome { margin:0 auto 26px; width:92px; height:92px; background:linear-gradient(135deg,#3a3a42,#18181d); box-shadow:inset 0 1px 2px #fff3,0 0 56px #7386ab21 }
+    #welcome svg { width:44px; height:44px; stroke-width:1.7 }
+    #entry { text-align:left; margin-top:32px }
+    #nick { padding-inline:15px; border:0; height:54px; border-radius:17px }
+    #entry .primary { min-height:52px }
+    #entry small { font-size:.9rem; line-height:1.5 }
+    h1 { font-size:clamp(1.8rem,8.6vw,2.46rem); letter-spacing:-.04em; font-weight:780 }
+    .joined header { padding-bottom:18px }
+    #members { gap:5px; padding-bottom:9px }
+    #members span { border-radius:22px }
+    .guest-nav { display:flex; position:sticky; top:0; z-index:2; align-items:center; gap:7px; margin:0 calc(-1 * var(--pad));
+      padding:calc(6px + var(--safe)) var(--pad) 6px; background:#080808ed; -webkit-backdrop-filter:blur(26px); backdrop-filter:blur(26px) }
+    #categories { margin:0; padding:0; border:0; position:static; background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; scrollbar-width:none }
+    #categories button { font-weight:590; color:#ceced5 }
+    #categories [aria-pressed=true] { color:#121215; background:white }
+    #guest-find { display:flex; align-items:center; width:100%; gap:10px }
+    #menu-search { border-radius:50%; display:grid; width:44px; min-height:44px; padding:0; place-items:center; flex:none }
+    #menu-search svg { width:20px }
+    #guest-query { flex:1; background:var(--soft); border:0; border-radius:25px; min-width:0; padding:10px 14px }
+    #end-search { flex:none; color:#a7ccff; min-width:44px }
+    #no-match { color:var(--muted); margin:44px 0; text-align:center }
+    #menu { scroll-margin-top:calc(59px + var(--safe)) }
+    article { align-items:center }
+    article strong { font-weight:640 }
+    .photo { border-radius:17px }
+    #dock { box-shadow:0 -1px 0 #ffffff0c; background:#0a0a0ccd; -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px) }
+    #cart-open .primary { min-height:50px }
+    dialog:not(#photo-view) { border-radius:29px 29px 0 0; box-shadow:inset 0 1px 0 #ffffff21 }
+    dialog .close { background:#ffffff0e; color:white; width:44px; height:44px; margin:0 }
+    @media(min-width:700px) and (min-aspect-ratio:6/5) {
+      body.joined { max-width:1000px; padding-inline:9px }
+      #menu { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 24px }
+      #menu article { min-width:0 }
+      #dock { width:min(100%,680px); margin-inline:auto; border-radius:22px 22px 0 0 }
     }
   </style>
 </head>
@@ -172,7 +225,18 @@
     <button id="retry" type="button" data-i18n="重新连接|Reconnect" hidden></button>
     <section id="room" hidden>
       <div id="members"></div>
-      <nav id="categories"></nav>
+      <p id="menu-fees" class="muted" hidden></p>
+      <div class="guest-nav">
+        <button id="menu-search" type="button" aria-expanded="false" aria-controls="guest-find" data-label="店内搜菜|Search menu">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        </button>
+        <nav id="categories"></nav>
+        <div id="guest-find" hidden>
+          <input id="guest-query" type="search" data-label="搜索菜名|Find a dish" autocomplete="off" enterkeyhint="search">
+          <button id="end-search" class="plain" data-i18n="取消|Cancel"></button>
+        </div>
+      </div>
+      <p id="no-match" role="status" hidden data-i18n="没有匹配的菜品|No matching dishes"></p>
       <div id="menu"></div>
     </section>
   </main>
@@ -194,8 +258,10 @@
     <div id="filters" class="row"><button id="all" type="button" data-label="整桌|Table"></button><button id="mine" type="button" data-label="我的|Mine"></button></div>
     <div class="notice" role="status"></div>
     <div id="lines" class="scroll"></div>
+    <small id="cart-fees" class="muted" hidden></small>
+    <div id="bill-items" hidden></div>
     <footer class="bar">
-      <div aria-live="polite"><small id="cart-label"></small><strong class="price" id="cart-total"></strong><small id="cart-fx" class="fx"></small></div>
+      <button id="bill-toggle" type="button" aria-live="polite" aria-controls="bill-items" aria-expanded="false"><small id="cart-label"></small><strong class="price" id="cart-total"></strong><small id="cart-fx" class="fx"></small></button>
       <button id="continue" type="button" class="primary" data-i18n="继续选菜|Back to menu"></button>
     </footer>
   </dialog>
@@ -222,9 +288,15 @@
       <button id="zoom" type="button" data-label="放大照片|Zoom in" aria-pressed="false"><img alt=""></button>
     </div>
   </dialog>
+  <!-- ENJOY:figures -->
   <script>
   'use strict'
   const $ = s => document.querySelector(s)
+  // Standalone copies and older relays can still display the current values.
+  const guestFigures = typeof figures === 'undefined' ? {
+    write(el, text) { el.textContent = text },
+    change() {},
+  } : figures
   const hex = /^[a-f0-9]{32}$/
   const key = new URLSearchParams(location.hash.slice(1)).get('key') || ''
   const storageKey = 'enjoy.table.' + key
@@ -265,9 +337,10 @@
   const qty = rows => rows.reduce((sum,i) => sum + i.qty, 0)
   const unit = n => t(n+' 份', n+(n === 1 ? ' serving' : ' servings'))
   const digits = code => ['JPY','KRW'].includes(code) ? 0 : 2
-  function money(value, estimated = false) {
+  function money(value, estimated = false, menuOnly=false) {
     if (value == null) return t('待询价','Ask price')
     const c = table.currency || 'SGD'
+    if(menuOnly&&c==='SGD')return 'S$'+value.toFixed(Number.isInteger(value)?0:digits(c))+'++'
     return (estimated ? '≈ ' : '') + (c === 'SGD' ? '$' : c+' ') + value.toFixed(digits(c))
   }
   // Only an explicit browser region is a currency hint. Language changes never change prices.
@@ -280,23 +353,24 @@
   }
   const localCurrency = regionalCurrency()
   const currency = $('#currency')
-  function reference(el, value, unit = '') {
+  function reference(el, value, unit = '', mode = 'odometer') {
     if (Number.isFinite(value)) el.dataset.amount = value
     else delete el.dataset.amount
     if (unit) el.dataset.unit = unit
     const code = currency.value
     const rate = table?.fx?.rates?.[code]
-    el.textContent = code && Number.isFinite(value) && Number.isFinite(value * rate) && rate > 0
+    const text = code && Number.isFinite(value) && Number.isFinite(value * rate) && rate > 0
       ? '≈ ' + code + ' ' + (value * rate).toFixed(digits(code)) + unit : ''
+    if (text !== el.textContent) guestFigures.write(el,text,mode)
     return el
   }
-  function amount(value, estimated = false, unit = '') {
+  function amount(value, estimated = false, unit = '',perGuest=false) {
     const box = element('span',null,'amount')
-    box.append(element('span',money(value,estimated) + unit,'price'),
+    box.append(element('span',money(value,estimated,perGuest) + unit,'price'),
       reference(element('small',null,'fx'),value,unit))
     return box
   }
-  function displayCurrency() {
+  function displayCurrency(mode = 'odometer') {
     const fx = table.fx
     const codes = Object.keys(fx?.rates || {}).filter(c =>
       /^[A-Z]{3}$/.test(c) && c !== table.currency && Number.isFinite(fx.rates[c]) && fx.rates[c] > 0)
@@ -312,11 +386,11 @@
       (fx.cached ? t('缓存汇率 ','Cached rate ') : t('参考汇率 ','Reference rate ')) + fx.date : ''
     // Refresh only converted text, including any open sheet. Keep scroll and draft selections.
     for (const el of document.querySelectorAll('.fx[data-amount]'))
-      reference(el,Number(el.dataset.amount),el.dataset.unit)
+      reference(el,Number(el.dataset.amount),el.dataset.unit,mode)
   }
   currency.onchange = () => {
     remember({...session, currency:currency.value})
-    displayCurrency()
+    displayCurrency('blur')
   }
   function message(text, temporary = false) {
     clearTimeout(noticeTimer)
@@ -331,10 +405,11 @@
     for (const id of ['#entry','#room','#dock','#leave','.unit-select']) $(id).hidden = true
     delete currency.dataset.codes
     for (const el of document.querySelectorAll(
-      '#members,#categories,#menu,#badge,#summary,#total,#lines,#cart-label,#cart-total,#all,#mine,#fields,#option-title,#m-cost,#nick-error,#currency,#fx-date'
+      '#members,#categories,#menu,#badge,#summary,#total,#lines,#cart-label,#cart-total,#bill-items,#all,#mine,#fields,#option-title,#m-cost,#nick-error,#currency,#fx-date'
     )) el.replaceChildren()
     for (const el of document.querySelectorAll('.fx')) reference(el,null)
     $('#nick').value = ''
+    guestSearch(false,false)
     rows.clear()
     table = preview = selected = null
     mine = false
@@ -368,7 +443,7 @@
     $('#nick-error').textContent = issue
     $('#join').disabled = locked || !nick.value || !!issue
     $('#leave').disabled = locked
-    for (const el of document.querySelectorAll('[data-add],[data-step]')) el.disabled = locked
+    for (const el of document.querySelectorAll('[data-add],[data-step]')) el.disabled = locked || !!(el.hasAttribute('data-menu-seat')&&table?.menusFull)
     if (options.open) updateOptions()
     $('#retry').hidden = !retries || stopped
   }
@@ -436,9 +511,11 @@
       if (!table || table.revision !== data.revision || op !== 'view') {
         const changed = !table || table.currency !== data.currency || JSON.stringify(table.menu) !== JSON.stringify(data.menu)
         const cartChanged = changed || table.total !== data.total || table.uncertain !== data.uncertain ||
+          JSON.stringify(table.charges) !== JSON.stringify(data.charges) ||
+          table.menuOnly !== data.menuOnly || table.childQuote !== data.childQuote ||
           table.estimated !== data.estimated || JSON.stringify(table.items) !== JSON.stringify(data.items)
         table = data
-        render(changed,cartChanged)
+        render(changed,cartChanged,op === 'add' || op === 'change' ? 'slide' : 'odometer')
       }
     } catch {
       if (controller !== job) return
@@ -486,9 +563,9 @@
     }
     const data = table || preview
     $('#shop').textContent = data?.shop || t('正在连接…','Connecting…')
-    $('#info').textContent = data ?
+    guestFigures.write($('#info'),data ?
       [table ? t(table.members.length+' 人已加入', table.members.length+' joined') :
-        t('预计 '+data.count+' 人用餐', 'Planned for '+data.count), data.currency].join(' · ') : ''
+        t('预计 '+data.count+' 人用餐', 'Planned for '+data.count), data.currency].join(' · ') : '','odometer')
   }
   function language() {
     document.documentElement.lang = t('zh','en')
@@ -498,6 +575,7 @@
     for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(...el.dataset.i18n.split('|'))
     for (const el of document.querySelectorAll('[data-label]')) el.setAttribute('aria-label',t(...el.dataset.label.split('|')))
     $('#nick').placeholder = t('大家怎么称呼你？','What should we call you?')
+    $('#guest-query').placeholder=t('在这家店搜菜','Search this menu')
     if (table) render(true)
     else { heading(); controls() }
   }
@@ -541,11 +619,15 @@
       control.setAttribute('aria-label',(plus ? t('增加 ','Add ') : t('减少 ','Remove ')) +
         (dish ? nameOf(dish) : line.name) + (line?.spec ? ' '+line.spec : ''))
       if (line) control.dataset.step = delta
+      if (plus&&dish?.perGuest)control.dataset.menuSeat=''
       if (plus && !inCart) control.dataset.add = dish.id
       control.append(element('span',plus ? '+' : '−'))
       return control
     }
-    if (line) group.append(step(-1),element('b',line.qty))
+    if (line) {
+      group.dataset.line = line.id
+      group.append(step(-1),element('b',line.qty))
+    }
     group.append(step(1))
     return group
   }
@@ -560,7 +642,8 @@
   function menu() {
     const categories = [...new Set(table.menu.map(d=>d.category).filter(Boolean))]
     if (!categories.includes(category)) category = ''
-    $('#categories').hidden = categories.length < 2
+    $('.guest-nav').hidden = table.menu.length < 2
+    $('#categories').hidden = categories.length < 2 || !$('#guest-find').hidden
     $('#categories').replaceChildren(...['',...categories].map(c => {
       const el = button(c ? translate(c) : t('全部','All'), () => {
         category = c
@@ -583,9 +666,10 @@
       body.append(element('strong',nameOf(d)))
       const sub = english ? d.name : d.en
       if (sub && sub !== nameOf(d)) body.append(element('small',sub))
-      if (d.spec) body.append(element('small',d.spec))
-      const suffix = d.kind === 'weight' ? t(' / 100 克',' / 100 g') : d.kind === 'buffet' ? t(' / 成人',' / adult') : ''
-      meta.append(amount(d.price,false,suffix), d.kind ? optionButton(d) : stepper(d))
+      if (d.spec) body.append(element('small',d.perGuest?d.spec.replace(/\s*\+\+$/,''):d.spec))
+      const suffix = d.perGuest?t(' / 位',' / guest'):d.kind === 'weight' ? t(' / 100 克',' / 100 g') : d.kind === 'buffet' ? t(' / 成人',' / adult') : ''
+      meta.append(amount(d.price,false,suffix,d.perGuest),d.hostOnly?
+        element('small',t('发起人选餐','Host selects'),'muted'):d.kind ? optionButton(d) : stepper(d))
       body.append(count,meta)
       article.append(picture(d),body)
       list.append(article)
@@ -593,11 +677,49 @@
     }
     filter()
   }
+  // Stay in the guest's browser. Search never travels with cart updates.
+  let searchY=0
+  function guestSearch(open,focus=true) {
+    const trigger=$('#menu-search'),field=$('#guest-query')
+    if (open) searchY=scrollY
+    trigger.hidden=open
+    trigger.setAttribute('aria-expanded',String(open))
+    $('#categories').hidden=open || $('#categories').children.length<3
+    $('#guest-find').hidden=!open
+    field.value=''
+    $('#no-match').hidden=true
+    if (!focus) return
+    filter()
+    if (open) {
+      field.focus({preventScroll:true})
+      $('.guest-nav').scrollIntoView({block:'start'})
+    } else {
+      trigger.focus({preventScroll:true})
+      scrollTo(0,searchY)
+    }
+  }
+  $('#menu-search').onclick=()=>guestSearch(true)
+  $('#end-search').onclick=()=>guestSearch(false)
+  $('#guest-query').oninput=()=>{filter();$('.guest-nav').scrollIntoView({block:'start'})}
+  $('#guest-query').onkeydown=event=>{
+    if (event.isComposing) return
+    if (event.key==='Enter') event.target.blur()
+    if (event.key==='Escape') {event.preventDefault();guestSearch(false)}
+  }
   function filter() {
     for (const el of $('#categories').children) el.setAttribute('aria-pressed', String(el.dataset.category === category))
-    for (const d of table.menu) rows.get(d.id).article.hidden = !!category && category !== d.category
+    const searching=!$('#guest-find').hidden
+    const terms=$('#guest-query').value.normalize('NFKC').toLowerCase().trim().split(/\s+/).filter(Boolean)
+    let found=0
+    for (const d of table.menu) {
+      const parts=[d.name,d.en,d.category,translate(d.category),d.spec].filter(Boolean).join(' ').normalize('NFKC').toLowerCase()
+      const hide=searching ? !terms.every(word=>parts.includes(word)) : !!category && category !== d.category
+      rows.get(d.id).article.hidden=hide
+      if (!hide) found++
+    }
+    $('#no-match').hidden=!searching || !!found
   }
-  function render(rebuild,cartChanged = true) {
+  function render(rebuild,cartChanged = true, mode = 'odometer') {
     heading()
     displayCurrency()
     document.body.classList.add('joined')
@@ -625,35 +747,91 @@
       const row = rows.get(d.id)
       const items = grouped.get(d.id) || []
       const own = items.filter(i=>i.mine)
-      let label = items.length ? t('整桌 '+qty(items)+' 份','Table '+qty(items)) +
-        (own.length ? t(' · 我选 '+qty(own)+' 份',' · Mine '+qty(own)) : '') : ''
+      const whole = items.length ? t('整桌 '+qty(items)+' 份','Table '+qty(items)) : ''
+      const mineLabel = own.length ? t(' · 我选 '+qty(own)+' 份',' · Mine '+qty(own)) : ''
+      let estimate = ''
       if (items.some(i=>i.estimated)) {
         const subtotal = items.every(i=>i.price != null) ? items.reduce((sum,i)=>sum+i.qty*i.price,0) : null
-        label += ' · '+money(subtotal,true)
+        estimate = ' · '+money(subtotal,true)
       }
-      if (row.count.textContent === label) continue
-      row.count.textContent = label
-      if (!d.kind) row.meta.lastElementChild.replaceWith(stepper(d,own[0]))
+      if (row.count.textContent === whole + mineLabel + estimate) continue
+      // A peer's edit changes the table count without changing my selection.
+      if (!items.length) row.count.replaceChildren()
+      else {
+        if (!row.count.childElementCount) row.count.append(element('span'),element('span'),element('span'))
+        const [total,ownQty,amount] = row.count.children
+        guestFigures.write(total,whole,mode)
+        guestFigures.write(ownQty,mineLabel,'slide')
+        guestFigures.write(amount,estimate,mode)
+      }
+      if (!d.kind&&!d.hostOnly) {
+        const group = row.meta.lastElementChild
+        const line = own[0]
+        if (line && group.dataset.line === line.id) {
+          guestFigures.write(group.querySelector('b'),String(line.qty),'slide')
+        } else if (line || group.dataset.line) {
+          const next = stepper(d,line)
+          group.replaceWith(next)
+          if (line && !rebuild) guestFigures.change(next.querySelector('b'),'0','slide')
+        }
+      }
+    }
+    const fee=[table.menuOnly?t('菜单小计不含服务费和消费税。','Menu subtotal excludes service and GST.'):
+      table.menu.some(d=>d.perGuest)?t('按位菜单标价未含服务费和消费税。','Menu prices exclude service and GST.'):'',
+      table.menusFull&&table.menu.some(d=>d.perGuest&&!d.hostOnly)?t('按位套餐已选齐。','All menus selected.'):'',
+      table.childQuote?t('儿童费用待餐厅确认。','Confirm child rates with the restaurant.'):''].filter(Boolean).join(' ')
+    for(const selector of ['#menu-fees','#cart-fees']){
+      const row=$(selector)
+      row.hidden=!fee
+      row.textContent=fee
     }
     const sum = qty(table.items)
-    $('#badge').textContent = sum || ''
-    $('#summary').textContent = sum ? t('整桌 ','Table ') + unit(sum) +
-      (table.uncertain && table.total != null ? t(' · 已知小计',' · Known subtotal') : '') : t('还没选菜','No dishes yet')
-    $('#total').textContent = sum ? money(table.total,table.estimated) : ''
-    reference($('#total-fx'),sum ? table.total : null)
-    if (cart.open && cartChanged) showItems()
+    guestFigures.write($('#badge'),sum ? String(sum) : '','pop')
+    guestFigures.write($('#summary'),sum ? t('整桌 ','Table ') + unit(sum) +
+      (table.uncertain && table.total != null ? t(' · 已知小计',' · Known subtotal') : table.menuOnly?t(' · 菜单小计',' · Menu subtotal'):'') : t('还没选菜','No dishes yet'),mode)
+    guestFigures.write($('#total'),sum ? money(table.total,table.estimated,table.menuOnly) : '',mode)
+    reference($('#total-fx'),sum ? table.total : null,'',mode)
+    if (cart.open && cartChanged) showItems(mode)
     controls()
   }
-  function showItems() {
+  function expandBill(open){
+    $('#bill-items').hidden=!open
+    $('#bill-toggle').setAttribute('aria-expanded',String(open))
+  }
+  $('#bill-toggle').onclick=()=>expandBill($('#bill-items').hidden)
+  cart.addEventListener('close',()=>expandBill(false))
+  function showCharges(){
+    const charges=table.charges, toggle=$('#bill-toggle')
+    toggle.disabled=mine || !charges || table.total==null
+    if(toggle.disabled)expandBill(false)
+    const rows=[]
+    if(!toggle.disabled){
+      const fields=[
+        ['food',table.items.some(i=>i.price==null)?t('已知菜品小计','Known food subtotal'):t('菜品小计','Food subtotal')],
+        ['extras',t('餐位及其他','Other fees')],['minimum',t('低消补差','Minimum top-up')],
+        ['service',t('服务费','Service charge')],['tax',t('税','Tax')]
+      ]
+      for(const [key,title] of fields){
+        if(key!=='food'&&!charges[key])continue
+        const row=element('div',null,'row')
+        row.append(element('span',title),element('b',money(charges[key])))
+        rows.push(row)
+      }
+    }
+    $('#bill-items').replaceChildren(...rows)
+  }
+  function showItems(mode = 'odometer') {
     const own = table.items.filter(i=>i.mine)
     const items = mine ? own : table.items
-    $('#all').textContent = t('整桌 ','Table ') + qty(table.items)
-    $('#mine').textContent = t('我的 ','Mine ') + qty(own)
+    guestFigures.write($('#all'),t('整桌 ','Table ') + qty(table.items),'pop')
+    guestFigures.write($('#mine'),t('我的 ','Mine ') + qty(own),'pop')
     $('#all').setAttribute('aria-pressed', String(!mine))
     $('#mine').setAttribute('aria-pressed', String(mine))
     const list = $('#lines')
     const dishes = new Map(table.menu.map(d=>[d.id,d]))
     const scroll = list.scrollTop
+    // A peer can add or remove a line while this sheet is open. Match by stable ID.
+    const previous = cart.open && new Map(Array.from(list.querySelectorAll('article'),row => [row.dataset.id,row]))
     list.replaceChildren(...items.map(i => {
       const d = dishes.get(i.dish)
       const row = element('article')
@@ -663,7 +841,7 @@
       body.append(element('strong',english && d?.en ? d.en : i.name))
       if (i.spec) body.append(element('small',i.spec))
       body.append(element('small',i.by + (i.mine ? t(' · 我',' · Me') : ''),i.mine ? 'mine' : ''))
-      meta.append(amount(i.price == null ? null : i.price*i.qty,i.estimated),
+      meta.append(amount(i.price == null ? null : i.price*i.qty,i.estimated,'',d?.perGuest),
         i.mine ? stepper(d,i,true) : element('b','× '+i.qty))
       body.append(meta)
       row.append(picture(d),body)
@@ -671,21 +849,32 @@
     }))
     if (!items.length) list.append(element('p',t('还没选菜','No dishes yet'),'muted'))
     list.scrollTop = scroll
+    if (previous) for (const row of list.children) {
+      const prior = previous.get(row.dataset.id)
+      if (!prior) continue
+      for (const selector of ['.meta b','.price','.fx']) {
+        const cell = row.querySelector(selector)
+        const old = prior.querySelector(selector)?.textContent
+        if (cell && old && old !== cell.textContent) guestFigures.change(cell,old,mode)
+      }
+    }
     const known = own.filter(i=>i.price != null)
     const subtotal = known.length ? known.reduce((sum,i)=>sum+i.qty*i.price,0) : null
     const partial = mine ? known.length !== own.length : table.uncertain
-    $('#cart-label').textContent = partial ? t('已知小计','Known subtotal') :
-      mine ? t('我的小计','My subtotal') : t('整桌合计','Table total')
+    $('#cart-label').textContent = mine ?
+      (partial?t('已知菜价 · 不含附加费','Known food only, before fees'):t('我的菜价 · 不含附加费','My food, before fees')) :
+      partial?t('已知小计','Known subtotal'):table.menuOnly?t('菜单小计','Menu subtotal'):t('整桌合计','Table total')
+    showCharges()
     const estimated = mine ? known.some(i=>i.estimated) : table.estimated
     const value = mine ? subtotal : table.total
-    $('#cart-total').textContent = items.length ? money(value,estimated) : '—'
-    reference($('#cart-fx'),items.length ? value : null)
+    guestFigures.write($('#cart-total'),items.length ? money(value,estimated,table.menuOnly) : '—',mode)
+    reference($('#cart-fx'),items.length ? value : null,'',mode)
   }
   $('#cart-open').onclick = () => { mine = false; showItems(); cart.showModal(); controls() }
   for (const id of ['all','mine']) $('#'+id).onclick = () => {
     mine = id === 'mine'
     $('#lines').scrollTop = 0
-    showItems()
+    showItems('blur')
     controls()
   }
   $('#continue').onclick = () => cart.close()
@@ -754,8 +943,8 @@
         fields.append(element('p',t('请向店员确认时价，暂不计入小计。','Ask staff for today’s price. Excluded from the subtotal.'),'muted'))
         break
     }
-    options.showModal()
     updateOptions()
+    options.showModal()
   }
   function updateOptions() {
     const values = {}
@@ -769,8 +958,8 @@
     const buffet = selected.kind === 'buffet'
     if (price != null && buffet) price = price*values.adults + 19*values.children
     const valid = $('#choose').checkValidity() && (!buffet || values.adults + values.children > 0)
-    $('#m-cost').textContent = valid ? money(price,selected.kind === 'weight') : '—'
-    reference($('#m-fx'),valid ? price : null)
+    guestFigures.write($('#m-cost'),valid ? money(price,selected.kind === 'weight') : '—','slide')
+    reference($('#m-fx'),valid ? price : null,'','slide')
     $('#m-submit').disabled = !valid || !!pending || retries > 0
     return valid ? values : null
   }

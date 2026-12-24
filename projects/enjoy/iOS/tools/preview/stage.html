@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f7">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; frame-src 'self' about: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>ENJOY · 私人餐饮顾问</title>
+<style>@@CSS@@</style>
+</head>
+<body>
+<header class="site-head">
+  <button class="wordmark" data-jump="H01" aria-label="ENJOY 首页"><img id="logo" alt=""><strong>ENJOY</strong><small>iOS</small></button>
+  <nav class="mode segmented" aria-label="浏览模式">
+    <button data-mode="tour" aria-pressed="true">交互原型</button><button data-mode="moments" aria-pressed="false">细节走查</button><button data-mode="study" aria-pressed="false">产品研究</button>
+  </nav>
+  <div class="switches">
+    <nav class="devices segmented" aria-label="设备尺寸"></nav>
+    <button id="appearance" type="button" title="切换明暗外观" aria-label="切换明暗外观"></button>
+    <button class="reset" id="reset" title="重置演示" aria-label="重置演示"></button>
+  </div>
+</header>
+<main id="tour">
+  <nav class="scenes" aria-label="预览场景">
+    <div class="side-label">预览场景</div>
+    <div id="sceneScope" class="segmented" role="group" aria-label="场景快捷入口">
+      <button data-scope="primary">主流程</button><button data-scope="details">详情与设置</button>
+    </div>
+    <div id="sceneRows"></div>
+    <div id="exampleRows" hidden></div>
+    <button data-directory class="all-pages"></button>
+  </nav>
+  <div id="theater">
+    <div id="holder">
+      <div class="case" id="hardware" data-device="slab">
+        <i class="key top"></i><i class="key volume-up"></i><i class="key volume-down"></i><i class="key sleep"></i>
+        <i class="hinge"></i><i class="hinge opposite"></i>
+        <div id="glass">
+          <iframe id="webview" title="ENJOY iOS 交互预览" allow="clipboard-write; web-share"></iframe>
+          <iframe id="guest" title="同桌客人视角" hidden></iframe>
+          <div class="system" aria-hidden="true">
+            <b id="time">9:41</b>
+            <i class="island"></i>
+            <svg class="signal" viewBox="0 0 72 14" fill="currentColor">
+              <path d="M0 9q0-1 1-1h1.4q1 0 1 1v3q0 1-1 1H1q-1 0-1-1zm5-2q0-1 1-1h1.4q1 0 1 1v5q0 1-1 1H6q-1 0-1-1zm5-3q0-1 1-1h1.4q1 0 1 1v8q0 1-1 1H11q-1 0-1-1zm5-2q0-1 1-1h1.4q1 0 1 1v10q0 1-1 1H16q-1 0-1-1z"/>
+              <path d="M24 4.6a12.8 12.8 0 0 1 18 0l-2 2A10 10 0 0 0 26 6.6Zm3.2 3.2a8.2 8.2 0 0 1 11.6 0l-2 2a5.45 5.45 0 0 0-7.6 0Zm3.2 3.1a3.75 3.75 0 0 1 5.2 0L33 13.6Z"/>
+              <rect x="47" y="1.7" width="22" height="10.8" rx="3.2" fill="none" stroke="currentColor" opacity=".63"/>
+              <rect x="48.6" y="3.2" width="18.7" height="7.8" rx="2"/>
+              <path d="M70.2 5.2q3.15 1.85 0 3.7" opacity=".68"/>
+            </svg>
+          </div>
+          <div class="gesture" aria-hidden="true"></div>
+          <div class="loading"><span>ENJOY</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside id="context" aria-live="polite"></aside>
+  <div class="compact-controls">
+    <button data-directory id="jumpMenu"></button>
+    <button id="mobileNext"></button>
+  </div>
+</main>
+<main id="study" hidden>
+  <nav id="chapterList" aria-label="研究目录"></nav>
+  <section id="article" tabindex="-1"></section>
+</main>
+<dialog id="directory" aria-labelledby="directory-title">
+  <header><h1 id="directory-title">全部页面</h1><button data-close aria-label="关闭目录"></button></header>
+  <label class="search-dir"><span></span><input type="search" placeholder="搜索页面或操作" aria-label="搜索页面或操作" autocomplete="off"></label>
+  <div id="routes"></div><div id="detailRoutes" hidden></div>
+</dialog>
+<dialog id="restart" aria-labelledby="restart-title">
+  <h2 id="restart-title">重新体验 ENJOY？</h2>
+  <p>这次演示中的选择和草稿会被清空，手机里的资料不受影响。</p>
+  <button class="high" data-start="demo">用示例记录开始</button>
+  <button data-start="new">从空白档案开始</button>
+  <button data-close>取消</button>
+</dialog>
+<div id="alert" role="status" hidden></div>
+<script id="docs" type="application/json">@@DOCUMENTS@@</script>
+<script id="media" type="application/octet-stream">@@MEDIA@@</script>
+<script>
+@@RESEARCH@@
+@@TOUR@@
+@@APP@@
+</script>
+</body>
+</html>

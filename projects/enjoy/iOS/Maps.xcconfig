@@ -1,2 +1,5 @@
-// Optional, local only. Restrict this key to the iOS bundle and Maps SDK for iOS.
+// Maps.local.xcconfig: ENJOY_MAPS_IOS_KEY (2D).
+// Maps3D.local.xcconfig: ENJOY_MAPS_3D_IOS_KEY (globe).
+// Restrict each key to the app's bundle ID and its matching Google SDK.
 #include? "Maps.local.xcconfig"
+#include? "Maps3D.local.xcconfig"

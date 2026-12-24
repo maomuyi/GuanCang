@@ -38,7 +38,14 @@ const { chromium } = require("playwright"),
     }
     await click(p, "保存修改");
     await click(q, "保存修改");
-    await q.getByText(/这条手记已在别处/).waitFor();
+    const status = q.locator("form.journal > .journal-status");
+    await status.waitFor();
+    assert.match(await status.innerText(), /这条手记已在别处/);
+    assert(await status.evaluate(el => {
+      const r=el.getBoundingClientRect();
+      return !el.closest("details") && r.top>=0 && r.bottom<=innerHeight &&
+        el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }));
     assert.equal(await q.inputValue("#note"), "B");
     assert.equal(
       await p.evaluate(() => JSON.parse(localStorage.meals)[0].note),

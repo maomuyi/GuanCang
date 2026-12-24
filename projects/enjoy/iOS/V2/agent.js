@@ -244,9 +244,9 @@ function createMealAgent({submit,scan,manualPlan,toggleTables}) {
     }
     const awaitDish=state.awaitDish
     state.awaitDish=false
-    if (state.planning && prior?.venue?.scan && ((awaitDish && dishes().some(d=>d.store===prior.venue.id && [d.name,d.en].includes(q))) || /什么味|什么菜|是什么|介绍|口感|配料|食材|含不含|有没有|有.*吗|辣吗|辣不辣|多少钱|價格|价格|what is|tell me about|taste|ingredients|how much|is it spicy/i.test(q))
+    if (state.planning && prior?.venue?.scan && ((awaitDish && menuFor(prior.venue.id).some(d=>[d.name,d.en].includes(q))) || /什么味|什么菜|是什么|介绍|口感|配料|食材|含不含|有没有|有.*吗|辣吗|辣不辣|多少钱|價格|价格|what is|tell me about|taste|ingredients|how much|is it spicy/i.test(q))
         && !/帮我点|换一道|不要辣|人均|预算|配一|budget|swap|order/i.test(q)) {
-      const named=dishes().filter(d=>d.store===prior.venue.id && [d.name,d.en].some(n=>n && q.toLowerCase().includes(n.toLowerCase())))
+      const named=menuFor(prior.venue.id).filter(d=>[d.name,d.en].some(n=>n && q.toLowerCase().includes(n.toLowerCase())))
       const d=named.length===1 ? named[0] : !named.length && state.focusDish && dish(state.focusDish.id)
       if (!d) {
         state.awaitDish=true
@@ -389,12 +389,13 @@ function createMealAgent({submit,scan,manualPlan,toggleTables}) {
       task.sentence=continued ? prior.sentence : q
       task.facts=continued ? prior.facts : hint?.facts
     }
-    const choices = matches.length ? matches : brands.length ? brands : (fromSearch?.hits.length ? fromSearch.hits : options)
+    const choices = matches.length ? matches : brands.length ? brands :
+      fromSearch?.hits.length ? fromSearch.hits : brandsFirst(options)
     entry = state.planning ? {actions:[], reply:planContext(state.base,request)}
       : taskTurn(task, choices, partial && !matches.length)
     if (task.venue && !['S02','C01'].includes(id)) {
       if (id === 'T02') {
-        if (!dishes().some(d=>d.store===task.venue.id && !d.soldOut)) {
+        if (!menuFor(task.venue.id).some(d=>!d.soldOut)) {
           entry.note=t('这家店暂无可用菜品。拍菜单后再核对菜名和价格。','No available dishes. Scan the menu to check names and prices.')
           entry.actions.unshift([t('拍菜单','Scan menu'),()=>scan(task.venue)])
           return entry

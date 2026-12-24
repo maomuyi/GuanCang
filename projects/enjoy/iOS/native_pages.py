@@ -42,7 +42,7 @@ replace('function leaveShop() {','    function planConditions',"""function leave
     }
 """)
 replace('function navigate(view, id) {','    let needsRefresh',"""function navigate(view,id) {
-      if(view!=="stars") journalObserver?.disconnect();
+      stopListPaging();
       const result=enjoyDomain.call("page",{action:"visit",view,id,y:window.discoveryScroll ?? scrollY});
       if(result.changed) document.querySelector("#toast")?.replaceChildren();
       pageEdges(result);
@@ -61,7 +61,7 @@ replace('history.scrollRestoration = "manual";','  </script>',"""function pageEd
       if(!result.changed) return false;
       const state=result.page;
       if(state.view==="shop" && shops[state.id]) openShop(state.id);
-      else if(state.view==="stars") stars(logs.some(x=>x.s===state.id)?state.id:-1);
+      else if(state.view==="stars") stars(logs.some(x=>x.s===state.id)?state.id:-1,state.y||0);
       else home();
       if(state.view==="home") window.discoveryRestoreY=state.y;
       if(state.view==="shop") window.restaurantRestoreY=state.y;

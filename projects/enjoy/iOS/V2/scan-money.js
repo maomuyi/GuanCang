@@ -17,6 +17,9 @@ const scanMoney = (() => {
   const amount = String.raw`(?:\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d{1,7}(?:[.,]\d{1,2})?)`
   const endPrice = new RegExp(String.raw`^(.*?)(?:\s+|[.·]{2,}|(?=[$¥€£฿₩])|(?<=[\u3000-\u9fff])(?=\d|[A-Z]))(${unit})?\s*(${amount})\s*(${unit})?$`, 'i')
   const heading = new RegExp(String.raw`^(?:(?:all\s+)?prices?\s*(?:(?:are\s+)?in\s+)?|currency|币种|幣別|价格单位|價格單位|单位|單位)?\s*[:(\[]?\s*(${unit})\s*[.)\]]?$`, 'i')
+  // A price-free service label with a currency is a heading. Keep similarly
+  // named dishes ("Dinner Set", "Soup / SGD") for review.
+  const serviceUnit = new RegExp(String.raw`^(?:(?:breakfast|lunch|brunch|dinner|drinks?|dessert)(?:\s+menu)?|menu|早餐|午餐|午市|晚餐|晚市|菜单|菜單)\s*[/|·:–—-]\s*(${unit})$`,'i')
   const variants = new RegExp(String.raw`^(.*?)\s+(?:(?:${unit})\s*)?${amount}(?:\s*[/／|–—~]\s*(?:(?:${unit})\s*)?${amount})+$`, 'i')
   const explicit = code => enjoyRates.codes.includes(code)
   const normalize = text => text.normalize('NFKC').replace(/\b(US|SG|HK|S|AU|NZ|CA|NT)\s+\$/gi,'$1$')
@@ -28,7 +31,7 @@ const scanMoney = (() => {
   }
   // Only spoken requests, never OCR rows. Separate party size and amounts
   // before matching “人” so “一百人民币” cannot become a party of 100.
-  const spokenNumber = new RegExp('[零一二两三四五六七八九十百千]+(?=\\s*(?:大|小|个?人|位|成人|儿童|块|'+unit+'|$|[，,。]))','gi')
+  const spokenNumber = new RegExp('[零一二两三四五六七八九十百千]+(?=\\s*(?:大|小|个?人|位|名|个(?:大|小|成人|儿童|孩子)|成人|儿童|孩子|块|'+unit+'|$|[，,。]))','gi')
   function spoken(text) {
     return normalize(text).replace(spokenNumber, word => {
       const digits = '零一二三四五六七八九'
@@ -83,13 +86,13 @@ const scanMoney = (() => {
     const entries = native ? lines : lines.split(/\r?\n/).map(text=>({text}))
     const printed = new Set()
     const rows = []
-    for (const entry of entries) {
+    for (const [sourceIndex,entry] of entries.entries()) {
       const originalText = String(entry?.text || '').trim()
       if (!originalText) continue
       const line = normalize(originalText)
       const confidence = Number.isFinite(entry.confidence) ? entry.confidence : null
       const weak = native && !reliable(confidence)
-      const header = line.match(heading)
+      const header = line.match(heading)||line.match(serviceUnit)
       if (header) {
         if (!weak) printed.add(decode(header[1]))
         continue
@@ -100,15 +103,26 @@ const scanMoney = (() => {
       const mark = yuan ? 'CNY' : explicit(last) && (!first || matches(first,last)) ? last : first || last
       const conflict = first && last && !yuan && !matches(first, last) && !matches(last, first)
       // A bare integer could be a menu number, a count or the weight of a serving.
-      const priced = hit && (mark || /[.,]\d{1,2}$|[.·]{2,}/.test(line.slice(hit[1].length)))
+      const priced = hit && (mark || shot.manual || /[.,]\d{1,2}$|[.·]{2,}/.test(line.slice(hit[1].length)))
       const choices = line.match(variants)
       const title = (choices?.[1] || (priced ? hit[1] : line)).replace(/[.·\s]+$/, '')
       if (!/[\p{L}]/u.test(title)) continue
       const multiple = !!choices || /[$¥€£฿₩]\s*\d|\d+[.,]\d{1,2}\b|(?:SGD|USD|EUR|MYR|HKD|JPY|THB|CNY|GBP|KRW)\s*\d/i.test(title)
       const invalid = !priced || multiple || weak || conflict
       const price = invalid ? null : number(hit[3])
+      const band=native?entry.imageBand:shot.lines===lines?shot.lineBands?.[sourceIndex]:null
+      const span=native ? entry.imageSpan : shot.lines===lines && band ? [60/640,580/640] : null
+      const bounded=Array.isArray(span) && span.length===2 && span.every(Number.isFinite) &&
+        span[0]>=0 && span[1]<=1 && span[1]>span[0]
+      const priceStart=native ? entry.priceStart : shot.lines===lines && band ? 462/640 : null
+      const separate=bounded && Number.isFinite(priceStart) && priceStart>span[0] && priceStart<span[1]
+      const positioned=Array.isArray(band) && band.length===2 && band.every(Number.isFinite) &&
+        band[0]>=0 && band[1]<=1 && band[1]>band[0] && band[1]-band[0]<.26
       rows.push({name:title,en:title,price,spec:'',category:t('菜品','Dishes'),img:'',sourceLine:rows.length,
-        ...(native || mark ? {confidence,originalText,multiple,uncertain:!!(native && invalid || conflict)} : {}),
+        ...(positioned?{imageBand:band}:{}),
+        ...(bounded&&positioned?{imageSpan:span}:{}),
+        ...(separate&&positioned&&priced&&!invalid?{priceStart}:{}),
+        ...(native || mark || shot.manual ? {confidence,originalText,multiple,uncertain:!!((native||shot.manual) && invalid || conflict)} : {}),
         ...(mark ? {unit:mark,readPrice:price} : {})})
     }
     shot.printed = [...printed]
@@ -120,6 +134,31 @@ const scanMoney = (() => {
         if (row.unit && !matches(row.unit, declared[0])) continue
         row.unit = declared[0]
         row.readPrice = row.price
+      }
+    }
+    // A page title needs both semantic and positional evidence. Two
+    // aligned, priced rows establish the width of the menu column. An
+    // unpriced dish, even a centred one, is never discarded on that basis.
+    delete shot.headings
+    const priced=rows.filter(x=>x.imageSpan && x.price!=null && !x.uncertain)
+    const first=priced[0]
+    const centered=row=>{
+      const span=row.imageSpan
+      return span && Math.abs((span[0]+span[1])/2-.5)<.07 && span[1]-span[0]<.76 &&
+        row.imageBand[0]<.42 && row.imageBand[1]<first.imageBand[0] &&
+        row.price==null && !row.multiple && !/\d/.test(row.originalText)
+    }
+    if(native && first && priced.length>=2 && first.imageSpan[1]-first.imageSpan[0]>.52 &&
+       priced.slice(1).some(item=>Math.abs(item.imageSpan[0]-first.imageSpan[0])<.08)){
+      const front=rows.slice(0,rows.indexOf(first)).filter(centered)
+      const title=front.find(row=>/^(?:(?:food|dinner|drinks?|lunch|brunch|dessert)\s+)?menu$|^(?:菜单|菜單|餐牌)$/i.test(row.en))
+      if(title){
+        const headings=front.filter(row=>row===title ||
+          /^(?:(?:local|house|our|all[ -]time)\s+)?(?:favou?rites|specials)$|^(?:店长推荐|本店招牌|本地风味|特色推荐)$/i.test(row.en) ||
+          row.imageBand[1]<title.imageBand[0] && /(?:\b(?:kitchen|restaurant|café|cafe|bistro)|餐厅|餐廳|酒楼|厨房)$/i.test(row.en))
+        shot.headings=headings
+        shot.rows=rows.filter(row=>!headings.includes(row))
+        return
       }
     }
     shot.rows = rows

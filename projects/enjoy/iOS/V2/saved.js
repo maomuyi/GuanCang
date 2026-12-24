@@ -28,8 +28,8 @@ function savedMatches(f) {
       (v) =>
         ids.has(v.id) &&
         (!f.open || v.open) &&
-        (!f.max || v.avg <= f.max) &&
-        (!f.near || v.distance <= 3) &&
+        (!f.max || (v.avg!=null && v.avg <= f.max)) &&
+        (!f.near || (v.distance!=null && v.distance <= 3)) &&
         (!f.full || v.coverage === 'complete') &&
         (!f.visit || (f.visit === 'new' ? !savedVisit(v.id) : savedVisit(v.id))) &&
         (!f.plan || (f.plan === 'planned' ? savedPlanned(v.id) : !savedPlanned(v.id))) &&
@@ -40,7 +40,7 @@ function savedMatches(f) {
             v.category,
             v.categoryEn,
             ...v.specialties,
-            ...sampleDishes.filter((d) => d.store === v.id).flatMap((d) => [d.name, d.en]),
+            ...menuFor(v.id).flatMap((d) => [d.name, d.en]),
           ]
             .join(' ')
             .toLowerCase()
@@ -98,18 +98,15 @@ function saveRules() {
   const view = savedState(),
     list = (s.smartViews ??= []),
     old = list.find((v) => v.id === view.id)
-  const label = prompt(
-    t('给这组条件取名，例如「周末附近想吃」', 'Name these filters, e.g. Weekend nearby'),
-    old?.name || '',
-  )?.trim()
-  if (!label) return
-  const row = { id: old?.id || uid(), name: label, filter: { ...view.filter } }
-  if (old) Object.assign(old, row)
-  else list.push(row)
-  view.id = row.id
-  view.compact = true
-  render()
-  toast(t('条件已保存，结果会自动更新', 'Saved. Matches update automatically.'))
+  experience.edit({title:t('筛选名称','Name these filters'),initial:old?.name || '',submit:label=>{
+    const row={id:old?.id || uid(),name:label,filter:{...view.filter}}
+    if (old) Object.assign(old,row)
+    else list.push(row)
+    view.id=row.id
+    view.compact=true
+    render()
+    toast(t('筛选已保存','Filters saved'))
+  }})
 }
 function removeRules() {
   const view = savedState()
@@ -129,17 +126,20 @@ function savedViews() {
   const toggle = (k, label) =>
     btn(label, 'setSaved(' + arg(k) + ',' + !f[k] + ')', 'chip ' + (f[k] ? 'on' : ''))
   const options = (k, values) => controls(values, f[k] || '', "(v)=>setSaved('" + k + "',v)")
-  const summary = [
-    f.words,
-    f.visit === 'new' ? t('还没去', 'Unvisited') : f.visit ? t('去过', 'Visited') : '',
+  const extra = [
     f.plan === 'planned' ? t('已安排', 'Planned') : f.plan ? t('还没安排', 'Unplanned') : '',
-    f.max ? '≤ ' + money(f.max, 'SGD', true) : '',
     f.near ? '≤ 3 km' : '',
     f.open ? t('营业中', 'Open now') : '',
     f.full ? t('完整菜单', 'Full menu') : '',
   ]
     .filter(Boolean)
     .join(' · ')
+  const summary = [
+    f.words,
+    f.visit === 'new' ? t('还没去', 'Unvisited') : f.visit ? t('去过', 'Visited') : '',
+    f.max ? '≤ ' + money(f.max, 'SGD', true) : '',
+    extra,
+  ].filter(Boolean).join(' · ')
   const results = savedMatches(f)
   const heading = `<button class="line saved-filter" aria-expanded="${!!view.expanded}"
     onclick="savedState().expanded=!savedState().expanded;render()">${icon('filter')}
@@ -149,7 +149,8 @@ function savedViews() {
       list
         .map((v) =>
           btn(
-            esc(v.name) + ' · ' + savedMatches(v.filter).length,
+            esc(v.name) + ' · <span data-figure-key="saved-preset-'+esc(v.id)+'" data-figure-mode="count">'+
+              savedMatches(v.filter).length+'</span>',
             'openSaved(' + arg(v.id) + ')',
             'chip ' + (view.id === v.id ? 'on' : ''),
           ),
@@ -183,11 +184,6 @@ function savedViews() {
           ['new', t('还没去', 'Unvisited')],
           ['visited', t('去过', 'Visited')],
         ]) +
-        options('plan', [
-          ['', t('不限计划', 'Any plan')],
-          ['planned', t('已安排', 'Planned')],
-          ['free', t('还没安排', 'Unplanned')],
-        ]) +
         options('max', [
           ['', t('不限人均', 'Any price')],
           [15, '≤ $15'],
@@ -195,22 +191,29 @@ function savedViews() {
           [60, '≤ $60'],
           ...(f.max && ![15,30,60].includes(f.max) ? [[f.max,'≤ '+money(f.max,'SGD',true)]] : []),
         ]) +
+        '<div class="saved-tools"><details' + (view.more ? ' open' : '') +
+        ' ontoggle="if(this.isConnected) savedState().more=this.open"><summary>' +
+        t('更多条件', 'More filters') + (extra ? '<small>' + esc(extra) + '</small>' : '') + '</summary>' +
+        options('plan', [
+          ['', t('不限计划', 'Any plan')],
+          ['planned', t('已安排', 'Planned')],
+          ['free', t('还没安排', 'Unplanned')],
+        ]) +
         '<div class="chips">' +
         toggle('near', t('3 公里内', 'Within 3 km')) +
         toggle('open', t('营业中', 'Open now')) +
         toggle('full', t('完整菜单', 'Full menu')) +
-        '</div>' +
-        '<div class="chips">' +
+        '</div></details>' +
         btn(
           view.id ? t('更新条件', 'Update filters') : t('保存条件', 'Save filters'),
           'saveRules()',
-          'primary',
+          'plain',
         ) +
-        btn(t('重置', 'Reset'), 'openSaved()') +
-        (view.id ? btn(t('删除条件', 'Delete filters'), 'removeRules()', 'danger') : '') +
+        btn(t('重置', 'Reset'), 'openSaved()', 'plain') +
+        (view.id ? btn(t('删除条件', 'Delete filters'), 'removeRules()', 'plain danger') : '') +
         '</div>') +
     (f.near && locatedCity !== 'sg' ? '<small>' + t('距离从新加坡市中心算起','Distances from central Singapore') + '</small>' : '') +
-    '<div class="between"><strong>' +
+    '<div class="between"><strong data-result-count data-figure-mode="count" data-figure-key="saved-results" data-figure-enter>' +
     results.length +
     t(' 家店', ' places') +
     '</strong>' +

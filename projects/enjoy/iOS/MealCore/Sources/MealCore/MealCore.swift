@@ -107,10 +107,53 @@ enum MealCore {
     let text: String
     let x, y, height: Double
     var confidence: Double? = nil
+    var width: Double? = nil
   }
   struct Reading: Sendable {
     let text: String
     let confidence: Double?
+    // The displayed JPEG and its Vision request use the same raster.
+    // Store a normalized top-origin range for the *whole* joined line.
+    var imageBand: ClosedRange<Double>? = nil
+    var imageSpan: ClosedRange<Double>? = nil
+    var priceStart: Double? = nil
+  }
+
+  // Only a separate, non-overlapping amount is a reliable boundary. A
+  // digit in a dish name or size does not imply a price column.
+  private static func amountColumn(_ parts: [Block]) -> Double? {
+    guard parts.count > 1, let last = parts.last, (0...1).contains(last.x),
+          last.text.range(of: #"(?i)^\s*(?:(?:[a-z]{1,3}\s*)?[$¥€£฿₩]|SGD|USD|MYR|RM|CNY|JPY|HKD)?\s*\d[\d,.]*\s*(?:元|円|SGD)?\s*$"#,
+                          options: .regularExpression) != nil else { return nil }
+    var names = parts.dropLast()
+    var start = last.x
+    if names.count > 1, let unit = names.last,
+       unit.text.range(of: #"(?i)^\s*(?:[a-z]{0,3}[$¥€£฿₩]|SGD|USD|MYR|RM|CNY|JPY|HKD)\s*$"#,
+                       options: .regularExpression) != nil {
+      start = unit.x
+      names = names.dropLast()
+    }
+    guard let name = imageSpan(Array(names)), start > name.upperBound, start < 1 else { return nil }
+    return start
+  }
+
+  private static func imageSpan(_ parts: [Block]) -> ClosedRange<Double>? {
+    var left=1.0, right=0.0
+    for part in parts {
+      guard let width=part.width, width > 0, width <= 1, (0...1).contains(part.x) else { return nil }
+      left=min(left,part.x)
+      right=max(right,min(1,part.x+width))
+    }
+    return right > left ? left...right : nil
+  }
+
+  private static func imageBand(_ parts: [Block]) -> ClosedRange<Double>? {
+    guard !parts.isEmpty, parts.allSatisfy({
+      $0.height > 0 && $0.height <= 1 && (0...1).contains($0.y)
+    }) else { return nil }
+    let top = parts.reduce(1.0) { min($0, 1 - $1.y - $1.height / 2) }
+    let bottom = parts.reduce(0.0) { max($0, 1 - $1.y + $1.height / 2) }
+    return max(0, top)...min(1, bottom)
   }
 
   // A clear dish name must not mask an uncertain price in the same row.
@@ -126,9 +169,11 @@ enum MealCore {
     }
     return rows.map { row in
       let values = row.parts.compactMap(\.confidence).filter { (0...1).contains($0) }
+      let parts = row.parts.sorted { $0.x < $1.x }
       return Reading(
-        text: row.parts.sorted { $0.x < $1.x }.map(\.text).joined(separator: " "),
-        confidence: values.count == row.parts.count ? values.min() : nil)
+        text: parts.map(\.text).joined(separator: " "),
+        confidence: values.count == row.parts.count ? values.min() : nil,
+        imageBand: imageBand(parts), imageSpan: imageSpan(parts), priceStart: amountColumn(parts))
     }
   }
   static func lines(_ blocks: [Block]) -> String {

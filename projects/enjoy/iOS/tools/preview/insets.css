@@ -1,0 +1,46 @@
+
+/* Simulator status furniture is drawn by the shell outside this viewport. */
+:root { font-size:17px; --safe:62px; --bottom:34px; --rail-system:83px }
+:root[data-device=duoFold] { --safe:47px; --bottom:23px }
+:root[data-device=duoOpen] { --safe:45px; --bottom:22px }
+:root[data-device=duoPort] { --safe:51px; --bottom:25px }
+:root:is([data-edge=right],[data-edge=left]) { --safe:15px }
+:root[data-device=duoOpen][data-rail=full] { --rail-system:68px }
+:root:has(#assistant[open],#picker[open] .presenter,#picker[open] .menu-viewer) { --safe:48px }
+:root[data-device=slab]:has(dialog[open]) { --safe:62px }
+@media(orientation:landscape) and (max-height:500px){
+  :root[data-device=slab],:root[data-device=slab]:has(dialog[open]) { --safe:0px; --bottom:21px }
+}
+body { scrollbar-width:none }
+::-webkit-scrollbar { display:none }
+#app .preview-guest { display:flex; flex-direction:column; align-items:center; gap:20px; padding:25px 0 6px }
+#app .preview-guest .ic { width:76px; height:76px; stroke-width:1.45 }
+#app .preview-guest .primary { width:min(100%,320px); height:48px }
+#app .party-card:has(.preview-guest)+.party-activity+.party-info { display:none }
+
+/* Mirror the observed WKWebView insets in Device Hub. */
+:root[data-device=duoPort] { --safe:82px; --bottom:34px }
+:root:is([data-device=duoOpen],[data-device=duoFold],[data-device=duoTurn]):is([data-edge=left],[data-edge=right]) {
+  --safe:9px; --bottom:34px; --rail-system:111px
+}
+:root[data-device=duoFold]:is([data-edge=left],[data-edge=right]) { --rail-system:155px }
+:root[data-device=duoTurn]:is([data-edge=left],[data-edge=right]) { --rail-system:64px }
+:root:is([data-edge=left],[data-edge=right]) body #assistant {
+  left:var(--start); right:var(--end); width:calc(100% - var(--sidebar)); margin-inline:0
+}
+:root:is([data-edge=left],[data-edge=right]) body :is(#options,#picker):not(:has(.presenter,.menu-viewport,.back-trail)) {
+  width:min(100% - var(--sidebar),635px); left:var(--start); right:var(--end); margin-inline:auto
+}
+
+
+.widget-pair { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:26px; padding-block:clamp(35px,14svh,136px) }
+.sample-widget { position:relative; max-width:100%; filter:drop-shadow(0 12px 23px #0004) }
+.sample-widget.small { width:158px }
+.sample-widget.medium { width:338px }
+.sample-widget img { display:block; width:100%; height:auto }
+.sample-widget.small button,.sample-widget.medium > div { position:absolute; inset:0; display:flex; width:100%; background:none; border-radius:27px; padding:0 }
+.sample-widget.medium > div { width:auto; inset:49% 4.4% 8%; gap:2% }
+.sample-widget.medium button { flex:1; min-height:44px; background:none; border-radius:17px; padding:0 }
+.sample-widget button:active,.sample-widget button:hover { background:#ffffff21 }
+body[data-screen=Widgets] #app { background:radial-gradient(closest-side at 61% 43%,#352922,#050505); min-height:100svh }
+

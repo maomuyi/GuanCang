@@ -1,6 +1,10 @@
 # ENJOY
 
-[iPhone 工程与运行说明](iOS/README.md) · 以下为 H5 运行说明。
+[iPhone 工程与运行说明](iOS/README.md) · [发现账号与本机试用](iOS/COMMUNITY.md)
+
+在 Mac 上双击 [run-community.command](iOS/tools/run-community.command)，打开 iPhone V2 的本机网页版。可用两个独立浏览器资料体验公开短评、关注、评论和消息。订位和下单仍需用户与餐厅确认。
+
+## 独立 H5
 
 在配置了 Swift 工具链的 macOS 上，从本目录运行 `python3 serve.py`，打开 http://127.0.0.1:8412/ 。服务启动时编译 LocalTools.swift，提供 Apple 地图搜索、Vision 图片识别和系统翻译。仅监听本机。
 

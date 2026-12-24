@@ -3,6 +3,7 @@
 const mapSheet = (() => {
   let track, page, stops, frame, lastTop, lastControls, measuredHeight
   const tabs = document.getElementById('tabs')
+  const split=()=>document.documentElement.dataset.device==='duoOpen'
   function view({ list, results, search, nearby, notices, resumeMeal }) {
     const cards = current().sheetStop === 0 && list.length > 0
     return `<div class="map-explore${cards ? ' map-browsing' : ''}">
@@ -29,7 +30,7 @@ const mapSheet = (() => {
     const header = document.querySelector('.map-toolbar')
     const actions = document.querySelector('.map-explore .map-actions:not([hidden])')
     const controlsBottom = Math.ceil((actions || header).getBoundingClientRect().bottom)
-    return { sheetTop:top, controlsBottom }
+    return { sheetTop:split()?track.parentElement.clientHeight:top, controlsBottom }
   }
   // Fit the selected demo marker in the same exposed band used by the native map.
   function framePin({sheetTop, controlsBottom} = geometry()) {
@@ -47,10 +48,21 @@ const mapSheet = (() => {
     const center = pin ? top + pin.offsetTop : 0
     const shift = Math.max(sheetTop - map.clientHeight, Math.min(0, (controlsBottom + sheetTop) / 2 - center))
     map.style.setProperty('--map-shift', shift + 'px')
-    for (const label of group.children) {
+    const occupied=[]
+    // The demo's top-level projection assumes the full window. A split
+    // viewport can put two pins under the same finger. Reserve the active
+    // marker first and keep every place accessible in the accompanying list.
+    const labels=[...group.children].sort((a,b)=>Number(b===pin)-Number(a===pin))
+    for (const label of labels) {
       const y = top + shift + label.offsetTop + (label.matches('button') ? 0 : label.offsetHeight / 2)
       const margin = label.offsetHeight / 2 + 2
-      label.style.visibility = y < controlsBottom + margin || y > sheetTop - margin ? 'hidden' : ''
+      let hide=y < controlsBottom + margin || y > sheetTop - margin
+      if (!hide && split() && label.matches('button')) {
+        const x=label.offsetLeft, width=label.offsetWidth/2
+        hide=occupied.some(box=>Math.abs(x-box.x)<box.width+width+4 && Math.abs(y-box.y)<box.margin+margin)
+        if (!hide) occupied.push({x,y,width,margin})
+      }
+      label.style.visibility = hide ? 'hidden' : ''
     }
   }
   function update() {
@@ -68,10 +80,10 @@ const mapSheet = (() => {
     }
     layer.classList.toggle('sheet-over-controls', progress < .5)
     const y = track.scrollTop
-    page.sheetStop = nearest(y)
+    if (!split()) page.sheetStop = nearest(y)
     // One set of restaurant controls, with a different scroll axis at the map stop.
     const results = track.querySelector('.place-results')
-    const cards = page.sheetStop === 0 && !!results
+    const cards = !split() && page.sheetStop === 0 && !!results
     layer.classList.toggle('map-browsing', cards)
     if (results && !results.classList.contains(cards ? 'map-deck' : 'nearby-feed')) {
       results.classList.toggle('map-deck', cards)
@@ -81,7 +93,7 @@ const mapSheet = (() => {
     page.sheetScroll = Math.max(0, y - stops[2])
     const grip = track.querySelector('.sheet-grip')
     if (layer.classList.contains('journal-map')) {
-      layer.classList.toggle('journal-full', page.sheetStop === 2)
+      layer.classList.toggle('journal-full',!split() && page.sheetStop === 2)
       grip.setAttribute('aria-label', page.sheetStop === 2
         ? t('收起清单','Collapse list') : t('展开清单','Expand list'))
     } else grip.setAttribute('aria-label', page.sheetStop === 2
@@ -100,7 +112,7 @@ const mapSheet = (() => {
   }
   function measure() {
     if (!track?.isConnected) return
-    document.documentElement.style.setProperty('--explore-tabs', tabs.offsetHeight + 'px')
+    document.documentElement.style.setProperty('--explore-tabs', (duo.hasRail() ? 0 : tabs.offsetHeight) + 'px')
     const toolbar = track.parentElement.querySelector('.map-toolbar')
     document.documentElement.style.setProperty('--fallback-height', (toolbar.offsetHeight + 68) + 'px')
     measuredHeight = track.clientHeight
@@ -109,7 +121,7 @@ const mapSheet = (() => {
       const height = Math.min(track.clientHeight * .48, sheet.querySelector('.sheet-heading').offsetHeight)
       track.style.setProperty('--peek-height', height + 'px')
     }
-    stops = [0, half.offsetTop - peek.offsetTop, sheet.offsetTop - peek.offsetTop]
+    stops = split() ? [0,0,0] : [0, half.offsetTop - peek.offsetTop, sheet.offsetTop - peek.offsetTop]
     // The middle stop is the home entry. Zero is an intentional pull-down.
     track.scrollTop = stops[page.sheetStop ?? 1] + (page.sheetScroll || 0)
     update()

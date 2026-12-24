@@ -85,7 +85,8 @@ const diningCloud = (() => {
       decode(remote)
       const {result,conflicts} = await merge(JSON.parse(snapshot),remote,s.cloud?.base || {},choice)
       if (conflicts.length && (!choice || p.remote !== contents || p.local !== snapshot || p.account !== account)) {
-        Object.assign(p,{syncState:'conflict',count:conflicts.length,remote:contents,local:snapshot,account})
+        Object.assign(p,{syncState:'conflict',count:conflicts.length,remote:contents,local:snapshot,account,
+          conflicts:conflicts.map(id=>id.split('/')[0])})
         return
       }
       const base = await fingerprint(result)
@@ -101,6 +102,8 @@ const diningCloud = (() => {
       s = next
       delete p.remote
       delete p.local
+      delete p.conflicts
+      delete p.account
       p.syncState = 'done'
     } catch { p.syncState = 'error' }
     finally {
@@ -111,7 +114,7 @@ const diningCloud = (() => {
   return {sync,get busy(){return busy}}
 })()
 
-// A readable personal export, independent of CloudKit state and the public share card.
+// A readable personal export, independent of CloudKit state.
 // Only copy the requested fields. In particular never include GPS, account IDs or transient drafts.
 function personalRecords(options) {
   const result = {format:'ENJOY-records',version:1,createdAt:new Date().toISOString()}
@@ -121,7 +124,7 @@ function personalRecords(options) {
   const identity = v => v ? pick(v,['name','en','currency']) : {}
   const review = v => options.privateNotes ? pick(v,['note','companions']) : {}
   if (options.meals) result.meals = s.meals.map(m=>({
-    ...pick(m,['date','time','country','city','place','occasion','currency','paid','like','again']),
+    ...pick(m,['date','time','country','city','place','occasion','count','currency','paid','like','again']),
     ...(m.paid != null && m.paid !== '' ? {paidCurrency:m.paidCurrency || m.currency || store(m.store)?.currency || 'SGD'} : {}),
     venue:identity(store(m.store)), ...review(m), ...photo(m.photo),
     dishes:m.items.filter(i=>!i.skip).map(i=>({

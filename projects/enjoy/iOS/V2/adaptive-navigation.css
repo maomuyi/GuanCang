@@ -1,0 +1,125 @@
+/* One navigation element moves between the bottom edge and a real side
+   column. Use the available region; no fixed device or orientation lock. */
+:root[data-rail=compact] { --sidebar:84px }
+:root[data-rail=full] { --sidebar:196px }
+:root[data-edge=right] { --start:0px; --end:var(--sidebar); --rail-start:auto; --rail-end:9px }
+:root[data-edge=left] { --start:var(--sidebar); --end:0px; --rail-start:9px; --rail-end:auto }
+:root:is([data-edge=left],[data-edge=right]) {
+  --dock:max(14px,var(--bottom)); --rail-width:calc(var(--sidebar) - 18px);
+  --rail-bottom:max(11px,calc(var(--bottom) - 10px));
+  --rail-top:max(11px,env(safe-area-inset-top,0px));
+  --tool-height:57px; --rail-extra:0px
+}
+:root[data-rail=compact][data-device=duoOpen] { --tool-height:104px }
+:root[data-rail=full]:has(body.has-meal) { --rail-extra:71px; --table-space:0px }
+:root:is([data-edge=left],[data-edge=right]) .stage { margin-left:var(--start); margin-right:var(--end) }
+:root:is([data-edge=left],[data-edge=right]) body.tabbed main#app {
+  max-width:none; padding-bottom:calc(var(--dock) + var(--table-space) + 20px)
+}
+:root:is([data-edge=left],[data-edge=right]) body.exploring #app { padding:0 }
+:root:is([data-edge=left],[data-edge=right]) .map-explore { left:var(--start); right:var(--end); bottom:0 }
+:root:is([data-edge=left],[data-edge=right]) body.tabbed #tabs:not([hidden]) {
+  position:fixed; z-index:30; inset:var(--rail-top) var(--rail-end) var(--rail-bottom) var(--rail-start);
+  width:var(--rail-width); padding:calc(10px + var(--rail-system,0px)) 5px calc(var(--rail-extra) + var(--tool-height));
+  border-radius:31px; border:0; margin:0; display:flex; flex-direction:column;
+  justify-content:safe center; align-items:center; gap:6px; background:#1a1a1de8;
+  box-shadow:var(--edge),0 10px 38px #0005; -webkit-backdrop-filter:var(--frost); backdrop-filter:var(--frost);
+  overflow:auto; scrollbar-width:none; transition:none
+}
+:root:is([data-edge=left],[data-edge=right]) body.tabbed #tabs button {
+  width:100%; flex:none; font-weight:560; font-size:clamp(11px,.68rem,13px); line-height:1.17;
+  min-height:59px; height:auto; display:flex; align-items:center; gap:5px;
+  flex-direction:column; justify-content:center; padding:5px 0; border-radius:21px;
+  color:#c8c8d1; overflow-wrap:normal; text-align:center
+}
+:root:is([data-edge=left],[data-edge=right]) body.tabbed #tabs button .ic {
+  width:23px; height:23px; flex:none; margin:0; padding:0; stroke-width:1.95
+}
+:root:is([data-edge=left],[data-edge=right]) body.tabbed #tabs button.selected {
+  background:#ffffff15; box-shadow:inset 0 1px 0 #ffffff0d; color:#7cbaff; font-weight:660
+}
+:root[data-rail=full] body.tabbed #tabs:not([hidden]) { padding-inline:10px; gap:6px }
+:root[data-rail=full] body.tabbed #tabs button {
+  flex-direction:row; gap:13px; justify-content:flex-start; padding-inline:17px 8px; font-size:clamp(16px,1rem,20px);
+  min-height:52px; border-radius:29px; text-align:left
+}
+#rail-tools:not([hidden]) {
+  inset:auto var(--rail-end) calc(var(--rail-bottom) + 7px) var(--rail-start); position:fixed; z-index:32;
+  width:var(--rail-width); display:flex; align-items:center; justify-content:center; gap:4px
+}
+#rail-tools button { width:44px; height:44px; padding:0; display:grid; place-items:center; border-radius:50%; background:#ffffff0d; color:#d9d9df }
+#rail-tools .ic { width:20px; height:20px; stroke-width:1.85 }
+:root[data-rail=compact] #rail-tools { flex-direction:column }
+:root[data-edge=right]:not([data-rail=detail]) #rail-tools button:first-child:not(:only-child) .ic { transform:scaleX(-1) }
+:root:is([data-edge=left],[data-edge=right]) body #notice { left:calc((100% + var(--start) - var(--end)) / 2); max-width:calc(94% - var(--sidebar)) }
+:root[data-rail=compact] body #current-meal:not([hidden]) {
+  left:calc(var(--start) + 13px);right:calc(var(--end) + 13px); bottom:max(12px,calc(var(--bottom) - 4px));
+  width:min(445px,calc(100% - var(--sidebar) - 26px))
+}
+:root[data-rail=full] body #current-meal:not([hidden]) {
+  width:calc(var(--rail-width) - 12px); z-index:31;
+  bottom:calc(var(--rail-bottom) + var(--tool-height) + 10px); border-radius:19px;
+  padding:5px 1px 5px 7px; gap:1px; box-shadow:none; background:#ffffff0e; margin:0
+}
+:root[data-rail=full][data-edge=left] #current-meal { left:15px; right:auto }
+:root[data-rail=full][data-edge=right] #current-meal { left:auto; right:15px }
+:root[data-rail=full] body #current-meal:not([hidden]) .meal-return { gap:6px }
+:root[data-rail=full] .meal-return > .ic:last-child { display:none }
+:root[data-rail=full] .meal-return > .thumb { width:36px; height:36px; border-radius:11px }
+:root[data-rail=full] .meal-return b { font-size:14px }
+:root[data-rail=full] .meal-return small { font-size:12px }
+:root[data-rail=full] #current-meal .plain { align-self:center }
+/* On the expanded rail the branch name matters more than a thumbnail. */
+:root[data-rail=full] .meal-return > :is(.thumb,.ic:first-child) { display:none }
+:root[data-rail=full] #current-meal .meal-return { text-align:start; padding-inline-start:5px }
+:root[data-rail=full] #current-meal .meal-return b { font-size:max(13px,.76rem); white-space:normal; text-wrap:balance; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-height:1.2 }
+:root[data-rail=full] .meal-return .tray-verb { display:none }
+:root[data-rail=full][data-skin=day] body #current-meal:not([hidden]) {
+  color:#18181b; background:#f0f0f3; --ink:#18181b; --muted:#55555e
+}
+:root[data-rail=full][data-skin=day] body #current-meal .meal-return { color:var(--ink) }
+:root[data-rail=full][data-skin=day] body #current-meal :is(.meal-return small,.plain) { color:var(--muted) }
+@media(max-height:610px) {
+  :root[data-device=duoOpen] body.tabbed #tabs button { min-height:48px; gap:3px }
+  :root[data-rail=full] body.tabbed #tabs button { min-height:44px; gap:10px }
+}
+
+
+/* iOS 27.1+ supplies the actual vertical bar exclusion on either edge.
+   A zero-size sensor also catches side changes with identical window sizes. */
+#screen-insets { position:fixed; inset:0 auto auto 0; width:env(safe-area-inset-left,0px); height:env(safe-area-inset-right,0px);
+  display:block; visibility:hidden; pointer-events:none; z-index:-1 }
+:root[data-system=right],:root[data-system=left] { --rail-system:125px; --tool-height:10px; --safe:max(9px,env(safe-area-inset-top,0px)) }
+:root[data-device=duoFold]:is([data-system=right],[data-system=left]) { --rail-system:158px }
+:root[data-device=duoOpen]:is([data-system=right],[data-system=left]) { --tool-height:61px }
+:root[data-device=duoOpen][data-rail=compact]:is([data-system=right],[data-system=left]) { --tool-height:59px }
+:root[data-system=right][data-rail=full] #rail-tools,:root[data-system=left][data-rail=full] #rail-tools { justify-content:center }
+:root[data-device=duoTurn] { --rail-system:75px; --rail-bottom:12px; --rail-top:8px }
+:root[data-device=duoTurn] body.tabbed #tabs:not([hidden]) { gap:2px; padding-top:var(--rail-system); padding-bottom:var(--tool-height) }
+:root[data-device=duoTurn] body.tabbed #tabs button { min-height:51px; gap:3px; font-size:11px }
+:root[data-rail=detail] { --sidebar:84px }
+:root[data-rail=detail][data-edge=left] { --bias:-84px }
+:root[data-rail=detail][data-edge=right] { --bias:84px }
+:root[data-rail=detail] #rail-tools:not([hidden]) {
+  top:var(--rail-top); bottom:var(--rail-bottom); border-radius:31px; background:#19191ce8; box-shadow:var(--edge);
+  flex-direction:column; justify-content:center; padding-top:var(--rail-system,100px); gap:13px
+}
+:root[data-rail=detail] #rail-tools button { width:52px; height:52px; border-radius:50%; background:#ffffff10; color:white }
+:root[data-rail=detail] #rail-tools button .ic { width:23px; height:23px; transform:none }
+:root[data-rail=detail] #app .topbar > button[onclick="back()"],
+:root[data-rail=detail] #app .topbar > button[onclick="root('H01')"],
+:root[data-rail=detail] #app .map-return > button[onclick="back()"] { display:none }
+:root[data-rail=detail] #app .topbar { padding-inline:18px; gap:6px }
+:root[data-rail=detail] #app .topbar > strong { margin-inline:0; text-align:left }
+:root[data-rail=detail] #app .topbar:not(:has(button:nth-of-type(3))) strong { font-weight:710; font-size:1.24rem }
+:root[data-rail=detail] body:not(.tabbed) #app > .topbar { padding-inline:18px }
+:root[data-rail=detail] body #notice:not(:empty) { bottom:calc(91px + var(--bottom)) }
+:root:is([data-system=right],[data-system=left],[data-rail=detail]) body #assistant,
+:root:is([data-system=right],[data-system=left],[data-rail=detail]) body #picker:has(.presenter,.menu-viewport) {
+  left:var(--start);right:var(--end);width:calc(100% - var(--sidebar));margin-inline:0
+}
+:root:is([data-system=right],[data-system=left],[data-rail=detail]) body :is(#options,#picker):not(:has(.presenter,.menu-viewport,.back-trail)) {
+  width:min(100% - var(--sidebar),635px);left:var(--start);right:var(--end);margin-inline:auto
+}
+:root:is([data-edge=left],[data-edge=right]) body #storage-warning { margin-inline:var(--start) var(--end) }
+

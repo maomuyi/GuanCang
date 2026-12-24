@@ -17,48 +17,147 @@
     <link rel="stylesheet" href="map-sheet.css" />
     <link rel="stylesheet" href="community.css" />
     <link rel="stylesheet" href="journal.css" />
+    <link rel="stylesheet" href="tonight.css" />
+    <link rel="stylesheet" href="cinema.css" />
+    <link rel="stylesheet" href="experience.css" />
+    <link rel="stylesheet" href="adaptive-navigation.css" />
+    <link rel="stylesheet" href="duo.css" />
+    <link rel="stylesheet" href="journey.css" />
+    <link rel="stylesheet" href="ordering.css" />
+    <link rel="stylesheet" href="detail-media.css" />
+    <link rel="stylesheet" href="keepsakes.css" />
+    <link rel="stylesheet" href="preferences.css" />
+    <link rel="stylesheet" href="handoff.css" />
+    <link rel="stylesheet" href="scan-light.css" />
+    <link rel="stylesheet" href="plating.css" />
+    <link rel="stylesheet" href="daylight.css" />
+    <link rel="stylesheet" href="sheet-light.css" />
+    <link rel="stylesheet" href="interiors.css" />
+    <link rel="stylesheet" href="salon.css" />
+    <link rel="stylesheet" href="reservation.css" />
+    <link rel="stylesheet" href="advisor.css" />
+    <link rel="stylesheet" href="tasting.css" />
+    <link rel="stylesheet" href="consultation.css" />
+    <link rel="stylesheet" href="finishing.css" />
+    <link rel="stylesheet" href="awards.css" />
+    <link rel="stylesheet" href="award-stage.css" />
+    <link rel="stylesheet" href="award-foil.css" />
+    <link rel="stylesheet" href="award-unlock.css" />
+    <link rel="stylesheet" href="food-earth.css" />
   </head>
   <body>
     <aside id="storage-warning" role="alert" hidden></aside><div class="stage"><main id="app"></main></div>
+    <aside id="current-meal" hidden></aside>
     <nav id="tabs" aria-label="ENJOY"></nav>
+    <aside id="rail-tools" hidden></aside>
+    <i id="screen-insets" aria-hidden="true"></i>
     <div id="notice" role="status"></div><span id="announcement" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
     <dialog id="assistant"></dialog>
     <dialog id="options"></dialog>
     <dialog id="picker"></dialog>
+    <script src="figures.js"></script>
     <script src="motion.js"></script>
+    <script src="transitions.js"></script>
     <script src="rehearsal.js"></script>
+    <script src="private-photos.js"></script>
     <script src="core.js"></script>
+    <script src="cinema.js"></script>
     <script src="exchange.js"></script>
     <script src="scan-money.js"></script>
     <script src="maps.js"></script>
     <script src="map-sheet.js"></script>
+    <script src="lazy-list.js"></script>
+    <script src="venue-picker.js"></script>
     <script src="camera.js"></script>
+    <script src="scan-optics.js"></script>
+    <script src="scan-light.js"></script>
     <script src="scan-flow.js"></script>
+    <script src="food-photos.js"></script>
+    <script src="sg-catalog.js"></script>
+    <script src="menu-art.js"></script>
+    <script src="dish-art.js"></script>
+    <script src="art-library.js"></script>
+    <script src="calories.js"></script>
+    <script src="dish-flight.js"></script>
     <script src="menu.js"></script>
+    <script src="menu-links.js"></script>
+    <script src="catalog.js"></script>
     <script src="dining.js"></script>
     <script src="table-party.js"></script>
     <script src="services.js"></script>
     <script src="journal-input.js"></script>
     <script src="personal.js"></script>
+    <script src="award-rules.js"></script>
+    <script src="coin-dies.js"></script>
+    <script src="award-art.js"></script>
+    <script src="medallion.js"></script>
+    <script src="award-orbit.js"></script>
+    <script src="award-unlock.js"></script>
+    <script src="award-stage.js"></script>
+    <script src="award-foil.js"></script>
+    <script src="award-export.js"></script>
+    <script src="awards.js"></script>
+    <script src="earth-land.js"></script>
+    <script src="earth-cities.js"></script>
+    <script src="earth-borders.js"></script>
+    <script src="earth-local.js"></script>
+    <script src="earth-art.js"></script>
+    <script src="earth-atlas.js"></script>
+    <script src="earth-photos.js"></script>
+    <script src="earth-buildings.js"></script>
+    <script src="earth-live.js"></script>
+    <script src="food-earth.js"></script>
     <script src="discover.js"></script>
     <script src="saved.js"></script>
     <script src="compare.js"></script>
     <script src="collections.js"></script>
+    <script src="dish-shelves.js"></script>
+    <script src="public-reviews.js"></script>
     <script src="community.js"></script>
+    <script src="discovery-reaction.js"></script>
     <script src="agent-tools.js"></script>
     <script src="agent-plan.js"></script>
     <script src="agent.js"></script>
     <script src="voice-light.js"></script>
     <script src="assistant.js"></script>
+    <script src="plating.js"></script>
+    <script src="tonight.js"></script>
+    <script src="experience.js"></script>
+    <script src="duo.js"></script>
+    <script src="journey.js"></script>
+    <script src="detail-media.js"></script>
+    <script src="keepsakes.js"></script>
+    <script src="library-tools.js"></script>
+    <script src="scan-lens.js"></script>
+    <script src="guides.js"></script>
+    <script src="courses.js"></script>
+    <script src="seating.js"></script>
+    <script src="reservation.js"></script>
+    <script src="invitation.js"></script>
+    <script src="hosting.js"></script>
+    <script src="concierge.js"></script>
+    <script src="salon.js"></script>
+    <script src="advisor.js"></script>
+    <script src="advisor-view.js"></script>
+    <script src="tasting.js"></script>
+    <script src="phrasing.js"></script>
+    <script src="consultation.js"></script>
+    <script src="finishing.js"></script>
+    <script src="premieres.js"></script>
     <script>
       rehearsal?.populate()
-      render()
-      if (window.enjoyApp && document.getElementById('app').childElementCount) {
-        requestAnimationFrame(() => requestAnimationFrame(() =>
-          window.webkit.messageHandlers.enjoyMedia.postMessage({action:'firstFrame'})))
+      function openLibrary(complete=true) {
+        if(!complete)storageBlocked=true
+        render()
+        if (window.enjoyApp && document.getElementById('app').childElementCount) {
+          requestAnimationFrame(() => requestAnimationFrame(() =>
+            window.webkit.messageHandlers.enjoyMedia.postMessage({action:'firstFrame'})))
+        }
+        startDiscoveryLocation()
+        enjoyRates.start()
       }
-      startDiscoveryLocation()
-      enjoyRates.start()
+      if(privatePhotos.pending)privatePhotos.restore().then(openLibrary)
+      else openLibrary()
     </script>
   </body>
 </html>

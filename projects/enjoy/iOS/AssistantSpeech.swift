@@ -6,10 +6,9 @@ import WebKit
 // Each activation owns one recognition task. Late permission and audio callbacks
 // must not reopen the microphone after the user leaves the assistant.
 @MainActor
-final class AssistantSpeech: NSObject, AVSpeechSynthesizerDelegate {
-  private let speaker = AVSpeechSynthesizer()
-  private var speaking: AVSpeechUtterance?
-  private var replyText = ""
+final class AssistantSpeech: NSObject {
+  private var reader: AdvisorReading?
+  private var turn = SpeechTurn()
   private var inputID: UUID?
   private weak var web: WKWebView?
   private var token: String?
@@ -22,7 +21,6 @@ final class AssistantSpeech: NSObject, AVSpeechSynthesizerDelegate {
 
   override init() {
     super.init()
-    speaker.delegate = self
     let center = NotificationCenter.default
     center.addObserver(self, selector: #selector(interrupt), name: UIApplication.didEnterBackgroundNotification, object: nil)
     center.addObserver(self, selector: #selector(interrupt), name: AVAudioSession.interruptionNotification, object: nil)
@@ -77,31 +75,29 @@ final class AssistantSpeech: NSObject, AVSpeechSynthesizerDelegate {
     }
   }
 
-  // One token covers the spoken answer and its interruption window. A completed
-  // answer gets a fresh recognition task, so its audio cannot become a new turn.
-  func converse(web: WKWebView, token: String, chinese: Bool, text: String, outputChinese: Bool) {
+  // An explicit read from a typed proposal never asks for microphone access.
+  // Only an existing voice conversation can continue with a duplex recognizer.
+  func reply(web: WKWebView, token: String, lines: [SpeechLine], chinese: Bool,
+             outputChinese: Bool, converse: Bool, slow: Bool) {
     stop()
     self.web = web
     self.token = token
-    guard UIApplication.shared.applicationState == .active,
-          AVAudioApplication.shared.recordPermission == .granted,
-          SFSpeechRecognizer.authorizationStatus() == .authorized else {
+    guard UIApplication.shared.applicationState == .active, !lines.isEmpty else {
       send("stopped", end: true)
       return
     }
-    let language = chinese ? "zh-CN" : "en-US"
-    let utterance = AVSpeechUtterance(string: text)
-    utterance.voice = AVSpeechSynthesisVoice(language: outputChinese ? "zh-CN" : "en-US")
-    speaking = utterance
-    replyText = text
-    if let recognizer = SFSpeechRecognizer(locale: Locale(identifier: language)),
-       recognizer.isAvailable, recognizer.supportsOnDeviceRecognition {
-      self.recognizer = recognizer
-      do {
-        try listen(recognizer, token: token, duplex: true)
-      } catch {
-        cancelInput()
-        releaseAudio()
+    if converse {
+      guard AVAudioApplication.shared.recordPermission == .granted,
+            SFSpeechRecognizer.authorizationStatus() == .authorized else {
+        send("stopped", end: true)
+        return
+      }
+      let locale = Locale(identifier: chinese ? "zh-CN" : "en-US")
+      if let recognizer = SFSpeechRecognizer(locale: locale),
+         recognizer.isAvailable, recognizer.supportsOnDeviceRecognition {
+        self.recognizer = recognizer
+        do { try listen(recognizer, token: token, duplex: true) }
+        catch { cancelInput(); releaseAudio() }
       }
     }
     if engine == nil {
@@ -111,24 +107,29 @@ final class AssistantSpeech: NSObject, AVSpeechSynthesizerDelegate {
         try audio.setActive(true)
         activeSession = true
       } catch {
-        send("spoken", end: true)
+        send("unavailable", end: true)
         return
       }
     }
+    let reading = AdvisorReading(lines: lines, chinese: outputChinese, slow: slow)
+    reader = reading
+    reading.progress = { [weak self] at, spoken, level in
+      guard let self, self.token == token else { return }
+      if self.inputID != nil { self.turn.heard(spoken) }
+      self.web?.callAsyncJavaScript("window.enjoySpeakingProgress?.(token, start, 1, level)",
+        arguments: ["token": token, "start": at, "level": level],
+        in: nil, in: .page, completionHandler: nil)
+    }
+    reading.finish = { [weak self] success in
+      guard let self, self.token == token else { return }
+      self.send(success ? "spoken" : "stopped", end: true)
+    }
     send(engine == nil ? "speakingOnly" : "speaking")
-    speaker.speak(utterance)
+    reading.play()
+    guard reader === reading else { return }
     timeout = Task { [weak self] in
       do { try await Task.sleep(for: .seconds(45)) } catch { return }
       if self?.token == token { self?.send("stopped", end: true) }
-    }
-  }
-
-  nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-    let key = ObjectIdentifier(utterance)
-    Task { @MainActor [weak self] in
-      guard let self, let current = self.speaking, ObjectIdentifier(current) == key else { return }
-      self.speaking = nil
-      self.send("spoken", end: true)
     }
   }
 
@@ -155,13 +156,19 @@ final class AssistantSpeech: NSObject, AVSpeechSynthesizerDelegate {
     request.requiresOnDeviceRecognition = true
     request.shouldReportPartialResults = true
     request.taskHint = .dictation
+    request.contextualStrings = ["Odette", "Les Amis", "Burnt Ends", "夏苑", "Labyrinth", "Candlenut",
+      "素食菜单", "新币", "开瓶费", "先等一下", "推迟半小时", "接着说", "只说安排"]
     self.request = request
     self.engine = engine
     let capture = UUID()
     inputID = capture
     let tap = Self.audioTap(request) { [weak self] strength in
       Task { @MainActor in
-        guard let self, self.inputID == capture, self.speaking == nil, self.token == token else { return }
+        guard let self, self.inputID == capture, self.token == token else { return }
+        if let reader = self.reader {
+          if self.turn.shouldLowerVolume(strength) { reader.duck() }
+          return
+        }
         self.web?.callAsyncJavaScript("window.enjoyVoiceLevel?.(token, level)",
           arguments: ["token": token, "level": strength], in: nil, in: .page, completionHandler: nil)
       }
@@ -177,8 +184,8 @@ final class AssistantSpeech: NSObject, AVSpeechSynthesizerDelegate {
       let failed = error != nil
       Task { @MainActor in
         guard let self, token == self.token, self.inputID == capture else { return }
-        let words = self.userWords(text)
-        if self.speaking != nil {
+        let words = duplex ? self.turn.words(in: text, final: final) : text
+        if let reader = self.reader {
           if words.isEmpty || failed {
             if final || failed {
               self.cancelInput()
@@ -186,8 +193,10 @@ final class AssistantSpeech: NSObject, AVSpeechSynthesizerDelegate {
             }
             return
           }
-          self.speaking = nil
-          self.speaker.stopSpeaking(at: .immediate)
+          // Transfer the existing recognition stream without discarding the
+          // start of the interruption or arming a second microphone.
+          reader.cancel()
+          self.reader = nil
           self.send("listening")
           self.armTimeout(token)
         }
@@ -200,25 +209,6 @@ final class AssistantSpeech: NSObject, AVSpeechSynthesizerDelegate {
       send("listening")
       armTimeout(token)
     }
-  }
-
-  // Voice processing handles acoustic echo. Also drop exact transcript fragments
-  // of the answer while the recognition task still includes playback audio.
-  private func userWords(_ text: String) -> String {
-    guard !replyText.isEmpty else { return text }
-    let clean: (String) -> String = { $0.lowercased().filter { $0.isLetter || $0.isNumber } }
-    let sentence = clean(replyText)
-    let words = clean(text)
-    guard !words.isEmpty, !sentence.contains(words) else { return "" }
-    var prefix = ""
-    var boundary = text.startIndex
-    for index in text.indices {
-      let next = prefix + clean(String(text[index]))
-      if !sentence.contains(next) { break }
-      prefix = next
-      boundary = text.index(after: index)
-    }
-    return prefix.count >= 4 ? String(text[boundary...]) : text
   }
 
   private func armTimeout(_ token: String) {
@@ -268,9 +258,9 @@ final class AssistantSpeech: NSObject, AVSpeechSynthesizerDelegate {
     token = nil
     timeout?.cancel()
     timeout = nil
-    speaking = nil
-    replyText = ""
-    speaker.stopSpeaking(at: .immediate)
+    reader?.cancel()
+    reader = nil
+    turn = SpeechTurn()
     cancelInput()
     releaseAudio()
   }
@@ -297,6 +287,180 @@ final class AssistantSpeech: NSObject, AVSpeechSynthesizerDelegate {
     if activeSession {
       try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
       activeSession = false
+    }
+  }
+}
+
+// A response uses a single voice. Exact matches include the number, currency
+// and qualifier in the sentence. Missing lines fall back to one installed
+// system voice for the entire response, never a similar price or party size.
+@MainActor
+private final class AdvisorReading: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
+  private static let recordings: [String: String] = {
+    guard let url = Bundle.main.url(forResource: "index", withExtension: "json", subdirectory: "V2/speech"),
+          let data = try? Data(contentsOf: url),
+          let index = try? JSONDecoder().decode([String: String].self, from: data) else { return [:] }
+    return index
+  }()
+  private let lines: [SpeechLine]
+  private let slow: Bool
+  private var index = 0
+  private var clips: [AVAudioPlayer] = []
+  private var active: AVAudioPlayer?
+  private let speaker = AVSpeechSynthesizer()
+  private var utterance: AVSpeechUtterance?
+  private var voice: AVSpeechSynthesisVoice?
+  private var nextLine: Task<Void, Never>?
+  private var tracking: Task<Void, Never>?
+  private var restore: Task<Void, Never>?
+  private var cancelled = false
+  private var completed = ""
+  var progress: ((Int, String, Float) -> Void)?
+  var finish: ((Bool) -> Void)?
+
+  init(lines: [SpeechLine], chinese: Bool, slow: Bool) {
+    self.lines = lines
+    self.slow = slow
+    super.init()
+    if chinese {
+      for line in lines {
+        guard let key = Self.recordings[line.say],
+              let url = Bundle.main.url(forResource: key, withExtension: "m4a", subdirectory: "V2/speech"),
+              let player = try? AVAudioPlayer(contentsOf: url), player.duration > 0 else {
+          clips.removeAll()
+          break
+        }
+        if slow { player.enableRate = true; player.rate = 0.88 }
+        player.isMeteringEnabled = true
+        player.delegate = self
+        clips.append(player)
+      }
+    }
+    if clips.isEmpty {
+      let locale = chinese ? "zh-CN" : "en-US"
+      let installed = AVSpeechSynthesisVoice.speechVoices().filter {
+        $0.language == locale && $0.quality != .default &&
+          !$0.voiceTraits.contains(.isNoveltyVoice) && !$0.voiceTraits.contains(.isPersonalVoice)
+      }
+      voice = installed.sorted {
+        if $0.quality != $1.quality { return $0.quality.rawValue > $1.quality.rawValue }
+        if $0.gender != $1.gender { return $0.gender == .male }
+        return $0.identifier < $1.identifier
+      }.first ?? AVSpeechSynthesisVoice(language: locale)
+      speaker.delegate = self
+    }
+  }
+
+  func play() {
+    guard !cancelled, lines.indices.contains(index) else { return }
+    let line = lines[index]
+    if !clips.isEmpty {
+      let player = clips[index]
+      active = player
+      guard player.play() else { finish?(false); return }
+      tracking = Task { [weak self, weak player] in
+        while !Task.isCancelled {
+          guard let player, self?.active === player else { return }
+          player.updateMeters()
+          let level = max(0, min(1, (player.averagePower(forChannel: 0) + 45) / 38))
+          self?.mark(player.currentTime / player.duration, level)
+          do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
+        }
+      }
+    } else {
+      let item = AVSpeechUtterance(string: line.say)
+      item.voice = voice
+      // Keep the numbers unhurried. Give a short acknowledgement a lighter
+      // attack, then settle back to the same pitch and voice.
+      let (pace, pitch): (Float, Float) = switch line.tone {
+      case .ack: (0.989, 1.00)
+      case .detail: (0.944, 0.985)
+      case .guide: (0.958, 0.978)
+      case .quote: (0.90, 0.97)
+      case .caution: (0.932, 0.965)
+      case .question: (0.945, 1.005)
+      }
+      item.rate = AVSpeechUtteranceDefaultSpeechRate * pace * (slow ? 0.88 : 1)
+      item.pitchMultiplier = pitch
+      utterance = item
+      speaker.speak(item)
+    }
+  }
+
+  func duck() {
+    guard let player = active else { return }
+    restore?.cancel()
+    player.setVolume(0.23, fadeDuration: 0.045)
+    restore = Task { [weak player] in
+      do { try await Task.sleep(for: .milliseconds(380)) } catch { return }
+      player?.setVolume(1, fadeDuration: 0.16)
+    }
+  }
+
+  private func mark(_ fraction: Double, _ level: Float) {
+    let line = lines[index]
+    // Include a small margin for recognizer timing, never a future sentence.
+    let end = min(line.say.count, Int(ceil(Double(line.say.count) * fraction)) + 3)
+    progress?(line.position(fraction), completed + line.say.prefix(end), level)
+  }
+
+  private func advance(_ success: Bool) {
+    guard !cancelled else { return }
+    tracking?.cancel()
+    restore?.cancel()
+    active = nil
+    utterance = nil
+    let line = lines[index]
+    completed += line.say
+    index += 1
+    guard success, index < lines.count else { finish?(success); return }
+    let gap = line.pause + (slow ? 85 : 0)
+    nextLine = Task { [weak self] in
+      do { try await Task.sleep(for: .milliseconds(gap)) } catch { return }
+      self?.play()
+    }
+  }
+
+  func cancel() {
+    cancelled = true
+    progress = nil
+    finish = nil
+    nextLine?.cancel()
+    tracking?.cancel()
+    restore?.cancel()
+    utterance = nil
+    active?.stop()
+    active = nil
+    speaker.stopSpeaking(at: .immediate)
+  }
+
+  nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+    let key = ObjectIdentifier(player)
+    Task { @MainActor [weak self] in
+      guard let self, let active, ObjectIdentifier(active) == key else { return }
+      advance(flag)
+    }
+  }
+
+  nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+    audioPlayerDidFinishPlaying(player, successfully: false)
+  }
+
+  nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer,
+      willSpeakRangeOfSpeechString range: NSRange, utterance: AVSpeechUtterance) {
+    let key = ObjectIdentifier(utterance)
+    Task { @MainActor [weak self] in
+      guard let self, let item = self.utterance, ObjectIdentifier(item) == key else { return }
+      let fraction = Double(range.location) / Double(max(1, item.speechString.utf16.count))
+      mark(fraction, 0.33)
+    }
+  }
+
+  nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+    let key = ObjectIdentifier(utterance)
+    Task { @MainActor [weak self] in
+      guard let self, let item = self.utterance, ObjectIdentifier(item) == key else { return }
+      advance(true)
     }
   }
 }

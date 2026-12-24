@@ -1,0 +1,8 @@
+/* The toast keeps its original text, hit target and lifetime. */
+.award-unlock {
+  position:fixed; z-index:998; pointer-events:none; user-select:none;
+  -webkit-user-select:none; transform:translate(-50%,-50%);
+  width:min(320px,calc(100vw - var(--sidebar,0px) - 12px),54svh);
+  height:auto; contain:paint;
+}
+@media(prefers-reduced-motion:reduce){.award-unlock{display:none}}

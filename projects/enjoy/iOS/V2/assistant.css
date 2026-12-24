@@ -143,6 +143,11 @@ body.assistant-active { overflow:hidden }
 #assistant .ai-log .ai-results { margin:8px 18px 0 0 }
 #assistant .ai-log .ai-action { min-height:44px; padding:8px 14px; margin:10px 8px 0 0; color:#f1edea; border:1px solid #ffffff22; border-radius:24px }
 #assistant .ai-log .ai-action:first-of-type { color:var(--on-action); border:0; background:var(--action); font-weight:650 }
+.ai-meal-actions { display:flex; gap:8px }
+#assistant .ai-log .ai-meal-actions .ai-action { flex:1; min-width:0; margin-right:0; line-height:1.25 }
+#assistant .ai-log .ai-meal-actions ~ .ai-action {
+  margin:4px 16px 0 0; border:0; padding:0 4px; background:none; color:var(--accent); font-weight:500;
+}
 .ai-places { margin:12px 0 }
 #assistant .ai-log .ai-place {
   display:flex; align-items:center; justify-content:flex-start; text-align:left;
@@ -204,7 +209,7 @@ body.assistant-active { overflow:hidden }
   #assistant button { transition:transform .16s var(--ease),background-color .2s }
   #assistant button:active { transform:scale(.96) }
   #assistant[open] .ai-input,#assistant[open] .ai-examples { animation:ai-lift .38s var(--ease) backwards }
-  #assistant[open] .voice-seat { animation:ai-arrive .56s var(--ease) backwards }
+  #assistant[open] .voice-seat { animation:ai-arrive .48s var(--ease) backwards }
   .ai-log article:last-child .ai-query,.ai-log article:last-child p { animation:ai-lift .28s var(--ease) backwards }
   .ai-log article:last-child .ai-place { animation:ai-lift .36s var(--ease) backwards }
   .ai-log .ai-place:nth-of-type(2) { animation-delay:45ms }
@@ -219,7 +224,8 @@ body.assistant-active { overflow:hidden }
   .ai-log .ai-pending i:nth-child(2) { animation-delay:.13s }
   .ai-log .ai-pending i:nth-child(3) { animation-delay:.26s }
 }
-@keyframes ai-arrive { from { opacity:0; transform:scale(.8) translateY(14px) } }
+/* Keep the core lit as it settles from the larger welcome artwork. */
+@keyframes ai-arrive { from { transform:translateY(-4%) scale(1.1) } }
 @keyframes ai-lift { from { opacity:0; transform:translateY(10px) } }
 
 .ai-pending { margin:20px 0 10px }
@@ -256,15 +262,7 @@ body.assistant-active { overflow:hidden }
 #assistant .ai-input:has(.ai-hold:not([hidden])):has(.ai-mic:not([hidden])) { gap:4px }
 #assistant.planning .ai-input:has(.ai-hold) #dn-question { padding-left:10px }
 #assistant.holding .ai-hold span { white-space:normal; line-height:1.25 }
-#assistant.listening:not(.holding) .ai-hold::before {
-  content:""; flex:none; width:17px; height:18px; margin-right:9px;
-  background:linear-gradient(var(--accent) 0 0) center/2px 100% no-repeat,
-    linear-gradient(var(--accent) 0 0) 25% center/2px 65% no-repeat,
-    linear-gradient(var(--accent) 0 0) 75% center/2px 65% no-repeat,
-    linear-gradient(var(--accent) 0 0) left center/2px 30% no-repeat,
-    linear-gradient(var(--accent) 0 0) right center/2px 30% no-repeat;
-  transform:scaleY(calc(.75 + var(--voice-energy,0) * .6));
-}
+
 
 /* Keep the orb in place as suggestions give way to the voice turn controls. */
 #assistant.has-wait .ai-examples { display:none }
