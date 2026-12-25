@@ -18,7 +18,7 @@
 
 ## 示例与授权
 
-首页只展示真实门店，旧示例保留用于读取历史记录。标识取自内部 BRD，公开前需核对授权。4.jpg 至 7.jpg 是生成的菜品示意图。0.jpg 至 3.jpg 来源如下。
+首页只展示真实门店，旧示例保留用于读取历史记录。应用图标和小尺寸标识来自 [ENJOY 品牌资源](iOS/Brand/)。4.jpg 至 7.jpg 是生成的菜品示意图。0.jpg 至 3.jpg 来源如下。
 
 - https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2
 - https://images.unsplash.com/photo-1544025162-d76694265947

@@ -75,7 +75,7 @@
 #app .jr .reading-area article { line-height:1.65 }
 #app .jr .release-notes li { margin-block:11px; line-height:1.52 }
 #app .jr[data-page=M07] .jfield textarea { padding:16px; line-height:1.55; border-radius:18px }
-#app .jr .about-brand { border-radius:26px; background:radial-gradient(ellipse at 50% 30%,#fc85352a,transparent 72%),var(--paper) }
+#app .jr .about-brand { border-radius:26px; background:radial-gradient(ellipse at 50% 30%,#9d163323,transparent 72%),var(--paper) }
 #app .jr[data-page=M03] .trait-options { gap:7px; padding-top:6px }
 #app .jr[data-page=M03] .trait-options button { border-radius:24px; min-height:40px }
 #app .jr[data-page=M03] .trait-options [aria-pressed=true] { background:var(--lime); color:#181912 }

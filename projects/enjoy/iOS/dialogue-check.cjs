@@ -107,7 +107,7 @@ const expected=reply=>{
     })
     assert.deepEqual(frame,[[7,1,'19:00'],[4,1,'19:00'],[8,1,'19:30'],[6,1,'20:00'],
       [8,1,'18:45'],[9,1,'19:00'],[6,1,'19:30'],[8,2,'19:00']])
-    await p.locator('#tabs button:nth-child(3)').tap()
+    await p.locator('#advisor-action').tap()
     await press('语音输入')
     const original=await submit('明晚六位，想去奥黛特，有一位吃素，预算三千新币')
     assert.match(expected(original),/明晚六位.*两千八百八十八新币/)

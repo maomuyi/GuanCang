@@ -51,7 +51,7 @@ const url=pathToFileURL(join(process.argv[2],'V2/index.html')).href
       })
       assert.deepEqual(issues,[],w+'×'+h+' '+JSON.stringify(issues))
     }
-    await tap('#tabs button:nth-child(3)')
+    await tap('#advisor-action')
     await p.waitForTimeout(reduce?80:420)
     assert.deepEqual(await read(()=>messages),[])
     return {p,read,tap,btn,say,last,input,check}

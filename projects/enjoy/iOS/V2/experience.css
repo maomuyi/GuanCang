@@ -351,7 +351,7 @@ body #notice button { font-weight:670; color:#99caff; padding-inline:13px; min-w
 .update-brand img { width:44px; height:44px; border-radius:11px }
 #app .jr:is([data-page=M11],[data-page=M15]) > .jbox [role=status] { order:2; width:100% }
 #app .jr:is([data-page=M11],[data-page=M15]) > .jbox .plain { color:#98cbff; font-size:.93rem }
-#app .jr .about-brand { margin:0; padding:30px 0; border-radius:26px; background:radial-gradient(ellipse 54% 84% at 50% 36%,#ff7c3823,transparent 94%) }
+#app .jr .about-brand { margin:0; padding:30px 0; border-radius:26px; background:radial-gradient(ellipse 54% 84% at 50% 36%,#92162e26,transparent 94%) }
 #app .jr .about-brand img { border-radius:24%; box-shadow:0 8px 28px #0005 }
 #app .jr .policy h2 { scroll-margin-top:calc(var(--safe) + 80px); font-size:1.16rem; padding-top:4px; margin-top:24px; letter-spacing:-.01em }
 #app .jr .policy p,#app .jr .answers p { line-height:1.65; color:#c7c7cc; font-size:.97rem; margin:4px 0 8px }

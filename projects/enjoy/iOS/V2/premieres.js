@@ -461,9 +461,9 @@ const premieres=(()=>{
         g.peek.style.setProperty('--intro',String(t))
         g.peek.style.opacity=1
         if(!document.documentElement.dataset.edge){
-          const tabs=document.getElementById('tabs')
-          shift(tabs,Math.min(52,distance*.43))
-          tabs.style.opacity=String(1-t)
+          const controls=document.getElementById('page-controls')
+          shift(controls,Math.min(52,distance*.43))
+          controls.style.opacity=String(1-t)
         }
       }
       if(parts.controls){

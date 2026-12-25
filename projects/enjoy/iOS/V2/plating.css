@@ -197,7 +197,6 @@
 :root[data-skin=day] body.tabbed #tabs:not([hidden]) { background:#fffffff2; box-shadow:0 6px 24px #15131b15,inset 0 0 0 1px #00000008; color:var(--ink); border-color:#fffe }
 :root[data-skin=day] body.tabbed #tabs button { color:#333338; font-weight:570; background:none }
 :root[data-skin=day] body.tabbed #tabs button.selected { background:var(--carbon); color:white }
-:root[data-skin=day] body.tabbed #tabs button:nth-child(3) { color:#0d110c; background:var(--lime); border-radius:30px }
 :root[data-skin=day] #rail-tools button { background:#1717220b; color:var(--ink) }
 :root[data-skin=day] #rail-tools:not([hidden]) { border:none }
 :root[data-skin=day][data-rail=detail] #rail-tools:not([hidden]) { background:#fff; box-shadow:var(--lift) }
@@ -367,7 +366,7 @@
 @media(prefers-reduced-motion:reduce) {
   :root[data-skin=day] #app .plated { --motion-lag:0 }
 }
-:root[data-skin=day]:not([data-edge]) body:has(.meal-peek:not(.returning)) :is(#tabs,#current-meal) {
+:root[data-skin=day]:not([data-edge=left],[data-edge=right]) body:has(.meal-peek:not(.returning)) :is(#page-controls,#current-meal) {
   opacity:0; pointer-events:none; transition:opacity 125ms ease-out
 }
 :root[data-skin=day] #app .meal-feature>:not(.set-mast) { translate:0 var(--fall,0px) }

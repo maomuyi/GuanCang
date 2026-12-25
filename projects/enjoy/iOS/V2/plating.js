@@ -19,8 +19,13 @@ const plating=(()=>{
     if(modal && (modal===assistant || modal.querySelector('.menu-viewer,.presenter')))return false
     // With a side rail the status area sits over navigation, not the cover.
     if(root.dataset.rail==='full'||root.dataset.rail==='compact')return root.dataset.skin==='day'
-    if(document.body.matches('.cinema') && document.querySelector('#app .marquee'))
-      return root.dataset.skin==='day' && document.querySelector('.marquee').getBoundingClientRect().bottom<100
+    const cover=document.body.matches('.cinema') && document.querySelector('#app .marquee')
+    if(cover){
+      // At the top of the light homepage the status area is above the photo.
+      // Use white only while the photo itself scrolls underneath the clock.
+      const {top,bottom}=cover.getBoundingClientRect()
+      return root.dataset.skin==='day' && (top>48 || bottom<48)
+    }
     if(document.body.matches('.cinema') && document.querySelector('#app .spotlights')){
       const cost=document.querySelector('.plated[aria-hidden=false] .set-cost')
       return root.dataset.skin==='day' && (!!root.dataset.edge || cost?.getBoundingClientRect().top<20)
@@ -440,7 +445,7 @@ const plating=(()=>{
     release()
     if(event.isPrimary)blockTap=0
     if((!day() && event.pointerType!=='mouse') || !event.isPrimary || event.button!==0 || event.clientX<22 || experience.topDialog() ||
-        event.target.closest('dialog, #tabs, #rail-tools, .tonight-save'))return
+        event.target.closest('dialog, #page-controls, #rail-tools, .tonight-save'))return
     const node=event.target.closest('.spotlight,.set-mast,.sheet-grip-meal')
     if(!node)return
     const strip=node.closest('.spotlights'),plate=strip?homePlate():detailPlate()

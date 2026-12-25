@@ -19,8 +19,9 @@ struct MealWidgetFace: View {
       HStack(spacing: 5) {
         if let logo = Self.logo {
           Image(uiImage: logo)
-            .renderingMode(.original)
+            .renderingMode(usesArtwork ? .original : .template)
             .resizable()
+            .foregroundStyle(ink)
             .scaledToFit()
             .frame(width: 23, height: 23)
             .accessibilityHidden(true)

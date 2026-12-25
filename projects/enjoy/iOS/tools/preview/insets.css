@@ -6,10 +6,12 @@
 :root[data-device=duoPort] { --safe:51px; --bottom:25px }
 :root:is([data-edge=right],[data-edge=left]) { --safe:15px }
 :root[data-device=duoOpen][data-rail=full] { --rail-system:68px }
-:root:has(#assistant[open],#picker[open] .presenter,#picker[open] .menu-viewer) { --safe:48px }
-:root[data-device=slab]:has(dialog[open]) { --safe:62px }
+/* Keep the underlying page at its original safe area while the dialog is open. */
+#assistant[open],#picker[open]:has(.presenter,.menu-viewer) { --safe:48px }
+:root:is([data-edge=left],[data-edge=right]) body #assistant[open] { --safe:9px }
+
 @media(orientation:landscape) and (max-height:500px){
-  :root[data-device=slab],:root[data-device=slab]:has(dialog[open]) { --safe:0px; --bottom:21px }
+  :root[data-device=slab],:root[data-device=slab] #assistant[open],:root[data-device=slab] #picker[open] { --safe:0px; --bottom:21px }
 }
 body { scrollbar-width:none }
 ::-webkit-scrollbar { display:none }

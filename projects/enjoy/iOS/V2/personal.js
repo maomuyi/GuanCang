@@ -2104,6 +2104,19 @@ const journal = (() => {
   // Newest first. Build metadata identifies the installed app, not the publication history.
   function releases() {
     return [{
+      version:'0.1 (5)', date:'2026-12-25',
+      summary:t('一把叉子，一把勺子，连起来是一道微笑。','A fork and a spoon meet in a smile.'),
+      details:[
+        t('新图标会随主屏幕的外观变化。','The new icon adapts to your Home Screen appearance.')
+      ]
+    },{
+      version:'0.1 (4)', date:'2026-12-25',
+      summary:t('随时问顾问，聊完接着逛。','Ask the concierge and pick up where you left off.'),
+      details:[
+        t('轻点独立的声波按钮打开顾问，关闭后回到刚才的位置。','Tap the waveform to ask a question. Close it to return to the same spot.'),
+        t('ENJOY 换上了酒红色的新图标。','ENJOY has a new burgundy icon.')
+      ]
+    },{
       version:'0.1 (3)', date:'2026-12-25',
       summary:t('从选餐到发请柬，人数、套餐和预算一起核对。','Check the guest count, menus and budget before sharing an invitation.'),
       details:[

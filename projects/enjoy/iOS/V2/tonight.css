@@ -86,7 +86,6 @@ button.rail-head { display:flex; align-items:center; gap:3px; text-align:left; f
 .tabbed #tabs button { position:relative; border-radius:46px; min-height:48px; padding:4px 0; color:white; font-weight:550 }
 .tabbed #tabs .selected { color:#66afff; background:#ffffff18; font-weight:660 }
 .tabbed #tabs .tab-mark { display:none }
-.tabbed #tabs button:nth-child(3) .ic { padding:0; width:26px; height:26px; margin:0 auto; background:none; color:inherit }
 .tabbed #tabs .ic { stroke-width:2; margin-bottom:2px }
 .meal-feature { display:flex; flex-direction:column }
 .meal-feature h2 { font-size:1.57rem; letter-spacing:-.025em; margin:18px 0 3px; text-wrap:balance }

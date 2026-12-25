@@ -44,7 +44,7 @@ const cases=[
           id:time,date:'2026-03-03T'+time,store:'sg-odette-178957',count:2,party:[],people:'',table:''
         })
       },[city,id])
-      await p.locator('#tabs button:nth-child(3)').tap()
+      await p.locator('#advisor-action').tap()
       const c=p.locator('.plan-voice p'),line=await c.innerText()
       assert.match(await p.innerText('.voice-title'),title)
       assert.match(line,example)

@@ -1,0 +1,68 @@
+/* The page selector and the one-shot advisor share the safe area only. */
+#page-controls:not([hidden]) {
+  --ask-size:60px;
+  position:fixed; z-index:30; bottom:var(--bar-gap); inset-inline:0;
+  display:flex; align-items:center; justify-content:center; gap:clamp(9px,3vw,14px);
+  width:min(calc(100% - 32px),560px); margin-inline:auto;
+}
+#page-controls #tabs:not([hidden]) { position:static; width:auto; flex:1; min-width:0; margin:0 }
+#advisor-action {
+  display:flex; align-items:center; justify-content:center; flex:none; isolation:isolate;
+  width:var(--ask-size); height:var(--ask-size); padding:0; border-radius:50%;
+  background:radial-gradient(ellipse at 32% 0%, #bd364e, transparent 68%),
+    radial-gradient(ellipse at 75% 110%, #9d1834, transparent 55%),
+    linear-gradient(135deg,#900a28,#510012 72%);
+  box-shadow:inset 0 0 0 1px #ffdfbd47,inset 0 1.5px 1px #ffdfc06b,inset 0 -2px 2px #20000d42,
+    0 3px 12px #27041236;
+  color:#fff5e7; touch-action:manipulation;
+}
+#advisor-action svg { width:55%; height:auto; display:block; overflow:visible; flex:none }
+#advisor-action span { display:none }
+#advisor-action .advisor-spark { fill:#ffe0a5; transform-origin:27.5px 8.5px }
+#advisor-action:focus-visible { outline-color:#efbd7b }
+#advisor-action:active { opacity:1; filter:brightness(1.12) }
+:root[data-skin=day] #advisor-action { box-shadow:inset 0 1px 1px #ffffff57,0 4px 14px #61002324 }
+body.tabbed.low-tabs:not(.exploring) #page-controls {
+  --ask-size:52px; width:min(calc(100% - 32px),340px); gap:10px
+}
+:root:not([data-edge=left],[data-edge=right]) body.low-tabs:not(.exploring) #page-controls #tabs button { font-size:0 }
+:root:not([data-edge=left],[data-edge=right]) body.low-tabs:not(.exploring) #page-controls #tabs .ic { margin:0 }
+@media (max-width:365px){
+  body.tabbed #page-controls:not([hidden]) { width:calc(100% - 20px); gap:8px; --ask-size:54px }
+}
+@media (prefers-reduced-motion:no-preference){
+  #page-controls { transition:width .22s var(--motion-ease),gap .22s var(--motion-ease) }
+  #advisor-action { transition:width .22s var(--motion-ease),height .22s var(--motion-ease),transform .15s var(--motion-ease) }
+  #advisor-action:active { transform:scale(.92) }
+  #advisor-action:active .advisor-spark { transform:scale(1.17) rotate(15deg) }
+  #advisor-action .advisor-spark { transition:transform .2s var(--motion-ease) }
+}
+
+@media (orientation:landscape) and (max-height:510px) {
+  :root[data-device=slab] { --bar-gap:max(18px,calc(var(--bottom) - 3px)) }
+}
+
+/* On either Duo edge keep the button above the active table and layout tools.
+   The nav alone can scroll when the vertical system area is unusually large. */
+:root:is([data-edge=left],[data-edge=right]) #page-controls:not([hidden]) {
+  display:contents; --ask-size:52px; --ask-space:calc(var(--ask-size) + 18px)
+}
+:root:is([data-edge=left],[data-edge=right]) body.tabbed #page-controls #tabs:not([hidden]) {
+  position:fixed; width:var(--rail-width);
+  padding-bottom:calc(var(--tool-height) + var(--rail-extra) + var(--ask-space));
+}
+:root:is([data-edge=left],[data-edge=right]) #advisor-action {
+  position:fixed; z-index:32; left:var(--rail-start); right:var(--rail-end);
+  bottom:calc(var(--rail-bottom) + var(--tool-height) + var(--rail-extra) + 8px);
+  margin-inline:7px; transition:none;
+}
+:root[data-rail=full] #advisor-action {
+  width:calc(var(--rail-width) - 22px); margin-inline:11px; border-radius:30px; gap:10px;
+  font-size:clamp(15px,.94rem,18px); font-weight:600
+}
+:root[data-rail=full] #advisor-action svg { width:26px }
+:root[data-rail=full] #advisor-action span { display:inline }
+@media (max-height:520px) {
+  :root:is([data-edge=left],[data-edge=right]) #page-controls:not([hidden]) { --ask-size:46px; --ask-space:58px }
+  :root[data-rail=compact] #advisor-action { margin-inline:10px }
+}

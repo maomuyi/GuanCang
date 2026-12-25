@@ -24,7 +24,7 @@ h1,h2,h3,p{margin:0}
   border-bottom:1px solid #15151813}
 .wordmark,.switches,.segmented,.reset,.high,.action,.ref-link,.study-more,.compact-controls>button{display:flex;align-items:center;justify-content:center}
 .wordmark{gap:10px;flex:none;min-height:44px}
-#logo{width:36px;height:36px;border-radius:9px;box-shadow:0 2px 8px #ac41183b,0 1px 2px #0001}
+#logo{width:36px;height:36px;border-radius:9px;box-shadow:0 2px 8px #5603142b,0 1px 2px #0001}
 .wordmark strong{font-size:22px;letter-spacing:-1.15px;font-weight:800}
 .wordmark small{margin-left:2px;padding:1px 6px;font-size:11px;font-weight:590;color:#717178;
   border:1px solid #0002;border-radius:6px;letter-spacing:.01em}
@@ -401,7 +401,7 @@ body.narrow-scenes #exampleRows section {border-bottom:1px solid var(--divider);
 /* Keep the prototype controls quiet next to the restaurant photography. */
 :root { --paper:#f6f5f2; --soft:#ebeae7; --secondary:#676764; --lime:#eeeae2; --accent:#f7f4ed }
 .site-head { background:#f6f5f2ed }
-.wordmark #logo { display:none }
+.wordmark #logo { flex:none }
 .wordmark strong { letter-spacing:.12em; font-size:20px; font-weight:670 }
 .scenes [aria-current=true]>.svg:first-child { color:var(--lime) }
 #context .action { background:#1a1a1b }

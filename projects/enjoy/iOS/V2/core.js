@@ -441,11 +441,17 @@ function icon(k) {
 }
 const ib = (k, label, action, cls = '') =>
   `<button type="button" aria-label="${esc(label)}" class="plain ${cls}" onclick="${esc(action)}">${icon(k)}</button>`
-const tabs = ['H01', 'F01', 'X01', 'S01', 'M01'],
+const destinations = [
+    ['H01', 'home', '首页', 'Home'],
+    ['F01', 'compass', '发现', 'Discover'],
+    ['S01', 'star', '食旅星图', 'Journal'],
+    ['M01', 'user', '我的', 'Me']
+  ],
+  tabs = destinations.map(([id]) => id),
   historyV2 = [{ id: 'H01', p: {} }],
   current = () => historyV2.at(-1)
 function title(label, right = '') {
-  return tabs.includes(current().id) && current().id !== 'X01'
+  return tabs.includes(current().id)
     ? `<div class="between"><h1>${label}</h1>${right}</div>`
     : `<header class="topbar">${ib('back', t('返回', 'Back'), 'back()')}<strong class="grow" role="heading" aria-level="1">${journey.heading(label)}</strong>${right}${ib('home', t('回首页', 'Home'), "root('H01')")}</header>`
 }
@@ -490,7 +496,7 @@ function render(y = scrollY) {
   plating.tone()
   experience.before()
   const { id, p } = current(),
-    tab = tabs.includes(id) && id !== 'X01',
+    tab = tabs.includes(id),
     bar = document.querySelector('#tabs')
   document.documentElement.lang = s.lang
   document.body.dataset.screen = id
@@ -500,16 +506,21 @@ function render(y = scrollY) {
     (s.offline
       ? `<div class="offline">${t('离线 · 仅本机内容', 'Offline · On this device')}</div>`
       : '') + journal.renderPage(pages[id],p)
-  bar.hidden = !tab
+  // The advisor opens a dialog over the current page and never joins tab history.
+  const advisor = document.getElementById('advisor-action')
+  document.getElementById('page-controls').hidden = bar.hidden = advisor.hidden = !tab
+  if (tab && advisor.lang !== s.lang) {
+    advisor.lang = s.lang
+    advisor.title = t('打开餐饮顾问', 'Ask the concierge')
+    advisor.setAttribute('aria-label', t('餐饮顾问', 'Concierge'))
+    advisor.querySelector('span').textContent = t('问问 ENJOY', 'Ask ENJOY')
+  }
   duo.sync(false)
-  const nav = tab
-    ? tabs
-        .map(
-          (v, i) =>
-            `<button aria-label="${t(['首页', '发现', '餐饮顾问', '食旅星图', '我的'][i], ['Home', 'Discover', 'Concierge', 'Journal', 'Me'][i])}" ${v === id ? 'aria-current="page"' : ''} class="${v === id ? 'selected' : ''}" onclick="${v === 'X01' ? 'openPlus' : 'openTab'}('${v}')">${icon(['home', 'compass', 'cloche', 'star', 'user'][i])}${t(['首页', '发现', '顾问', '食旅星图', '我的'][i], ['Home', 'Discover', 'Concierge', 'Journal', 'Me'][i])}</button>`,
-        )
-        .join('')
-    : ''
+  const nav = tab ? destinations.map(([v, glyph, zh, en]) => {
+    const label = t(zh, en)
+    const selected = v === id ? 'aria-current="page" class="selected"' : ''
+    return `<button type="button" aria-label="${label}" ${selected} onclick="openTab('${v}')">${icon(glyph)}${label}</button>`
+  }).join('') : ''
   document.body.classList.toggle('exploring', (discoveryMap() && !p.state) || (id === 'S01' && html.includes('<div class="map-explore journal-map">')))
   cinema.prepare(html, Number(y) || 0)
   motion.draw(document.querySelector('#app'), html, bar, nav, Number(y) || 0)
@@ -554,7 +565,7 @@ function go(id, p = {}) {
   if (picker.open) picker.close()
   if (optionsDialog.open) optionsDialog.close()
   clearNotice()
-  if (['H01', 'F01', 'S01', 'M01'].includes(id)) return root(id, p)
+  if (tabs.includes(id)) return root(id, p)
   current().y = scrollY
   if (p.table && table(p.table)) s.active = p.table
   historyV2.push({ id, p })

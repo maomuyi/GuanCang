@@ -220,7 +220,7 @@ button.primary {
   z-index: 30;
 }
 #tabs button {
-  width: 20%;
+  width: 25%;
   padding: 3px 0;
   font-size: 0.71rem;
   background: none;
@@ -237,15 +237,6 @@ button.primary {
 }
 #tabs .selected .ic {
   fill: currentColor;
-}
-#tabs button:nth-child(3) .ic {
-  background: var(--action);
-  color: var(--on-action);
-  border-radius: 50%;
-  width: 46px;
-  height: 46px;
-  padding: 10px;
-  margin: auto;
 }
 #notice:not(:empty) {
   position: fixed;
@@ -944,7 +935,6 @@ button[data-favorite][aria-pressed='true'] .ic {
   -webkit-backdrop-filter: blur(22px);
   backdrop-filter: blur(22px);
 }
-#tabs button:nth-child(3) .ic { width: 44px; height: 44px; padding: 10px; border-radius: 16px }
 #tabs .ic { width: 23px; height: 23px; margin-bottom: 3px }
 #tabs button { font-size: min(.68rem, 3.6vw) }
 #tabs .tab-mark { top:-6px; width:24px; height:3px; left:calc(50% - 12px) }

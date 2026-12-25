@@ -24,7 +24,12 @@
 }
 :root[data-skin] #app .salon-brand.tonight-top h1 {
   color:var(--ink); font:650 clamp(19px,5.6vw,26px)/1 -apple-system,BlinkMacSystemFont,sans-serif;
-  letter-spacing:.115em; margin:0; text-shadow:none
+  letter-spacing:.105em; margin:0; text-shadow:none;
+  display:flex; align-items:center; gap:clamp(7px,2.1vw,11px); flex-wrap:nowrap; white-space:nowrap
+}
+#app .salon-emblem {
+  width:clamp(29px,8.5vw,37px); height:auto; aspect-ratio:1; border-radius:25%; flex:none;
+  box-shadow:0 1px 4px #31000a20; object-fit:cover
 }
 :root[data-skin] #app .salon-brand.tonight-top .plain, #app .salon-save {
   display:inline-grid; place-items:center; width:44px; height:44px; flex:none; padding:0;
@@ -363,20 +368,17 @@ body:has(#app>.salon-dock) #notice:not(:empty) { bottom:var(--venue-space) }
 .salon-card-info { display:grid; gap:4px; padding:10px 1px 0; font-size:.85rem; color:var(--muted) }
 .salon-card-info b { font:500 1.54rem/1.16 var(--serif); letter-spacing:-.02em; color:var(--ink) }
 .salon-card-info small { font-size:.91rem; line-height:1.45; color:var(--quiet) }
-:root[data-skin] body.tabbed #tabs button:nth-child(3) { color:inherit; background:none; padding-top:4px; font-weight:560 }
-:root[data-skin] body.tabbed #tabs button:nth-child(3) .ic { width:24px; height:24px; margin:0 auto 1px; stroke-width:1.9 }
 :root[data-skin=night] body.tabbed #tabs button.selected { color:white; background:#ffffff22 }
 :root[data-skin=night] body.tabbed #tabs button:not(.selected) { color:#ececee }
 :root[data-skin=night] body.tabbed #tabs:not([hidden]) { background:#222225c7; border-color:#ffffff24; box-shadow:inset 0 1px 0 #ffffff1a,0 4px 25px #0004 }
 :root:not([data-rail=compact],[data-rail=full]) body.tabbed #tabs button { font-size:clamp(10px,.64rem,14px) }
 :root:not([data-rail=compact],[data-rail=full]) body.tabbed #tabs button .ic { width:22px; height:22px; margin-bottom:2px; stroke-width:1.95 }
-:root[data-skin=day] body.tabbed #tabs button:nth-child(3) { color:#333335 }
 :root[data-skin=day] body #app :is(.sticky .primary,.d-bar .d-main,.m-dock .m-main,.m-dock .cart-review,.filter-apply button,.sticky .tonight-main):not(:disabled) { background:var(--ink); color:var(--bg) }
 @media(max-height:740px){
   #app h2.salon-name[data-face=gallery] { font-size:clamp(47px,13.5vw,62px) }
 }
 @media(max-width:360px){
-  #app .salon-brand.tonight-top h1 { font-size:18px; letter-spacing:.08em }
+  :root[data-skin] #app .salon-brand.tonight-top h1 { font-size:17px; letter-spacing:.08em; gap:6px }
   :root[data-skin] #app .salon-brand.tonight-top { gap:4px; inset-inline:14px }
   #app .premiere-type p,#app .salon-intro p { font-size:13px }
   :lang(en) #tabs button { letter-spacing:-.04em }
@@ -617,7 +619,6 @@ body:has(#app>.salon-dock) #notice:not(:empty) { bottom:var(--venue-space) }
 body.header-lift #app .premiere-pull,body.past-cover #app .salon-grabber { touch-action:pan-y }
 
 
-:root[data-rail=full] body.tabbed #tabs button:nth-child(3) .ic { margin:0; width:23px; height:23px }
 #app .host-plan .host-enquiry { margin-bottom:0; border-bottom:0 }
 #app .host-plan .host-enquiry+.host-extra { margin-top:0 }
 #app .host-enquiry>div { padding:13px 15px; background:var(--paper); border-radius:16px; margin-bottom:16px }

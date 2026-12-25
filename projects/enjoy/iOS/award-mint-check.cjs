@@ -24,7 +24,7 @@ const file=resolve(process.argv[2]),html=file.endsWith('.html'),chrome=process.a
       if(process.env.MINT_PROOF)await p.screenshot({path:join(process.env.MINT_PROOF,'mint-'+name+'.png'),clip:html?await p.locator('#hardware').boundingBox():undefined})
     }
     if(!html){
-      await tap('#tabs button:nth-child(4)')
+      await tap('#tabs button[aria-label="食旅星图"]')
       await tap('.award-tab')
     }
     await q('.case-model').waitFor();await wait(910)

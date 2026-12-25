@@ -1537,10 +1537,29 @@ private struct ReviewPrototype: UIViewRepresentable {
         .kern: 3.2, .foregroundColor: UIColor.white
       ])
       name.translatesAutoresizingMaskIntoConstraints = false
-      cover.addSubview(name)
+      let lockup = UIStackView()
+      lockup.axis = .vertical
+      lockup.alignment = .center
+      lockup.spacing = 15
+      if let url = Bundle.main.url(forResource: "logo", withExtension: "png", subdirectory: "V2"),
+         let image = UIImage(contentsOfFile: url.path) {
+        let symbol = UIImageView(image: image)
+        symbol.isAccessibilityElement = false
+        symbol.clipsToBounds = true
+        symbol.layer.cornerRadius = 19
+        symbol.layer.cornerCurve = .continuous
+        lockup.addArrangedSubview(symbol)
+        NSLayoutConstraint.activate([
+          symbol.widthAnchor.constraint(equalToConstant: 80),
+          symbol.heightAnchor.constraint(equalToConstant: 80)
+        ])
+      }
+      lockup.addArrangedSubview(name)
+      lockup.translatesAutoresizingMaskIntoConstraints = false
+      cover.addSubview(lockup)
       NSLayoutConstraint.activate([
-        name.centerXAnchor.constraint(equalTo: cover.centerXAnchor),
-        name.centerYAnchor.constraint(equalTo: cover.centerYAnchor)
+        lockup.centerXAnchor.constraint(equalTo: cover.safeAreaLayoutGuide.centerXAnchor),
+        lockup.centerYAnchor.constraint(equalTo: cover.safeAreaLayoutGuide.centerYAnchor)
       ])
       guard let file = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "V2") else {
         offerRetry()

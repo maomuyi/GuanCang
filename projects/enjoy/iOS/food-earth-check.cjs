@@ -36,7 +36,7 @@ const input=resolve(process.argv[2]),html=input.endsWith('.html'),chrome=process
       assert(bytes.equals(Buffer.from(jpeg.split(',')[1],'base64')))
       assert.deepEqual(await q('.earth-paper canvas').evaluate(el=>[el.width,el.height]),[1080,1440])
     }
-    if(!html)await tap('#tabs button:nth-child(4)')
+    if(!html)await tap('#tabs button[aria-label="食旅星图"]')
     await q('.earth-pin').waitFor()
     assert.match(await q('.earth-pin').innerText(),/新加坡.*5/)
     const journal=await read(()=>JSON.stringify(s.meals))

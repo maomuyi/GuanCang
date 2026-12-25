@@ -55,7 +55,7 @@
 - 小号小组件进入拍菜单，中号小组件和长按应用图标提供拍菜单、找餐厅、记一顿和想吃。应用接收 enjoy-meal URL 时仅处理 scan、find、log、saved 四个动作。已有 App Shortcuts 搜索本机用餐记录或打开想吃清单，不将记录写入 Spotlight。
 - 在「我的 → 设置与隐私」管理草稿、查看当前资料库的序列化字节估算和删除本机数据。仅删除当前 V2 资料库，模拟资料、正式资料和旧版数据相互隔离。测试清空操作时用独立资料库。
 - 在「关于 ENJOY」查看悟空造物署名、协议和版本，在「版本与更新」查看完整更新说明。有旧版本时可展开「以往版本」。检查更新时根据当前 Bundle ID 和设备地区查询 Apple。未找到应用与已是最新版本分开显示。未配置反馈服务时可复制文字，已配置时需要确认发送。协议中的运营主体为悟空造物，正式发布前还需复核主体和联系方式。
-- 图标源文件在 Brand/ENJOY.svg。用项目测试依赖、FFmpeg 和 `node Brand/render.cjs` 生成三种桌面图标及应用内标识。
+- iOS 主图标使用 [ENJOY.icon](Brand/ENJOY.icon)，可在 Icon Composer 中调整外观。叉勺图形来自 [Smile.svg](Brand/ENJOY.icon/Assets/Smile.svg)。运行 `node Brand/render.cjs` 同步网页、小组件与兼容图标。需要 Xcode、Playwright WebKit 和 FFmpeg。
 
 ## iCloud 真机验证
 

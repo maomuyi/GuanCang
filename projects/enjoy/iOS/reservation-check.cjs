@@ -157,7 +157,7 @@ const url=pathToFileURL(join(process.argv[2],'V2/index.html')).href
         assert.deepEqual(issues,[],w+' '+sel+' overflow '+JSON.stringify(issues))
         assert(await read(()=>document.documentElement.scrollWidth<=innerWidth+1))
       }
-      await tap('#tabs button:nth-child(3)')
+      await tap('#advisor-action')
       const input=p.locator('#dn-question')
       await input.fill(lang==='en'?'Odette tomorrow dinner, six guests, one vegetarian':'Odette 明晚六位，一位吃素')
       await tap('.ai-send')

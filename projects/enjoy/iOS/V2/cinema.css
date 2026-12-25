@@ -800,7 +800,7 @@ body:is([data-screen^=M],[data-screen=H05],[data-screen^=L],[data-screen=T04],[d
 #app .jr[data-page=M04] .rate-settings { margin-top:12px }
 #app .jr[data-page=M04] .rate-settings select { margin:0 }
 #app .jr[data-page=M04] .jfield { min-height:55px }
-#app .jr .about-brand { padding:18px 10px 30px; background:radial-gradient(ellipse 50% 57% at 50% 32%,#ff702920,transparent) }
+#app .jr .about-brand { padding:18px 10px 30px; background:radial-gradient(ellipse 50% 57% at 50% 32%,#95153126,transparent) }
 #app .about-brand h2 { font-weight:810; font-size:1.92rem; letter-spacing:-.045em; margin:9px auto 5px }
 #app .about-brand img { display:block; width:92px; height:92px; border-radius:23px }
 #app .storage-total strong { font-weight:750; font-size:2.42rem; letter-spacing:-.05em; font-variant-numeric:tabular-nums }

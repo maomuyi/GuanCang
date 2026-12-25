@@ -31,7 +31,7 @@ const sizes={slab:[393,852],duoFold:[466,678],duoTurn:[678,466],duoOpen:[951,669
     const layout=()=>read(()=>{
       const b=document.querySelector('#tabs').getBoundingClientRect()
       const r=app.getBoundingClientRect()
-      return [Math.round(r.width),Math.round(r.x),b.height>b.width,...[...document.querySelectorAll('#tabs button,#rail-tools button')].map(el=>{
+      return [Math.round(r.width),Math.round(r.x),b.height>b.width,...[...document.querySelectorAll('#tabs button,#advisor-action,#rail-tools button')].map(el=>{
         const q=el.getBoundingClientRect()
         return q.width>=44 && q.height>=44 && el.contains(document.elementFromPoint(q.left+q.width/2,q.top+q.height/2))
       })]
@@ -39,6 +39,8 @@ const sizes={slab:[393,852],duoFold:[466,678],duoTurn:[678,466],duoOpen:[951,669
     async function rail(width,left) {
       const [w,x,tall,...buttons]=await layout()
       assert.deepEqual([w,x,tall],[width,left,true])
+      assert.equal(await page.locator('#tabs button').count(),4)
+      assert.equal(await page.locator('button#advisor-action').count(),1)
       assert(buttons.every(Boolean),'unreachable side button')
     }
     await click('.premiere[aria-hidden=false] .premiere-deal')
@@ -61,7 +63,10 @@ const sizes={slab:[393,852],duoFold:[466,678],duoTurn:[678,466],duoOpen:[951,669
         await tap('展开侧栏')
         await rail(755,0)
       } else {
-        assert.equal((await layout())[2],false)
+        const [,,tall,...buttons]=await layout()
+        assert.equal(tall,false)
+        assert.equal(buttons.length,5,'four destinations and a separate advisor action')
+        assert(buttons.every(Boolean),'unreachable bottom control')
         assert.equal(await first('#rail-tools').isVisible(),false)
       }
       assert.equal(await hero(),selected)

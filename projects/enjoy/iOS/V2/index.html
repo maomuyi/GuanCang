@@ -44,11 +44,24 @@
     <link rel="stylesheet" href="award-foil.css" />
     <link rel="stylesheet" href="award-unlock.css" />
     <link rel="stylesheet" href="food-earth.css" />
+    <link rel="stylesheet" href="advisor-action.css" />
   </head>
   <body>
     <aside id="storage-warning" role="alert" hidden></aside><div class="stage"><main id="app"></main></div>
     <aside id="current-meal" hidden></aside>
-    <nav id="tabs" aria-label="ENJOY"></nav>
+    <div id="page-controls" hidden>
+      <nav id="tabs" aria-label="ENJOY" hidden></nav>
+      <button id="advisor-action" type="button" aria-label="餐饮顾问" aria-controls="assistant" onclick="openPlus()" hidden>
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="3.1" stroke-linecap="round">
+            <path d="M4 17v5"/><path d="M10.5 12v15"/><path d="M17 8v22"/>
+            <path d="M23.5 15v10"/><path d="M30 18v3"/>
+          </g>
+          <path class="advisor-spark" d="M27.5 1.3c.9 5.4 1.9 6.5 7.3 7.3-5.4.9-6.4 2-7.3 7.4-.8-5.4-1.9-6.5-7.3-7.4 5.4-.8 6.5-1.9 7.3-7.3Z"/>
+        </svg>
+        <span aria-hidden="true"></span>
+      </button>
+    </div>
     <aside id="rail-tools" hidden></aside>
     <i id="screen-insets" aria-hidden="true"></i>
     <div id="notice" role="status"></div><span id="announcement" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>

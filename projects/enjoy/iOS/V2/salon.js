@@ -133,7 +133,7 @@ const salon=(()=>{
   }
   function home(p){
     const all=deck(p)
-    const tools='<header class="tonight-top salon-brand"><h1>ENJOY</h1>'+
+    const tools='<header class="tonight-top salon-brand"><h1><img class="salon-emblem" src="logo.png" alt="" width="34" height="34">ENJOY</h1>'+
       ib('search',t('搜索餐厅','Search restaurants'),'openSearch()')+
       ib('camera',t('拍菜单','Scan a menu'),"go('X03')",'scan-entry')+
       ib('bell',t('消息','Messages'),"go('H05')",(publicReviews.unread||s.messages.some(m=>!m.read))?'has-unread':'')+'</header>'
