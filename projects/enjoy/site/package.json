@@ -1,0 +1,16 @@
+{
+  "name": "enjoy-food-atlas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "validate": "node scripts/validate-artifact.mjs",
+    "db:generate": "drizzle-kit generate",
+    "preview:extract": "python3 scripts/prepare-preview.py",
+    "test": "node scripts/validate-artifact.mjs && node --no-warnings scripts/quota-check.cjs"
+  },
+  "devDependencies": {
+    "drizzle-orm": "0.45.2",
+    "drizzle-kit": "0.31.10"
+  }
+}

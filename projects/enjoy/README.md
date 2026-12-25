@@ -1,6 +1,6 @@
 # ENJOY
 
-[iPhone 工程与运行说明](iOS/README.md) · [发现账号与本机试用](iOS/COMMUNITY.md)
+[公开演示与地图服务](site/README.md) · [iPhone 工程与运行说明](iOS/README.md) · [发现账号与本机试用](iOS/COMMUNITY.md)
 
 在 Mac 上双击 [run-community.command](iOS/tools/run-community.command)，打开 iPhone V2 的本机网页版。可用两个独立浏览器资料体验公开短评、关注、评论和消息。订位和下单仍需用户与餐厅确认。
 

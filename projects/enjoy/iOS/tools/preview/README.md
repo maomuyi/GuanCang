@@ -61,7 +61,11 @@ python3 tools/preview/serve-globe.py "$review/ENJOY-实景地球.html" --project
 
 浏览器打开 [ENJOY](http://127.0.0.1:18736/)，进入「食旅星图」即可操作实景。按 Control-C 结束服务。交付目录里的 `打开 ENJOY 实景地球.command` 同时支持首次启动和重新打开。复制到其他目录时保留隐藏的 `.globe` 文件夹。仅分享 HTML 时，收件人可浏览离线地球，不会继承本机的 Cloud 权限。
 
-启动器核对两种网页加载配额，以及 `enjoy-3d-web-local` 的 API 和网站限制。每项每日限额最多 40 次，允许的网站为 `http://127.0.0.1:18737/*`，API 仅限 `maps-backend.googleapis.com`。核对失败则停止启动。Google 脚本仅在独立来源的内嵌地图中运行。浏览器按 Maps JavaScript API 的要求向 Google 发送网站密钥，不将其写入交互稿、命令行或页面存储。不要将本机服务转发到公网。
+公开站、本机启动器和 iOS 共用每月 5,000 次实景加载额度，每月 1 日美国太平洋时间零点重置。每次新加载 Google 实景脚本前，启动器向 `https://enjoy-food-atlas.maomuyi.chatgpt.site/atlas-admission` 发送空的 POST 请求，用 `X-Enjoy-Client: mac` 标识来源。请求不附带密钥、位置、手记或照片。只有收到 204 才加载实景。额度用完或服务不可用时自动回到离线地球。平移、缩放和切换照片复用同一地图，不重复计次。获准后加载失败也会占用一次额度。Google 按结算账号汇总用量，同一账号下其他项目的使用量也会影响[免费额度](https://developers.google.com/maps/billing-and-pricing/pay-as-you-go)。
+
+启动器保留平面地图每天最多 40 次的检查。网页密钥 `enjoy-3d-web-local` 仅允许 `http://127.0.0.1:18737/*` 使用 `maps-backend.googleapis.com`。核对失败则停止启动。Google 脚本仅在独立来源的内嵌地图中运行。浏览器按 Maps JavaScript API 的要求向 Google 发送网站密钥，不将其写入交互稿、命令行或页面存储。不要将本机服务转发到公网。
+
+升级时先在旧版启动器的终端按 Control-C 停止旧服务。运行 `python3 tools/preview/serve-globe-check.py` 可离线验证来源检查、按次申请、额度耗尽、网络失败和旧服务识别，不读取本机凭据或消耗地图额度。
 
 运行 `node award-mint-check.cjs 交互稿.html`、`node google-footprints-check.cjs 交互稿.html` 和 `node gesture-journey-check.cjs 交互稿.html` 检查纪念币、地图链接、首页撤回、顾问推荐和长按预览。均可追加 `--chrome`。只检查链接参数和本地交互，不提交搜索或调用地图服务。
 

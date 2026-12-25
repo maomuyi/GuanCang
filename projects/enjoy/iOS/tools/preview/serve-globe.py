@@ -4,6 +4,7 @@ The isolated renderer has its own origin, a referrer-bound browser key, and
 a per-run URL. The main origin serves only the selected ENJOY preview.
 """
 import argparse
+from contextlib import closing
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -25,11 +26,13 @@ APP_ORIGIN = f"http://{ADDRESS}:{REVIEW}"
 MAP_ORIGIN = f"http://{ADDRESS}:{MAP}"
 SERVICE = "maps-backend.googleapis.com"
 WEB_KEY = "enjoy-3d-web-local"
-CAP = 40
+FLAT_MAP_DAILY_CAP = 40
+ADMISSION_HOST = 'enjoy-food-atlas.maomuyi.chatgpt.site'
+HEALTH = b'ENJOY.3D.2'
 
 
 def configuration(project):
-    """Check the exact API, daily limits and client scope before using the key."""
+    """Check the flat-map safeguard and the exact local API/referrer restrictions."""
     cloud = shutil.which('gcloud')
     if not cloud or not re.fullmatch(r'[a-z][a-z0-9-]{4,28}[a-z0-9]', project):
         raise ValueError('Google Cloud CLI unavailable or project ID invalid')
@@ -63,12 +66,11 @@ def configuration(project):
 
     try:
         parent = f'/v1beta1/projects/{project}/services/{SERVICE}/consumerQuotaMetrics/'
-        for metric in ('3d_billable_default', 'billable_default'):
-            limit = read('serviceusage', parent + SERVICE + '%2F' + metric + '/limits/%2Fd%2Fproject?view=FULL')
-            buckets = limit.get('quotaBuckets', [])
-            if (limit.get('unit') != '1/d/{project}' or not buckets or
-                    not all(0 < int(b.get('effectiveLimit', -1)) <= CAP for b in buckets)):
-                raise ValueError('Unexpected daily map limit')
+        limit = read('serviceusage', parent + SERVICE + '%2Fbillable_default/limits/%2Fd%2Fproject?view=FULL')
+        buckets = limit.get('quotaBuckets', [])
+        if (limit.get('unit') != '1/d/{project}' or not buckets or
+                not all(0 < int(b.get('effectiveLimit', -1)) <= FLAT_MAP_DAILY_CAP for b in buckets)):
+            raise ValueError('Unexpected flat-map limit')
         key_path = f'/v2/projects/{project}/locations/global/keys/{WEB_KEY}'
         rules = read('apikeys', key_path + '?fields=restrictions')['restrictions']
         if (rules.get('browserKeyRestrictions', {}).get('allowedReferrers') != [MAP_ORIGIN + '/*'] or
@@ -81,6 +83,17 @@ def configuration(project):
     finally:
         for conn in connections.values():
             conn.close()
+
+
+def reserve_globe_load():
+    """One admission per new Google loader. No redirects or retries on an uncertain result."""
+    try:
+        with closing(http.client.HTTPSConnection(ADMISSION_HOST, timeout=8)) as conn:
+            conn.request('POST', '/atlas-admission', body=b'', headers={'X-Enjoy-Client': 'mac'})
+            status = conn.getresponse().status
+            return status if status in (204, 429) else 503
+    except (OSError, http.client.HTTPException):
+        return 503
 
 
 class Viewer(BaseHTTPRequestHandler):
@@ -111,7 +124,7 @@ class Viewer(BaseHTTPRequestHandler):
                 return self.reply(self.server.page, 'text/html', X_Frame_Options='DENY',
                                   Content_Security_Policy="frame-ancestors 'none'")
             if self.path == '/health':
-                return self.reply(b'ENJOY.3D.1')
+                return self.reply(HEALTH)
         else:
             prefix = self.server.route
             dest = self.headers.get('Sec-Fetch-Dest')
@@ -131,6 +144,10 @@ class Viewer(BaseHTTPRequestHandler):
                 if (dest not in ('script', None) or self.headers.get('Referer') != MAP_ORIGIN + '/' or
                         self.headers.get('Sec-Fetch-Site', 'same-origin') != 'same-origin'):
                     return self.reply(status=403)
+                admission = reserve_globe_load()
+                if admission != 204:
+                    # The renderer's script.onerror returns the journal to its offline globe.
+                    return self.reply(status=admission)
                 query = urlencode(dict(key=self.server.credential, callback='loadGlobe', loading='async',
                                        v='weekly', libraries='maps3d,marker', language=language))
                 return self.reply(status=302, Location='https://maps.googleapis.com/maps/api/js?' + query)
@@ -144,7 +161,7 @@ def serve(html, project, launch):
         raise ValueError('Use a preview containing the Maps renderer')
     renderer = Path(__file__).with_name('earth-frame.js').read_text(encoding='utf-8')
     with ThreadingHTTPServer((ADDRESS, REVIEW), Viewer) as app, ThreadingHTTPServer((ADDRESS, MAP), Viewer) as maps:
-        print('正在核对 Google Cloud 地图额度和密钥限制…', flush=True)
+        print('正在核对 Google Cloud 平面地图额度和密钥限制…', flush=True)
         maps.credential = configuration(project)
         maps.route = route
         maps.page = ('<!doctype html><meta charset="utf-8"><meta name="referrer" content="origin">'
@@ -170,12 +187,15 @@ def main():
     args = parser.parse_args()
     if args.open:
         try:
-            from contextlib import closing
             with closing(http.client.HTTPConnection(ADDRESS, REVIEW, timeout=1)) as conn:
                 conn.request('GET', '/health')
-                if conn.getresponse().read(30) == b'ENJOY.3D.1':
+                health = conn.getresponse().read(30)
+                if health == HEALTH:
                     webbrowser.open(APP_ORIGIN + '/')
                     return 0
+                if health == b'ENJOY.3D.1':
+                    print('旧版实景预览仍在运行。请在原终端按 Control-C 停止，再打开新版。', file=sys.stderr)
+                    return 1
         except (OSError, http.client.HTTPException):
             pass
     try:
@@ -183,7 +203,7 @@ def main():
     except KeyboardInterrupt:
         return 0
     except Exception as exc:
-        print('无法启动实景预览，请检查网络、gcloud 登录、每日限额或本地端口。', type(exc).__name__, file=sys.stderr)
+        print('无法启动实景预览，请检查网络、gcloud 登录、平面地图额度、密钥限制或本地端口。', type(exc).__name__, file=sys.stderr)
         return 1
     return 0
 

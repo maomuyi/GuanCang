@@ -1,11 +1,50 @@
 // The journal owns the data. The SDK surface only receives a camera and
 // ephemeral numbers identifying public geographic locations.
+import Foundation
 import GoogleMaps3D
 import SwiftUI
 import WebKit
 
 private typealias GlobeCamera = GoogleMaps3D.Camera
 private typealias GlobeMap = GoogleMaps3D.Map
+
+// One reservation per new SDK surface. No camera, pins, journal or device ID
+// is needed to count a load. Never replay a cached or redirected grant.
+private enum GlobeAdmission {
+  private static let endpoint = URL(string: "https://enjoy-food-atlas.maomuyi.chatgpt.site/atlas-admission")!
+
+  private final class NoRedirect: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+                    completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+      completionHandler(nil)
+    }
+  }
+
+  private static let session: URLSession = {
+    let config = URLSessionConfiguration.ephemeral
+    config.httpShouldSetCookies = false
+    config.httpCookieStorage = nil
+    config.urlCache = nil
+    config.urlCredentialStorage = nil
+    config.timeoutIntervalForResource = 10
+    return URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
+  }()
+
+  static func reserve() async -> Bool {
+    var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+    request.httpMethod = "POST"
+    request.setValue("ios", forHTTPHeaderField: "X-Enjoy-Client")
+    request.setValue("ENJOY", forHTTPHeaderField: "User-Agent")
+    request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+    do {
+      let (_, response) = try await session.data(for: request)
+      return response.url == endpoint && (response as? HTTPURLResponse)?.statusCode == 204
+    } catch {
+      return false
+    }
+  }
+}
 
 private struct FootprintPin: Identifiable, Equatable {
   let ordinal: Int
@@ -158,6 +197,8 @@ private final class GlobeTouchObserver: UIGestureRecognizer {
   private var session: String?
   private var revision = 0
   private var retire: Task<Void,Never>?
+  private var admission: Task<Void,Never>?
+  private var pendingFrame: [String:Any]?
 
   private func camera(_ values: [String:Any]) -> GlobeCamera? {
     guard let item = values["camera"] as? [String:Any],
@@ -177,9 +218,38 @@ private final class GlobeTouchObserver: UIGestureRecognizer {
                             in: nil, in: .page) { _ in }
   }
 
-  private func install(_ camera: GlobeCamera, in container: ExploreCanvas) {
+  // The page may re-render or move during the round trip. Coalesce pending
+  // shows, use only the latest scene, and never save a permit for later.
+  private func requestSurface() {
+    guard admission == nil else { return }
+    admission = Task { [weak self] in
+      guard !Task.isCancelled else { return }
+      guard self?.session != nil else {
+        self?.admission = nil
+        return
+      }
+      let start = ContinuousClock.now
+      let allowed = await GlobeAdmission.reserve()
+      guard !Task.isCancelled, let self else { return }
+      self.admission = nil
+      guard self.session != nil, let state = self.scene, let frame = self.pendingFrame else { return }
+      self.pendingFrame = nil
+      guard allowed, ContinuousClock.now - start < .seconds(10),
+            let web = self.web, web.url?.isFileURL == true,
+            let container = web.superview as? ExploreCanvas else {
+        self.send(["event":"failed"])
+        self.session = nil
+        self.scene = nil
+        return
+      }
+      self.install(state, in: container)
+      self.position(frame, in: container)
+      self.send(["event":"mounted"])
+    }
+  }
+
+  private func install(_ state: GlobeScene, in container: ExploreCanvas) {
     Self.configureSDK
-    let state = GlobeScene(camera)
     state.onPin = { [weak self] pin in
       guard let self, self.host?.view.isHidden == false,
             self.session == pin.session, self.revision == pin.revision else { return }
@@ -211,7 +281,6 @@ private final class GlobeTouchObserver: UIGestureRecognizer {
     container.insertSubview(view.view, aboveSubview: container.web)
     view.didMove(toParent: parent)
     host = view
-    scene = state
   }
 
   private func position(_ values: [String:Any], in container: ExploreCanvas) {
@@ -238,12 +307,13 @@ private final class GlobeTouchObserver: UIGestureRecognizer {
       return
     }
     guard let id = values["session"] as? String, !id.isEmpty, id.count <= 96 else { return }
-    if action == "show", let initial = camera(values) {
+    if action == "show" {
+      guard let initial = camera(values), values["revision"] is Int else { return }
       retire?.cancel()
       retire = nil
       self.web = web
       session = id
-      if host == nil { install(initial, in: container) }
+      if host == nil { scene = GlobeScene(initial) }
       else { scene?.move(initial, seconds:0) }
     }
     guard id == session else { return }
@@ -253,13 +323,16 @@ private final class GlobeTouchObserver: UIGestureRecognizer {
       scene?.pause()
       host?.view.isHidden = true
       session = nil
+      pendingFrame = nil
+      if host == nil { scene = nil; return }
       retire?.cancel()
       retire = Task { [weak self] in
         do { try await Task.sleep(for:.seconds(35)) } catch { return }
         self?.close()
       }
     case "frame":
-      position(values, in: container)
+      if host == nil { pendingFrame = values }
+      else { position(values, in: container) }
     case "show", "update":
       guard let version = values["revision"] as? Int,
             action == "show" || version >= revision else { return }
@@ -269,16 +342,24 @@ private final class GlobeTouchObserver: UIGestureRecognizer {
         if scene?.pins != pins { scene?.pins = pins }
       }
       if action == "show" {
+        if host == nil {
+          pendingFrame = values
+          requestSurface()
+          return
+        }
         position(values, in: container)
         send(["event":"mounted"])
       } else if let next = camera(values) {
-        scene?.move(next, seconds: values["seconds"] as? Double ?? 0)
+        scene?.move(next, seconds: host == nil ? 0 : (values["seconds"] as? Double ?? 0))
       }
     default: break
     }
   }
 
   func close() {
+    admission?.cancel()
+    admission = nil
+    pendingFrame = nil
     retire?.cancel()
     retire = nil
     scene?.pause()

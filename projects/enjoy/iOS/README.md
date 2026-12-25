@@ -50,7 +50,13 @@
 
 原生地球使用 [Maps 3D SDK for iOS](https://developers.google.com/maps/documentation/maps-3d/ios-sdk/setup) 1.0.0。独立配置存放在未跟踪的 `Maps3D.local.xcconfig`，变量为 `ENJOY_MAPS_3D_IOS_KEY`。限定到当前 Bundle ID 和 Maps 3D SDK for iOS。平面地图的 `Maps.local.xcconfig` 和 `ENJOY_MAPS_IOS_KEY` 保持独立。密钥会进入 iOS 应用包，请勿分发调试包或提交本地配置。Debug 模拟器带 `--enjoy-live` 才加载实景，`--enjoy-demo` 始终离线。
 
-Google Cloud 按[实景地图用量](https://developers.google.com/maps/documentation/maps-3d/ios-sdk/usage-and-billing)结算。当前 ENJOY 的地图加载日上限各为 40 次，网页对应 `maps-backend.googleapis.com/3d_billable_default`，原生对应 `mapsios.googleapis.com/billable_default`。按 31 天合计最多 2,480 次。设置上限时需核对[免费额度及归集规则](https://developers.google.com/maps/billing-and-pricing/pricing)，同一结算账号的其他项目也可能占用额度。新项目不会继承云端限额。
+[公开站](https://enjoy-food-atlas.maomuyi.chatgpt.site/#S01)、Mac 本机预览和 iOS 共用每月 5,000 次 Google 实景加载额度。按[美国太平洋时间每月 1 日零点](https://developers.google.com/maps/billing-and-pricing/pay-as-you-go)重置，自动适应夏令时。平移、缩放、切换照片和短时返回如果复用同一张地图，不重复计次。
+
+每次新建地图前，iOS 向站点的 `/atlas-admission` 发送空的 POST 请求，用 `X-Enjoy-Client: ios` 标明来源。请求不带位置、照片、手记或设备标识。只有收到 HTTP 204 才创建地图。服务只按月份和来源记录汇总次数，获准后加载失败也占一次。额度用完、网络异常或无法核实时自动回到离线地球。
+
+[Google Immersive Maps 免费额度](https://developers.google.com/maps/billing-and-pricing/pricing)按结算账号合并计算。[iOS 实景](https://developers.google.com/maps/documentation/maps-3d/ios-sdk/usage-and-billing)和[网页实景](https://developers.google.com/maps/documentation/javascript/usage-and-billing)使用同一计费项。ENJOY 的月计数只覆盖已接入的版本。旧安装包、直接调用和其他项目仍可能产生用量。Google 调整额度时，需同步核对[站点月计数](../site/worker/monthly.js)中的上限。
+
+在 iOS 目录运行 `python3 globe-admission-check.py` 和 `python3 tools/preview/serve-globe-check.py` 检查原生和 Mac 预览的离线回归。站点测试见[公开演示与地图服务](../site/README.md)。
 
 缺少配置或离线时仍可使用本地地球和照片联动。平面分店地图沿用原配置。离线手记里的地点按钮保留[路线和附近街景](https://developers.google.com/maps/documentation/urls/get-started)等独立操作，只有点击具体链接才跳转。运行 `node earth-live-check.cjs <应用目录>` 和 `node google-footprints-check.cjs <应用目录>` 离线核对两套桥接、隐私、选区、手记返回和失败处理。桥接测试不加载 Google 影像。
 

@@ -1,0 +1,40 @@
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+import {gzipSync,gunzipSync} from 'node:zlib'
+const read=p=>fs.readFileSync(p,'utf8')
+const manifest=fs.existsSync('.openai/hosting.json') ? '.openai/hosting.json' : '.openai/hosting.example.json'
+const hosting=JSON.parse(read(manifest))
+assert(!hosting.static && hosting.project_id && hosting.d1==='DB')
+const base=read('public/index.html')
+const docs=base.match(/id="docs" type="application\/gzip">([^<]+)</)
+const bundle=JSON.parse(gunzipSync(Buffer.from(docs[1],'base64')))
+const [views,paths,images,voices]=bundle
+const assets=new Set([...Object.values(images),...Object.values(voices)])
+assert(assets.size===4768 && Object.values(paths).every(key=>images[key]))
+for(const asset of assets) assert(/^media\/[a-z0-9]+\.(avif|webp|m4a|svg|png|jpg)$/.test(asset)&&fs.existsSync('public/'+asset))
+const start=views.main.indexOf('// Standalone renderer')
+const end=views.main.indexOf('// One continuous Google satellite surface')
+assert(start>0 && end>start)
+const restrict=(html,connect)=>html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,
+  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src \'self\' data: blob:; media-src data: blob:; frame-src \'self\' about: blob:; connect-src '+connect+'; form-action \'none\'; base-uri \'none\'">')
+views.main=restrict(views.main.slice(0,start)+read('worker/atlas-client.js')+'\n'+views.main.slice(end),"'none'")
+ .replace('开启实景或打开外部链接会连接相应服务。实景地图仅使用浏览区域和地点，不发送你的手记和照片。','打开食旅星图会向 Google 请求当前区域的地图。手记文字和照片不会发送给 Google。可在地图说明里切换到离线地球。')
+ .replace('Live maps and external links connect to their providers. Live maps use locations and the viewing area, not your notes or photos.','The globe requests imagery for the area in view from Google. Notes and photos stay in ENJOY. Switch to the offline globe in map information.')
+ .replace(/^#picker [.]earth-connect [^\n]*$/gm,'')
+ .replace("if(message.event==='failed')return fail()", "if(message.event==='failed')return fail(message.quota===true)")
+ .replace("function fail(){\n      if(!alive())return\n      failure=true", "function fail(monthFull=false){\n      if(!alive())return\n      failure=true")
+ .replace("toast(t('实景暂不可用，已切换到离线地球','Imagery unavailable. Showing the offline globe.'))",
+          "toast(monthFull===true?t('本月实景次数已用完，已切换到离线地球','Monthly map limit reached. Showing the offline globe.'):t('实景暂不可用，已切换到离线地球','Imagery unavailable. Showing the offline globe.'))")
+assert(views.main.includes('function fail(monthFull=false)') && views.main.includes('本月实景次数已用完'))
+assert(!/earth-demo-key|Maps Demo Key|127\.0\.0\.1:1873[67]|AIza[A-Za-z0-9_-]{35}/.test(views.main))
+const html=restrict(base.replace(docs[1],gzipSync(JSON.stringify(bundle),{level:8}).toString('base64')),"'self'")
+const renderer=read('worker/earth-frame.js')
+assert(!renderer.includes('</script>'))
+const worker='const renderer='+JSON.stringify(renderer)+'\n'+read('worker/monthly.js')+'\n'+read('worker/index.js')
+for(const path of ['dist/server','dist/client','dist/.openai'])fs.mkdirSync(path,{recursive:true})
+fs.mkdirSync('dist/client/media',{recursive:true})
+for(const asset of assets)fs.copyFileSync('public/'+asset,'dist/client/'+asset)
+fs.writeFileSync('dist/client/index.html',html)
+fs.writeFileSync('dist/server/index.js',worker)
+fs.copyFileSync(manifest,'dist/.openai/hosting.json')
+console.log('Built ENJOY with',assets.size,'assets')
